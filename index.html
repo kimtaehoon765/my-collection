@@ -41,7 +41,7 @@
 /* CURRENT FAVORITES: independent of the owned record catalogue. */
 .favorites-section{padding:72px 0 90px;background:#e9e8df;border-top:1px solid #d8d8ce}
 .favorites-heading{align-items:end}.favorites-caption{font-family:Georgia,serif;font-size:13px;letter-spacing:.2em;color:#987f60;margin-bottom:8px}
-.favorite-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:29px 0 18px}
+.favorite-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:29px 0 18px}
 .favorite-tab{display:flex;align-items:center;gap:14px;min-width:0;padding:22px 25px;text-align:left;background:#f9f8f3;border:1px solid #d7d8cd;color:#364137;font-size:16px;font-weight:700;transition:background .18s,border-color .18s}
 .favorite-tab.active{background:#29392e;color:#f9f4e9;border-color:#29392e}
 .favorite-tab-symbol{color:#b89465;font-size:23px;font-weight:400}.favorite-number{margin-left:auto;font-size:15px;color:#b89465}
@@ -88,7 +88,7 @@
 .favorites-footnote{color:#777b71;font-size:11px;margin-top:26px;line-height:1.8}
 .favorite-editor textarea{font:inherit;width:100%;resize:vertical;min-height:95px;border:1px solid #d5d9cf;background:#fdfdfb;padding:12px;color:#223227}
 @media(max-width:900px){.favorites-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.favorite-card{padding:22px 18px}}
-@media(max-width:650px){.favorites-section{padding:50px 0 65px}.favorites-caption{display:none}.favorite-switch{gap:8px}.favorite-tab{gap:8px;padding:15px 12px;font-size:12px}.favorite-tab-symbol{font-size:16px}.favorite-number{font-size:12px}.favorite-tools{flex-wrap:wrap;gap:3px}.favorite-search{width:100%}.favorite-export{margin-left:auto;padding:8px 0}.favorites-grid{grid-template-columns:1fr;gap:10px}.favorite-card{min-height:135px;padding:18px}.favorite-card h3{font-size:17px}.owner-bar>div:last-child{flex-wrap:wrap;justify-content:flex-start;gap:6px}}
+@media(max-width:650px){.favorites-section{padding:50px 0 65px}.favorites-caption{display:none}.favorite-switch{gap:5px}.favorite-tab{gap:4px;padding:12px 6px;font-size:11px;flex-wrap:wrap}.favorite-tab-symbol{font-size:16px}.favorite-number{font-size:12px}.favorite-tools{flex-wrap:wrap;gap:3px}.favorite-search{width:100%}.favorite-export{margin-left:auto;padding:8px 0}.favorites-grid{grid-template-columns:1fr;gap:10px}.favorite-card{min-height:135px;padding:18px}.favorite-card h3{font-size:17px}.owner-bar>div:last-child{flex-wrap:wrap;justify-content:flex-start;gap:6px}}
 
 .hero-favorites-link{font-size:12px;color:#ead9bd;white-space:nowrap;border-bottom:1px solid #b89a70;padding:7px 0}.hero-favorites-link:hover{color:#fff}
 @media(max-width:650px){.hero-cta{flex-wrap:wrap;gap:13px}.hero-note{flex-basis:100%}}
@@ -445,10 +445,11 @@
     </section>
     <section id="favorites" class="favorites-section">
       <div class="container">
-        <div class="section-heading favorites-heading"><div><div class="eyebrow dark">CURRENT FAVORITES · MY MUSIC TASTE</div><h2>지금 좋아하는 음악</h2><p>소장 여부와 관계없이 좋아하는 가수와 노래를 따로 모아둡니다.</p></div><span class="favorites-caption">ARTISTS & SONGS</span></div>
+        <div class="section-heading favorites-heading"><div><div class="eyebrow dark">CURRENT FAVORITES · MY MUSIC TASTE</div><h2>지금 좋아하는 음악</h2><p>소장 여부와 관계없이 좋아하는 가수, 노래, 음반을 따로 모아둡니다.</p></div><span class="favorites-caption">ARTISTS & SONGS</span></div>
         <div class="favorite-switch" role="group" aria-label="좋아하는 음악 목록">
           <button class="favorite-tab active" type="button" data-fav-tab="ARTISTS"><span class="favorite-tab-symbol">♡</span> 좋아하는 가수 <span id="favoriteArtistCount" class="favorite-number">0</span></button>
           <button class="favorite-tab" type="button" data-fav-tab="SONGS"><span class="favorite-tab-symbol">♫</span> 좋아하는 노래 <span id="favoriteSongCount" class="favorite-number">0</span></button>
+          <button class="favorite-tab" type="button" data-fav-tab="ALBUMS"><span class="favorite-tab-symbol">◎</span> 좋아하는 음반 <span id="favoriteAlbumCount" class="favorite-number">0</span></button>
         </div>
         <form id="quickFavoriteForm" hidden class="quick-favorite-form">
           <label class="sr-only" for="quickFavoriteName">가수명</label>
@@ -534,7 +535,7 @@
   <div id="detailModal" class="modal-backdrop" hidden><section class="modal detail-modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><button class="modal-close" data-close="detailModal" aria-label="닫기" type="button">×</button><div id="detailContent"></div></section></div>
   <div id="loginModal" class="modal-backdrop" hidden><section class="modal login-modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle"><button class="modal-close" data-close="loginModal" aria-label="닫기" type="button">×</button><div class="eyebrow dark">OWNER ACCESS</div><h2 id="loginTitle">관리자 로그인</h2><p>등록과 수정은 승인된 관리자만 할 수 있습니다.</p><form id="loginForm" class="stack-form"><label>이메일<input id="loginEmail" type="email" required autocomplete="username" placeholder="email@example.com"></label><label>비밀번호<input id="loginPassword" type="password" required autocomplete="current-password" placeholder="비밀번호"></label><p id="loginError" class="form-message" role="alert"></p><button class="button button-accent" type="submit">로그인</button></form><p class="login-helper" id="loginHelper">무료 Supabase 프로젝트 연결 후 사용할 수 있습니다.</p></section></div>
   <div id="editorModal" class="modal-backdrop" hidden><section class="modal editor-modal" role="dialog" aria-modal="true" aria-labelledby="editorTitle"><button class="modal-close" data-close="editorModal" aria-label="닫기" type="button">×</button><div class="eyebrow dark">COLLECTION MANAGER</div><h2 id="editorTitle">소장품 추가</h2><form id="albumForm" class="stack-form"><input id="editId" type="hidden"><div class="form-grid"><label>매체 *<select id="editFormat"><option value="LP">LP</option><option value="CD">CD</option><option value="CASSETTE">카세트테이프</option><option value="DVD">DVD</option><option value="BLURAY">블루레이</option></select></label><label>작품 제목 *<input id="editAlbumTitle" required maxlength="250" placeholder="앨범 또는 영화 제목"></label><label id="artistField">아티스트 *<input id="editArtist" maxlength="200" placeholder="음악 아티스트"></label><label>국내·국외 구분<select id="editScope"><option value="UNCLASSIFIED">미분류 (나중에 확인)</option><option value="KR">국내</option><option value="GLOBAL">국외</option></select><small>아티스트 활동 기반 / 영화 제작국 기준. 발매국과 다릅니다.</small></label><label>장르<input id="editGenre" maxlength="100" placeholder="예: 프로그레시브 록, SF"></label><label>연도 (앨범 발매·영화 개봉)<input id="editYear" type="number" min="1888" max="2100"></label><label>레이블<input id="editLabel" maxlength="150"></label><label>판본 발매국<input id="editCountry" maxlength="80"></label><label>판본 설명<input id="editEdition" maxlength="250" placeholder="예: 초반, 감독판, 박스세트"></label><label class="video-only" hidden>감독<input id="editDirector" maxlength="200"></label><label class="video-only" hidden>주요 배우·출연자<input id="editCast" maxlength="400"></label><label class="video-only" hidden>자막 언어<input id="editSubtitles" maxlength="150" placeholder="예: 한국어, 영어"></label><label class="video-only" hidden>지역코드<input id="editRegion" maxlength="40" placeholder="예: ALL, A, 3"></label><label class="video-only" hidden>영상 화질<input id="editQuality" maxlength="60" placeholder="예: 1080p, 4K UHD"></label><label class="video-only" hidden>연결할 음악 아티스트<input id="editRelatedArtist" maxlength="200" placeholder="공연 영상이면 예: Pink Floyd"></label><label>보관 위치 (비공개)<input id="editShelf" maxlength="120" placeholder="예: LP-A-03"></label><label>구입가 (비공개)<input id="editPrice" type="number" min="0" step="1"></label><label>감상·시청 횟수 (비공개)<input id="editPlayCount" type="number" min="0" max="10000000" step="1" value="0"><small>LP·CD·카세트는 재생한 횟수, DVD·블루레이는 시청한 횟수입니다.</small></label><label>마지막 감상·시청일 (비공개)<input id="editLastPlayed" type="date"><small>‘오늘 감상 +1’ 버튼을 누르면 자동 기록됩니다.</small></label></div><label>네이버 블로그 게시글 주소<input id="editBlogURL" type="url" maxlength="2048" placeholder="https://blog.naver.com/아이디/글번호"><small>공개 자료는 방문자에게 원문 링크가 표시됩니다.</small></label><label>블로그 대표 사진 주소 (선택)<input id="editExternalImage" type="url" maxlength="2048" placeholder="https://...pstatic.net/..."><small>공개 사진만 연결하세요. 게시글 주소만으로 사진을 자동으로 가져오지는 않습니다. 외부 이미지 차단 시 원문에서 확인할 수 있습니다.</small></label><label>표지 사진<input id="editCover" type="file" accept="image/jpeg,image/png,image/webp"><small>JPG · PNG · WEBP 원본 최대 20MB. 900픽셀로 줄이고 자동 압축하며 동일한 표지는 재사용합니다.</small><small id="editCoverStatus" aria-live="polite"></small></label><label class="checkbox-label"><input id="editPublished" type="checkbox" checked> 방문자에게 공개</label><p id="editorError" class="form-message" role="alert"></p><div class="form-actions"><button class="button button-accent" type="submit">저장하기</button><button id="deleteButton" class="button button-danger" type="button" hidden>음반 삭제</button></div></form></section></div>
-  <div id="favoriteEditorModal" class="modal-backdrop" hidden><section class="modal editor-modal favorite-editor" role="dialog" aria-modal="true" aria-labelledby="favoriteEditorTitle"><button class="modal-close" data-close="favoriteEditorModal" aria-label="닫기" type="button">×</button><div class="eyebrow dark">FAVORITES MANAGER</div><h2 id="favoriteEditorTitle">좋아하는 음악 추가</h2><form id="favoriteForm" class="stack-form"><div class="form-grid"><label>목록<select id="favoriteType"><option value="ARTISTS">좋아하는 가수</option><option value="SONGS">좋아하는 노래</option></select></label><label id="favoriteNameLabel">가수명 *<input id="favoriteName" type="text" maxlength="200" required placeholder="가수 또는 그룹 이름"></label><label class="favorite-song-only" hidden>곡 제목 *<input id="favoriteSongTitle" type="text" maxlength="250" placeholder="좋아하는 노래 제목"></label><label class="favorite-song-only" hidden>수록 앨범 (선택)<input id="favoriteSongAlbum" maxlength="250" placeholder="없어도 등록할 수 있습니다"></label><label>국내·국외 구분<select id="favoriteScope"><option value="UNCLASSIFIED">미분류 (나중에 확인)</option><option value="KR">국내</option><option value="GLOBAL">국외</option></select></label><label id="favoriteGenreField">장르 (선택)<input id="favoriteGenre" maxlength="100" placeholder="예: 프로그레시브 록"></label><label class="favorite-song-only" hidden>발매 연도 (선택)<input id="favoriteYear" type="number" min="1888" max="2100"></label><label>표시 순서 <input id="favoriteOrder" type="number" min="1" max="999999" step="1" value="1000"><small>숫자가 작을수록 먼저 나옵니다. 순위와는 별개입니다.</small></label></div><label>좋아하는 이유·메모 (선택)<textarea id="favoriteNote" rows="3" maxlength="1000" placeholder="왜 좋아하는지 간단히 적어도 좋습니다."></textarea></label><label class="checkbox-label"><input id="favoritePublished" type="checkbox" checked> 방문자에게 공개 (메모 포함)</label><p class="form-message" id="favoriteError" role="alert"></p><div class="form-actions"><button class="button button-accent" type="submit">저장하기</button><button id="deleteFavoriteButton" type="button" class="button button-danger" hidden>삭제</button></div></form></section></div>
+  <div id="favoriteEditorModal" class="modal-backdrop" hidden><section class="modal editor-modal favorite-editor" role="dialog" aria-modal="true" aria-labelledby="favoriteEditorTitle"><button class="modal-close" data-close="favoriteEditorModal" aria-label="닫기" type="button">×</button><div class="eyebrow dark">FAVORITES MANAGER</div><h2 id="favoriteEditorTitle">좋아하는 음악 추가</h2><form id="favoriteForm" class="stack-form"><div class="form-grid"><label>목록<select id="favoriteType"><option value="ARTISTS">좋아하는 가수</option><option value="SONGS">좋아하는 노래</option><option value="ALBUMS">좋아하는 음반</option></select></label><label id="favoriteNameLabel">가수명 *<input id="favoriteName" type="text" maxlength="200" required placeholder="가수 또는 그룹 이름"></label><label class="favorite-title-field" hidden><span id="favoriteTitleLabel">곡 제목 *</span><input id="favoriteSongTitle" type="text" maxlength="250" placeholder="좋아하는 노래 제목"></label><label class="favorite-song-only" hidden>수록 앨범 (선택)<input id="favoriteSongAlbum" maxlength="250" placeholder="없어도 등록할 수 있습니다"></label><label>국내·국외 구분<select id="favoriteScope"><option value="UNCLASSIFIED">미분류 (나중에 확인)</option><option value="KR">국내</option><option value="GLOBAL">국외</option></select></label><label id="favoriteGenreField">장르 (선택)<input id="favoriteGenre" maxlength="100" placeholder="예: 프로그레시브 록"></label><label class="favorite-title-field" hidden>발매 연도 (선택)<input id="favoriteYear" type="number" min="1888" max="2100"></label><label>표시 순서 <input id="favoriteOrder" type="number" min="1" max="999999" step="1" value="1000"><small>숫자가 작을수록 먼저 나옵니다. 순위와는 별개입니다.</small></label></div><label>좋아하는 이유·메모 (선택)<textarea id="favoriteNote" rows="3" maxlength="1000" placeholder="왜 좋아하는지 간단히 적어도 좋습니다."></textarea></label><label class="checkbox-label"><input id="favoritePublished" type="checkbox" checked> 방문자에게 공개 (메모 포함)</label><p class="form-message" id="favoriteError" role="alert"></p><div class="form-actions"><button class="button button-accent" type="submit">저장하기</button><button id="deleteFavoriteButton" type="button" class="button button-danger" hidden>삭제</button></div></form></section></div>
 
   <div id="songEditorModal" class="modal-backdrop" hidden><section class="modal editor-modal" role="dialog" aria-modal="true" aria-labelledby="songEditorTitle">
     <button class="modal-close" data-close="songEditorModal" aria-label="닫기" type="button">×</button>
@@ -696,7 +697,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   const isVideo = item => VIDEO_FORMATS.has(item.format);
   const displayFormat = format => format==='BLURAY'?'블루레이':format==='CASSETTE'?'카세트테이프':format;
   const isMusic = item => !isVideo(item);
-  const state = { client:null, session:null, isAdmin:false, records:[], privateData:new Map(), category:'ALL', format:'ALL', search:'', genre:'ALL', scope:'ALL', sort:'artist',rankKind:'MUSIC',rankFormat:'ALL',rankScope:'ALL',rankGenre:'ALL',rankPeriod:'ALL_TIME',rankMonth:'',monthlyCounts:new Map(),monthlyArchived:new Map(),monthlyFinalized:new Set(),monthlyLoaded:false,songs:[],songMonthlyCounts:new Map(),songArchived:new Map(),songFinalized:new Set(),songMonthlyLoaded:false,songEditing:null,songSearch:'',editing:null, favorites:{ARTISTS:[],SONGS:[]}, favoriteTab:'ARTISTS', favoriteSearch:'', favoriteScope:'ALL', favoriteGenre:'ALL', favoriteEditing:null,concerts:[],concertPrivate:new Map(),concertView:'public',concertFilters:{search:'',scope:'ALL',kind:'ALL',genre:'ALL',year:'ALL'},concertEditing:null,watched:[],watchedPrivate:new Map(),watchedView:'public',watchedSearch:'',watchedScope:'ALL',watchedGenre:'ALL',watchedSource:'ALL',watchedSort:'recent',watchedEditing:null,objects:[],objectPrivate:new Map(),objectKind:'BOOK',objectSearch:'',objectGenre:'ALL',objectSort:'title',objectEditing:null,attachments:new Map(),attachmentUrls:new Map(),attachmentLoading:new Map(),attachmentObserver:null };
+  const state = { client:null, session:null, isAdmin:false, records:[], privateData:new Map(), category:'ALL', format:'ALL', search:'', genre:'ALL', scope:'ALL', sort:'artist',rankKind:'MUSIC',rankFormat:'ALL',rankScope:'ALL',rankGenre:'ALL',rankPeriod:'ALL_TIME',rankMonth:'',monthlyCounts:new Map(),monthlyArchived:new Map(),monthlyFinalized:new Set(),monthlyLoaded:false,songs:[],songMonthlyCounts:new Map(),songArchived:new Map(),songFinalized:new Set(),songMonthlyLoaded:false,songEditing:null,songSearch:'',editing:null, favorites:{ARTISTS:[],SONGS:[],ALBUMS:[]}, favoriteTab:'ARTISTS', favoriteSearch:'', favoriteScope:'ALL', favoriteGenre:'ALL', favoriteEditing:null,concerts:[],concertPrivate:new Map(),concertView:'public',concertFilters:{search:'',scope:'ALL',kind:'ALL',genre:'ALL',year:'ALL'},concertEditing:null,watched:[],watchedPrivate:new Map(),watchedView:'public',watchedSearch:'',watchedScope:'ALL',watchedGenre:'ALL',watchedSource:'ALL',watchedSort:'recent',watchedEditing:null,objects:[],objectPrivate:new Map(),objectKind:'BOOK',objectSearch:'',objectGenre:'ALL',objectSort:'title',objectEditing:null,attachments:new Map(),attachmentUrls:new Map(),attachmentLoading:new Map(),attachmentObserver:null };
   const safeText = value => String(value ?? '');
   function parseOrigin(value) {
     const v=safeText(value).trim().toLocaleLowerCase();
@@ -1440,7 +1441,7 @@ window.SOUND_ARCHIVE_CONFIG = {
         console.error('Connection failure:',e);
         toast('데이터베이스 연결을 확인해 주세요.');
       }
-    } else {state.records=demoData;state.favorites={ARTISTS:demoFavoriteArtists,SONGS:demoFavoriteSongs};state.concerts=demoConcerts;state.objects=demoObjects;state.watched=demoWatched;}
+    } else {state.records=demoData;state.favorites={ARTISTS:demoFavoriteArtists,SONGS:demoFavoriteSongs,ALBUMS:[]};state.concerts=demoConcerts;state.objects=demoObjects;state.watched=demoWatched;}
     updateGenreChoices();render();
     $('loginHelper').textContent=DEMO?'이 페이지는 디자인 시안입니다. 실제 관리는 Supabase 연결 및 관리자 등록 후 가능합니다.':'승인된 관리자 계정으로 로그인하세요.';
   }
@@ -1481,15 +1482,16 @@ window.SOUND_ARCHIVE_CONFIG = {
     }
     updateGenreChoices();render();
   }
-  const favoriteTable = type => type==='SONGS' ? 'favorite_songs' : 'favorite_artists';
+  const favoriteTable = type => ({SONGS:'favorite_songs',ARTISTS:'favorite_artists',ALBUMS:'favorite_albums'})[type];
+  const favoriteKindLabel=type=>({ARTISTS:'가수',SONGS:'노래',ALBUMS:'음반'})[type];
   const visibleFavorites = type => (state.favorites[type]||[]).filter(a=>a.published||state.isAdmin);
   const comparable = value => safeText(value).trim().toLocaleLowerCase();
   async function fetchFavorites() {
     if(!state.client)return;
-    for(const type of ['ARTISTS','SONGS']) {
+    for(const type of ['ARTISTS','SONGS','ALBUMS']) {
       const all=[], table=favoriteTable(type), perPage=500;
       for(let start=0;;start+=perPage){
-        const {data,error}=await state.client.from(table).select(type==='SONGS'?'id,artist_name,title,album_title,genre,origin_scope,release_year,note,sort_order,published,created_at':'id,name,genre,origin_scope,note,sort_order,published,created_at')
+        const {data,error}=await state.client.from(table).select(type==='SONGS'?'id,artist_name,title,album_title,genre,origin_scope,release_year,note,sort_order,published,created_at':type==='ALBUMS'?'id,artist_name,title,genre,origin_scope,release_year,note,sort_order,published,created_at':'id,name,genre,origin_scope,note,sort_order,published,created_at')
           .order('sort_order',{ascending:true}).order('created_at',{ascending:true}).range(start,start+perPage-1);
         if(error)throw Error('좋아하는 음악 목록 DB 구조를 확인해 주세요: '+error.message);
         all.push(...(data||[]));if(!data||data.length<perPage)break;
@@ -1526,15 +1528,16 @@ window.SOUND_ARCHIVE_CONFIG = {
     ev.preventDefault();if(!state.isAdmin||!state.client)return;
     const type=state.favoriteTab, name=$('quickFavoriteName').value.trim()||$('favoritesSearch').value.trim(),title=$('quickFavoriteTitle').value.trim();
     const status=$('quickFavoriteStatus'),button=$('quickFavoriteAdd');if(button.disabled)return;
-    if(!name||(type==='SONGS'&&!title)){status.textContent=type==='SONGS'?'가수명과 곡 제목을 입력하세요.':'가수 이름을 입력하세요.';return;}
+    if(!name||(type!=='ARTISTS'&&!title)){status.textContent=type==='ARTISTS'?'가수 이름을 입력하세요.':'가수명과 '+favoriteKindLabel(type)+' 제목을 입력하세요.';return;}
     button.disabled=true;status.textContent='등록 중…';
     try{
-      const known=state.favorites.ARTISTS.find(a=>comparable(a.name)===comparable(name))||state.records.find(a=>isMusic(a)&&comparable(a.artist)===comparable(name));
+      const owned=type==='ALBUMS'?state.records.find(a=>isMusic(a)&&comparable(a.artist)===comparable(name)&&comparable(a.title)===comparable(title)):null;
+      const known=owned||state.favorites.ARTISTS.find(a=>comparable(a.name)===comparable(name))||state.records.find(a=>isMusic(a)&&comparable(a.artist)===comparable(name));
       const scope=cleanOrigin(known?.origin_scope|| (state.favoriteScope==='ALL'?'UNCLASSIFIED':state.favoriteScope));
       const existing=state.favorites[type].some(a=>type==='ARTISTS'?comparable(a.name)===comparable(name):comparable(a.artist_name)===comparable(name)&&comparable(a.title)===comparable(title));
       if(existing){status.textContent='이미 등록되어 있습니다.';return;}
       const common={origin_scope:scope,genre:known?.genre||null,published:true};
-      const row=type==='ARTISTS'?{...common,name}:{...common,artist_name:name,title};
+      const row=type==='ARTISTS'?{...common,name}:{...common,artist_name:name,title,...(type==='ALBUMS'?{release_year:owned?.year||null}:{})};
       const {error}=await state.client.from(favoriteTable(type)).insert(row);
       if(error)throw error;
       await fetchFavorites();switchFavoriteTab(type);
@@ -1549,14 +1552,16 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   function renderFavorites() {
     const type=state.favoriteTab;
-    $('favoritesGrid').classList.toggle('artist-compact',type==='ARTISTS');
+    $('favoritesGrid').classList.toggle('artist-compact',type!=='SONGS');
     $('quickFavoriteForm').hidden=!state.isAdmin;
-    $('quickFavoriteTitle').hidden=type!=='SONGS';
-    $('quickFavoriteTitle').required=type==='SONGS';
-    $('quickFavoriteName').placeholder=type==='SONGS'?'가수 이름':'좋아하는 가수 이름';
-    $('quickFavoriteAdd').textContent=type==='SONGS'?'+ 노래 등록':'+ 가수 등록';
+    $('quickFavoriteTitle').hidden=type==='ARTISTS';
+    $('quickFavoriteTitle').required=type!=='ARTISTS';
+    $('quickFavoriteTitle').placeholder=type==='ALBUMS'?'음반 제목':'노래 제목';
+    $('quickFavoriteName').placeholder=type==='ARTISTS'?'좋아하는 가수 이름':'가수 이름';
+    $('quickFavoriteAdd').textContent='+ '+favoriteKindLabel(type)+' 등록';
     $('favoriteArtistCount').textContent=visibleFavorites('ARTISTS').length;
     $('favoriteSongCount').textContent=visibleFavorites('SONGS').length;
+    $('favoriteAlbumCount').textContent=visibleFavorites('ALBUMS').length;
     document.querySelectorAll('[data-fav-tab]').forEach(b=>{
       const active=b.dataset.favTab===type;
       b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));
@@ -1570,20 +1575,20 @@ window.SOUND_ARCHIVE_CONFIG = {
       const searchable=type==='ARTISTS'?[a.name,a.genre,a.note]:[a.artist_name,a.title,a.album_title,a.genre,a.note];
       return searchable.map(safeText).join(' ').toLocaleLowerCase().includes(state.favoriteSearch);
     }).sort(compareFavorites);
-    $('favoritesResultCount').textContent=DEMO?`${favs.length}개 · 시연용 예시 (실제 취향 아님)`:`${favs.length}개 ${type==='ARTISTS'?'가수':'노래'}`;
+    $('favoritesResultCount').textContent=DEMO?`${favs.length}개 · 시연용 예시 (실제 취향 아님)`:`${favs.length}개 ${favoriteKindLabel(type)}`;
     $('favoritesEmpty').hidden=favs.length>0;
     $('favoritesEmpty').querySelector('p').textContent=state.favoriteSearch?'다른 검색어로 찾아보세요.':DEMO?'현재 화면은 예시 목록입니다. 관리 기능은 DB 연결 후 이용할 수 있습니다.':'관리자가 좋아하는 음악을 등록하면 이곳에 표시됩니다.';
     $('favoritesGrid').innerHTML=favs.map(item=>{
       const artist=type==='ARTISTS'?item.name:item.artist_name;
       const matches=visibleData().filter(a=>!isVideo(a)&&comparable(a.artist)===comparable(artist)&&(
-        type==='ARTISTS'||!item.album_title||comparable(a.title)===comparable(item.album_title)
+        type==='ARTISTS'||(type==='ALBUMS'?comparable(a.title)===comparable(item.title):!item.album_title||comparable(a.title)===comparable(item.album_title))
       )).slice(0,3);
       const links=matches.length?`<div class="favorite-links">${matches.map(a=>`<button type="button" data-fav-album="${escaped(a.id)}">소장 ${escaped(a.format)} · ${escaped(a.title)}</button>`).join('')}</div>`:'';
       const displayTitle=type==='ARTISTS'?item.name:item.title;
       const rankLabel=type==='SONGS'&&state.isAdmin?'<p class="favorite-heart-rank">'+overallRanks.get(item.id)+'위 · ♥ '+heartScore(item)+'점</p>':'';
       const subtitle=type==='ARTISTS'?[originText(item.origin_scope),item.genre||'좋아하는 아티스트'].join(' · '):
         [item.artist_name,originText(item.origin_scope),item.genre,item.album_title?`수록 앨범: ${item.album_title}`:'',item.release_year||''].filter(Boolean).join(' · ');
-      return `<article class="favorite-card ${type==='ARTISTS'?'favorite-artist-card':''}"><span class="favorite-type">${type==='ARTISTS'?'FAVORITE ARTIST':'FAVORITE SONG'}</span>${!item.published?'<span class="favorite-badge-private">비공개</span>':''}<h3>${type==='SONGS'?'<a data-favorite-listen="'+escaped(item.id)+'" href="'+escaped(youtubeSongURL(item.artist_name,item.title))+'" target="_blank" rel="noopener noreferrer">'+escaped(displayTitle)+'</a>':escaped(displayTitle)+favoriteArtistYoutube(item.name)}</h3>${rankLabel}<p class="favorite-sub">${escaped(subtitle)}</p>${item.note?`<p class="favorite-note">${escaped(item.note)}</p>`:''}${links}${state.isAdmin?`<div class="favorite-actions"><button type="button" class="favorite-edit" data-edit-favorite="${escaped(item.id)}">수정</button>${type==='SONGS'?`<button type="button" class="favorite-edit track-heart" data-favorite-heart="${escaped(item.id)}">♥ ${heartScore(item)} · +1</button><a class="favorite-edit youtube-play-link" data-favorite-listen="${escaped(item.id)}" href="${escaped(youtubeSongURL(item.artist_name,item.title))}" target="_blank" rel="noopener noreferrer" aria-label="${escaped(item.title)} 유튜브 검색 및 재생 횟수 1회 추가">▶ 유튜브 재생 +1</a><button type="button" class="favorite-edit" data-song-favorite="${escaped(item.id)}">재생 기록에 추가</button>`:''}</div>`:''}</article>`;
+      return `<article class="favorite-card ${type!=='SONGS'?'favorite-artist-card':''}"><span class="favorite-type">${type==='ARTISTS'?'FAVORITE ARTIST':type==='ALBUMS'?'FAVORITE ALBUM':'FAVORITE SONG'}</span>${!item.published?'<span class="favorite-badge-private">비공개</span>':''}<h3>${type==='SONGS'?'<a data-favorite-listen="'+escaped(item.id)+'" href="'+escaped(youtubeSongURL(item.artist_name,item.title))+'" target="_blank" rel="noopener noreferrer">'+escaped(displayTitle)+'</a>':escaped(displayTitle)+favoriteArtistYoutube(type==='ALBUMS'?item.artist_name+' '+item.title+' full album':item.name)}</h3>${rankLabel}<p class="favorite-sub">${escaped(subtitle)}</p>${item.note?`<p class="favorite-note">${escaped(item.note)}</p>`:''}${links}${state.isAdmin?`<div class="favorite-actions"><button type="button" class="favorite-edit" data-edit-favorite="${escaped(item.id)}">수정</button>${type==='SONGS'?`<button type="button" class="favorite-edit track-heart" data-favorite-heart="${escaped(item.id)}">♥ ${heartScore(item)} · +1</button><a class="favorite-edit youtube-play-link" data-favorite-listen="${escaped(item.id)}" href="${escaped(youtubeSongURL(item.artist_name,item.title))}" target="_blank" rel="noopener noreferrer" aria-label="${escaped(item.title)} 유튜브 검색 및 재생 횟수 1회 추가">▶ 유튜브 재생 +1</a><button type="button" class="favorite-edit" data-song-favorite="${escaped(item.id)}">재생 기록에 추가</button>`:''}</div>`:''}</article>`;
     }).join('');
     $('favoritesGrid').querySelectorAll('[data-favorite-listen]').forEach(link=>link.addEventListener('click',ev=>{const f=state.favorites.SONGS.find(x=>x.id===link.dataset.favoriteListen);if(f)listenFromLink(ev,{artist_name:f.artist_name,title:f.title,album_title:f.album_title||null,genre:f.genre||null,origin_scope:cleanOrigin(f.origin_scope),favorite_song_id:f.id});}));
     document.querySelectorAll('[data-fav-album]').forEach(b=>b.addEventListener('click',()=>openDetail(b.dataset.favAlbum)));
@@ -1592,11 +1597,14 @@ window.SOUND_ARCHIVE_CONFIG = {
     document.querySelectorAll('[data-song-favorite]').forEach(b=>b.addEventListener('click',()=>addFavoriteSongToTracker(b.dataset.songFavorite)));
   }
   function updateFavoriteEditorFields() {
-    const song=$('favoriteType').value==='SONGS';
+    const type=$('favoriteType').value,song=type==='SONGS',hasTitle=type!=='ARTISTS';
     document.querySelectorAll('.favorite-song-only').forEach(e=>e.hidden=!song);
+    document.querySelectorAll('.favorite-title-field').forEach(e=>e.hidden=!hasTitle);
+    $('favoriteTitleLabel').textContent=type==='ALBUMS'?'음반 제목 *':'곡 제목 *';
     $('favoriteNameLabel').firstChild.textContent=song?'노래를 부른 가수명 *':'가수명 *';
     $('favoriteName').placeholder=song?'노래를 부른 가수 또는 그룹':'좋아하는 가수 또는 그룹';
-    $('favoriteSongTitle').required=song;
+    $('favoriteSongTitle').required=hasTitle;
+    $('favoriteSongTitle').placeholder=type==='ALBUMS'?'좋아하는 음반 제목':'좋아하는 노래 제목';
     $('favoriteGenreField').hidden=false;
   }
   function openFavoriteEditor(type='ARTISTS',id=null) {
@@ -1627,9 +1635,10 @@ window.SOUND_ARCHIVE_CONFIG = {
     try{
       const type=$('favoriteType').value, name=$('favoriteName').value.trim(),title=$('favoriteSongTitle').value.trim();
       const order=Number($('favoriteOrder').value||1000);
-      if(!name || (type==='SONGS'&&!title))throw Error('가수명과 노래 제목을 확인하세요.');
+      if(!name || (type!=='ARTISTS'&&!title))throw Error('가수명과 '+favoriteKindLabel(type)+' 제목을 확인하세요.');
       if(!Number.isInteger(order)||order<1||order>999999)throw Error('표시 순서는 1~999999 사이의 정수를 입력하세요.');
       const item=type==='ARTISTS'?{name,genre:$('favoriteGenre').value.trim()||null,origin_scope:$('favoriteScope').value,note:$('favoriteNote').value.trim()||null,sort_order:order,published:$('favoritePublished').checked}:{artist_name:name,title,genre:$('favoriteGenre').value.trim()||null,origin_scope:$('favoriteScope').value,album_title:$('favoriteSongAlbum').value.trim()||null,release_year:$('favoriteYear').value?Number($('favoriteYear').value):null,note:$('favoriteNote').value.trim()||null,sort_order:order,published:$('favoritePublished').checked};
+      if(type==='ALBUMS')delete item.album_title;
       const duplicate=state.favorites[type].some(a=>a.id!==state.favoriteEditing?.id && (type==='ARTISTS'?comparable(a.name)===comparable(name):comparable(a.artist_name)===comparable(name)&&comparable(a.title)===comparable(title)));
       if(duplicate)throw Error('이미 등록된 가수 또는 곡입니다. 목록을 확인해 주세요.');
       const q=state.client.from(favoriteTable(type));
@@ -1652,12 +1661,12 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   function exportFavoritesCSV() {
     const type=state.favoriteTab;
-    const header=type==='ARTISTS'?['가수명','국내국외','장르','메모','표시순서','공개상태']:['가수명','노래제목','국내국외','장르','수록앨범','발매연도','메모','표시순서','공개상태'];
-    const rows=visibleFavorites(type).map(a=>type==='ARTISTS'?[a.name,originText(a.origin_scope),a.genre||'',a.note||'',a.sort_order??1000,a.published?'공개':'비공개']:[a.artist_name,a.title,originText(a.origin_scope),a.genre||'',a.album_title||'',a.release_year||'',a.note||'',a.sort_order??1000,a.published?'공개':'비공개']);
+    const header=type==='ARTISTS'?['가수명','국내국외','장르','메모','표시순서','공개상태']:type==='ALBUMS'?['가수명','음반제목','국내국외','장르','발매연도','메모','표시순서','공개상태']:['가수명','노래제목','국내국외','장르','수록앨범','발매연도','메모','표시순서','공개상태'];
+    const rows=visibleFavorites(type).map(a=>type==='ARTISTS'?[a.name,originText(a.origin_scope),a.genre||'',a.note||'',a.sort_order??1000,a.published?'공개':'비공개']:[a.artist_name,a.title,originText(a.origin_scope),a.genre||'',...(type==='ALBUMS'?[]:[a.album_title||'']),a.release_year||'',a.note||'',a.sort_order??1000,a.published?'공개':'비공개']);
     const cell=value=>{const s=safeText(value);const v=/^[\s]*[=+\-@\t\r]/.test(s)?"'"+s:s;return '"'+v.replace(/"/g,'""')+'"';};
     const blob=new Blob(['\ufeff'+[header,...rows].map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
     const url=URL.createObjectURL(blob),anchor=document.createElement('a');
-    anchor.href=url;anchor.download=type==='ARTISTS'?'favorite-artists.csv':'favorite-songs.csv';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
+    anchor.href=url;anchor.download=type==='ARTISTS'?'favorite-artists.csv':type==='ALBUMS'?'favorite-albums.csv':'favorite-songs.csv';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
   }
   async function importFavoritesCSV(ev) {
     const file=ev.target.files?.[0];ev.target.value='';
@@ -1669,18 +1678,18 @@ window.SOUND_ARCHIVE_CONFIG = {
       const names=rows[0].map(x=>safeText(x).trim().toLocaleLowerCase().replace(/\s/g,''));
       const column=(...aliases)=>names.findIndex(x=>aliases.some(a=>a.toLocaleLowerCase().replace(/\s/g,'')===x));
       const nArtist=column('가수명','아티스트','artist','name','artist_name');
-      const nSong=column('노래제목','곡명','song','song_title');
+      const nSong=column('노래제목','곡명','song','song_title'),nFavoriteAlbum=column('음반제목','음반명','album_name');
       const nGenre=column('장르','genre'),nAlbum=column('수록앨범','앨범','album_title'),nScope=column('국내국외','국내·국외','지역구분','origin_scope');
       const nYear=column('발매연도','release_year'),nNote=column('메모','note'),nOrder=column('표시순서','sort_order'),nPublic=column('공개상태','published');
       if(nArtist<0)throw Error('첫 행에 ‘가수명’ 열이 필요합니다.');
-      const type=nSong<0?'ARTISTS':'SONGS';
+      const type=nSong>=0?'SONGS':nFavoriteAlbum>=0?'ALBUMS':'ARTISTS';
       const get=(r,i)=>i<0?'':safeText(r[i]).trim();
       const existing=new Set(state.favorites[type].map(a=>type==='ARTISTS'?comparable(a.name):comparable(a.artist_name)+'┃'+comparable(a.title)));
       let skipped=0;const inserts=[];
       for(let i=1;i<rows.length;i++) {
-        const row=rows[i],name=get(row,nArtist),title=get(row,nSong),note=get(row,nNote);
+        const row=rows[i],name=get(row,nArtist),title=get(row,type==='ALBUMS'?nFavoriteAlbum:nSong),note=get(row,nNote);
         if(!name&&!title)continue;
-        if(!name||(type==='SONGS'&&!title))throw Error(`${i+1}행에 가수명 또는 노래 제목이 없습니다.`);
+        if(!name||(type!=='ARTISTS'&&!title))throw Error(`${i+1}행에 가수명 또는 제목이 없습니다.`);
         const rawOrder=get(row,nOrder),sort_order=rawOrder?Number(rawOrder):1000;
         const rawYear=get(row,nYear),year=rawYear?Number(rawYear):null;
         if(!Number.isInteger(sort_order)||sort_order<1||sort_order>999999)throw Error(`${i+1}행의 표시순서가 잘못되었습니다.`);
@@ -1692,10 +1701,11 @@ window.SOUND_ARCHIVE_CONFIG = {
         existing.add(key);
         const published=!['비공개','false','no','0'].includes(get(row,nPublic).toLocaleLowerCase());
         const data=type==='ARTISTS'?{name,origin_scope:scope,genre:genre||null,note:note||null,sort_order,published}:{artist_name:name,title,origin_scope:scope,genre:genre||null,album_title:album||null,release_year:year,note:note||null,sort_order,published};
+        if(type==='ALBUMS')delete data.album_title;
         inserts.push(data);
       }
       if(!inserts.length){toast(`새 항목 없음 · 중복 ${skipped}건`);return;}
-      if(!confirm(`‘${type==='ARTISTS'?'좋아하는 가수':'좋아하는 노래'}’ 목록에 ${inserts.length}개를 추가할까요?\n중복 ${skipped}건은 건너뜁니다.`))return;
+      if(!confirm(`‘좋아하는 ${favoriteKindLabel(type)}’ 목록에 ${inserts.length}개를 추가할까요?\n중복 ${skipped}건은 건너뜁니다.`))return;
       let saved=0;
       // Small batches avoid server/network request size issues and allow partial error reports.
       for(let i=0;i<inserts.length;i+=100){
@@ -2850,7 +2860,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.close)));
     document.querySelectorAll('.modal-backdrop').forEach(el=>el.addEventListener('click',ev=>{if(ev.target===el)closeModal(el.id)}));
     document.addEventListener('keydown',ev=>{if(ev.key==='Escape')document.querySelectorAll('.modal-backdrop').forEach(m=>{if(!m.hidden)closeModal(m.id)})});
-    init().catch(e=>{console.error(e);state.records=demoData;state.favorites={ARTISTS:demoFavoriteArtists,SONGS:demoFavoriteSongs};state.concerts=demoConcerts;state.objects=demoObjects;state.watched=demoWatched;updateGenreChoices();render();toast('연결 문제로 시연용 예시 목록을 표시하고 있습니다.');});
+    init().catch(e=>{console.error(e);state.records=demoData;state.favorites={ARTISTS:demoFavoriteArtists,SONGS:demoFavoriteSongs,ALBUMS:[]};state.concerts=demoConcerts;state.objects=demoObjects;state.watched=demoWatched;updateGenreChoices();render();toast('연결 문제로 시연용 예시 목록을 표시하고 있습니다.');});
   });
 })();
 
