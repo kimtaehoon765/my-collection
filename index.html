@@ -45,6 +45,11 @@
 .favorite-tab{display:flex;align-items:center;gap:14px;min-width:0;padding:22px 25px;text-align:left;background:#f9f8f3;border:1px solid #d7d8cd;color:#364137;font-size:16px;font-weight:700;transition:background .18s,border-color .18s}
 .favorite-tab.active{background:#29392e;color:#f9f4e9;border-color:#29392e}
 .favorite-tab-symbol{color:#b89465;font-size:23px;font-weight:400}.favorite-number{margin-left:auto;font-size:15px;color:#b89465}
+.quick-favorite-form{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px;align-items:center}
+.quick-favorite-form[hidden],.quick-favorite-form input[hidden]{display:none}
+.quick-favorite-form input{flex:1 1 130px;min-width:0;padding:10px;border:1px solid #bfc7bc;border-radius:4px;background:#fff;color:#253529;font:inherit;font-size:14px}
+.quick-favorite-form p{flex-basis:100%;margin:0;font-size:12px;color:#425e45}
+.quick-favorite-form button{white-space:nowrap}
 .favorite-tools{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:14px}
 .favorite-search{width:min(560px,100%);background:#fff;border:1px solid #dadbd2}
 .favorite-export{font-size:12px;flex-shrink:0;border:0;background:transparent;color:#685640;text-decoration:underline;text-underline-offset:3px;padding:12px}
@@ -425,6 +430,14 @@
           <button class="favorite-tab active" type="button" data-fav-tab="ARTISTS"><span class="favorite-tab-symbol">♡</span> 좋아하는 가수 <span id="favoriteArtistCount" class="favorite-number">0</span></button>
           <button class="favorite-tab" type="button" data-fav-tab="SONGS"><span class="favorite-tab-symbol">♫</span> 좋아하는 노래 <span id="favoriteSongCount" class="favorite-number">0</span></button>
         </div>
+        <form id="quickFavoriteForm" hidden class="quick-favorite-form">
+          <label class="sr-only" for="quickFavoriteName">가수명</label>
+          <input id="quickFavoriteName" type="text" maxlength="200" required placeholder="좋아하는 가수 이름" autocomplete="off">
+          <label class="sr-only" for="quickFavoriteTitle">곡 제목</label>
+          <input id="quickFavoriteTitle" type="text" maxlength="250" placeholder="노래 제목" hidden autocomplete="off">
+          <button type="submit" class="button button-accent button-small" id="quickFavoriteAdd">+ 바로 등록</button>
+          <p id="quickFavoriteStatus" role="status"></p>
+        </form>
         <div class="favorite-tools">
           <label class="search-wrap favorite-search"><span class="sr-only">좋아하는 음악 검색</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg><input id="favoritesSearch" type="search" placeholder="가수 또는 노래 찾기..." autocomplete="off"></label>
           <label class="sr-only" for="favoriteScopeSelect">좋아하는 음악 국내·국외 분류</label><select id="favoriteScopeSelect" title="가수 출신·활동 기반 기준"><option value="ALL">국내·국외 전체</option><option value="KR">국내</option><option value="GLOBAL">국외</option><option value="UNCLASSIFIED">미분류</option></select>
@@ -1458,11 +1471,37 @@ window.SOUND_ARCHIVE_CONFIG = {
   function switchFavoriteTab(type) {
     state.favoriteTab=type;
     state.favoriteSearch='';state.favoriteScope='ALL';state.favoriteGenre='ALL';
-    $('favoritesSearch').value='';$('favoriteScopeSelect').value='ALL';
+    $('favoritesSearch').value='';$('favoriteScopeSelect').value='ALL';$('quickFavoriteName').value='';$('quickFavoriteTitle').value='';$('quickFavoriteStatus').textContent='';
     updateFavoriteGenreChoices();renderFavorites();
+  }
+  async function quickAddFavorite(ev){
+    ev.preventDefault();if(!state.isAdmin||!state.client)return;
+    const type=state.favoriteTab, name=$('quickFavoriteName').value.trim()||$('favoritesSearch').value.trim(),title=$('quickFavoriteTitle').value.trim();
+    const status=$('quickFavoriteStatus'),button=$('quickFavoriteAdd');if(button.disabled)return;
+    if(!name||(type==='SONGS'&&!title)){status.textContent=type==='SONGS'?'가수명과 곡 제목을 입력하세요.':'가수 이름을 입력하세요.';return;}
+    button.disabled=true;status.textContent='등록 중…';
+    try{
+      const known=state.favorites.ARTISTS.find(a=>comparable(a.name)===comparable(name))||state.records.find(a=>isMusic(a)&&comparable(a.artist)===comparable(name));
+      const scope=cleanOrigin(known?.origin_scope|| (state.favoriteScope==='ALL'?'UNCLASSIFIED':state.favoriteScope));
+      const existing=state.favorites[type].some(a=>type==='ARTISTS'?comparable(a.name)===comparable(name):comparable(a.artist_name)===comparable(name)&&comparable(a.title)===comparable(title));
+      if(existing){status.textContent='이미 등록되어 있습니다.';return;}
+      const common={origin_scope:scope,genre:known?.genre||null,published:false};
+      const row=type==='ARTISTS'?{...common,name}:{...common,artist_name:name,title};
+      const {error}=await state.client.from(favoriteTable(type)).insert(row);
+      if(error)throw error;
+      await fetchFavorites();switchFavoriteTab(type);
+      $('quickFavoriteName').value='';$('quickFavoriteTitle').value='';
+      status.textContent=(type==='ARTISTS'?name:title)+' 등록 완료';toast('좋아하는 음악을 등록했습니다.');
+    }catch(e){status.textContent='등록 실패: '+(e.message||'다시 시도해 주세요.');}
+    finally{button.disabled=false;}
   }
   function renderFavorites() {
     const type=state.favoriteTab;
+    $('quickFavoriteForm').hidden=!state.isAdmin;
+    $('quickFavoriteTitle').hidden=type!=='SONGS';
+    $('quickFavoriteTitle').required=type==='SONGS';
+    $('quickFavoriteName').placeholder=type==='SONGS'?'가수 이름':'좋아하는 가수 이름';
+    $('quickFavoriteAdd').textContent=type==='SONGS'?'+ 노래 등록':'+ 가수 등록';
     $('favoriteArtistCount').textContent=visibleFavorites('ARTISTS').length;
     $('favoriteSongCount').textContent=visibleFavorites('SONGS').length;
     document.querySelectorAll('[data-fav-tab]').forEach(b=>{
@@ -2691,7 +2730,8 @@ window.SOUND_ARCHIVE_CONFIG = {
     }));
     document.querySelectorAll('[data-format]').forEach(btn=>btn.addEventListener('click',()=>{state.format=btn.dataset.format;document.querySelectorAll('[data-format]').forEach(b=>b.classList.toggle('active',b===btn));render();}));
     document.querySelectorAll('[data-fav-tab]').forEach(btn=>btn.addEventListener('click',()=>switchFavoriteTab(btn.dataset.favTab)));
-    $('favoritesSearch').addEventListener('input',ev=>{state.favoriteSearch=ev.target.value.trim().toLocaleLowerCase();renderFavorites();});
+    $('quickFavoriteForm').addEventListener('submit',quickAddFavorite);
+    $('favoritesSearch').addEventListener('input',ev=>{state.favoriteSearch=ev.target.value.trim().toLocaleLowerCase();if(state.favoriteTab==='ARTISTS'&&state.isAdmin)$('quickFavoriteName').value=ev.target.value;renderFavorites();});
     $('exportFavoritesButton').addEventListener('click',exportFavoritesCSV);
     $('importFavoritesButton').addEventListener('click',()=>$('importFavoritesFile').click());
     $('importFavoritesFile').addEventListener('change',importFavoritesCSV);
