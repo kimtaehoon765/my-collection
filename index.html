@@ -397,7 +397,7 @@
           <label id="rankFormatWrap">매체 <select id="rankFormat"><option value="ALL">음악 매체 전체</option><option value="LP">LP만</option><option value="CD">CD만</option><option value="CASSETTE">카세트만</option></select></label>
           <label>국내·국외 <select id="rankScope"><option value="ALL">전체</option><option value="KR">국내</option><option value="GLOBAL">국외</option><option value="UNCLASSIFIED">미분류</option></select></label>
           <label>장르 <select id="rankGenre"><option value="ALL">모든 장르</option></select></label>
-          <button type="button" id="rankExport" class="top100-export">현재 TOP 100 CSV 저장</button>
+          <button type="button" id="rankRefresh" class="top100-export">순위 새로고침</button><button type="button" id="rankExport" class="top100-export">현재 TOP 100 CSV 저장</button>
         </div>
         <div class="top100-summary"><strong id="rankSummary">기록된 작품 0개</strong><span id="rankSummaryHelp">감상 횟수 1회 이상인 작품만 표시 · 최대 100위</span></div>
         <div id="rankTasteCompare" class="rank-taste-compare" hidden></div>
@@ -1088,8 +1088,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     root.querySelectorAll('[data-song-add]').forEach(b=>b.addEventListener('click',()=>recordSongPlay(b.dataset.songAdd,b)));
   }
   async function fetchSongs(){
-    state.songs=[];
-    if(!state.isAdmin||!state.client){renderTop100();return;}
+    if(!state.isAdmin||!state.client){state.songs=[];renderTop100();return;}
     const all=[], page=500;
     try{
       for(let start=0;;start+=page){
@@ -1142,10 +1141,30 @@ window.SOUND_ARCHIVE_CONFIG = {
     }catch(e){console.error('song monthly top100:',e);toast('월별 노래 기록 DB 업그레이드가 필요한 상태입니다.');}
     renderTop100();
   }
+  let songRankRefresh=null,lastSongRankRefresh=0,activeSongWrites=0;
+  async function refreshSongRanks(force=false){
+    if(!state.isAdmin||!state.client||activeSongWrites>0)return;
+    if(songRankRefresh)return songRankRefresh;
+    if(!force&&Date.now()-lastSongRankRefresh<1500)return;
+    songRankRefresh=(async()=>{await fetchSongs();await fetchMonthlySongRankings();lastSongRankRefresh=Date.now();})();
+    try{await songRankRefresh;}finally{songRankRefresh=null;}
+  }
+  function rememberRankView(){
+    try{sessionStorage.setItem('collection.rankKind',state.rankKind);sessionStorage.setItem('collection.rankPeriod',state.rankPeriod);}catch(e){}
+  }
+  function restoreRankView(){
+    try{const kind=sessionStorage.getItem('collection.rankKind'),period=sessionStorage.getItem('collection.rankPeriod');if(['MUSIC','SONGS','VIDEO'].includes(kind))state.rankKind=kind;if(['ALL_TIME','MONTHLY'].includes(period))state.rankPeriod=period;}catch(e){}
+  }
+  function showCurrentSongRanks(){
+    state.rankKind='SONGS';state.rankFormat='ALL';state.rankScope='ALL';state.rankGenre='ALL';state.rankMonth=currentSeoulMonth();
+    $('rankScope').value='ALL';rememberRankView();
+  }
   async function recordSongPlay(id,clickedButton=null){
     if(!state.isAdmin||!state.client)return;
     if(clickedButton){clickedButton.disabled=true;clickedButton.textContent='저장 중…';}
+    activeSongWrites++;
     try{
+      if(songRankRefresh)await songRankRefresh;
       const {data,error}=await state.client.rpc('record_song_play',{p_song_id:id});
       if(error)throw error;
       const row=Array.isArray(data)?data[0]:data;
@@ -1153,9 +1172,9 @@ window.SOUND_ARCHIVE_CONFIG = {
       const song=state.songs.find(s=>s.id===id);
       if(song){song.total_plays=Number(row.total_plays);song.last_played_on=row.last_played_on;}
       if(state.songMonthlyLoaded){const key=monthlyKey(currentSeoulMonth(),id);state.songMonthlyCounts.set(key,(state.songMonthlyCounts.get(key)||0)+1);}
-      renderTop100();toast('노래 1회 재생 기록을 저장했습니다.');return true;
+      showCurrentSongRanks();renderTop100();toast('노래 1회 재생 기록을 저장했습니다.');return true;
     }catch(e){toast('곡별 횟수 저장 실패: '+(e.message||'다시 시도해 주세요.'));return false;}
-    finally{if(clickedButton?.isConnected){clickedButton.disabled=false;clickedButton.textContent='재생 +1';}}
+    finally{activeSongWrites--;if(clickedButton?.isConnected){clickedButton.disabled=false;clickedButton.textContent='재생 +1';}}
   }
   function openSongEditor(id=null){
     if(!state.isAdmin)return;
@@ -2695,10 +2714,14 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('favoriteGenreSelect').addEventListener('change',ev=>{state.favoriteGenre=ev.target.value;renderFavorites();});
     $('genreSelect').addEventListener('change',ev=>{state.genre=ev.target.value;render();});
     $('sortSelect').addEventListener('change',ev=>{state.sort=ev.target.value;render();});
-    document.querySelectorAll('[data-rank-kind]').forEach(btn=>btn.addEventListener('click',()=>{if(!state.isAdmin)return;state.rankKind=btn.dataset.rankKind;state.rankFormat='ALL';state.rankGenre='ALL';renderTop100();}));
+    document.querySelectorAll('[data-rank-kind]').forEach(btn=>btn.addEventListener('click',()=>{if(!state.isAdmin)return;state.rankKind=btn.dataset.rankKind;state.rankFormat='ALL';state.rankGenre='ALL';rememberRankView();renderTop100();if(state.rankKind==='SONGS')refreshSongRanks();}));
     for(const [id,key] of [['rankFormat','rankFormat'],['rankScope','rankScope'],['rankGenre','rankGenre']])$(id).addEventListener('change',ev=>{if(!state.isAdmin)return;state[key]=ev.target.value;renderTop100();});
-    document.querySelectorAll('[data-rank-period]').forEach(btn=>btn.addEventListener('click',()=>{if(!state.isAdmin)return;state.rankPeriod=btn.dataset.rankPeriod;state.rankMonth=currentSeoulMonth();state.rankGenre='ALL';renderTop100();}));
+    document.querySelectorAll('[data-rank-period]').forEach(btn=>btn.addEventListener('click',()=>{if(!state.isAdmin)return;state.rankPeriod=btn.dataset.rankPeriod;state.rankMonth=currentSeoulMonth();state.rankGenre='ALL';rememberRankView();renderTop100();}));
     $('rankMonth').addEventListener('change',e=>{if(!state.isAdmin)return;const v=e.target.value;if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(v)||v>currentSeoulMonth())return;state.rankMonth=v;state.rankGenre='ALL';renderTop100();});
+    restoreRankView();
+    window.addEventListener('pageshow',()=>{if(!document.hidden)refreshSongRanks();});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSongRanks();});
+    $('rankRefresh').addEventListener('click',async()=>{if(!state.isAdmin)return;const b=$('rankRefresh');b.disabled=true;try{if(state.rankKind==='SONGS'){await refreshSongRanks(true);}else{await fetchRecords();await fetchMonthlyRankings();}renderTop100();}finally{b.disabled=false;}});
     $('rankExport').addEventListener('click',exportRankingCSV);
     $('newTrackedSong').addEventListener('click',()=>openSongEditor());
     $('songTrackSearch').addEventListener('input',e=>{state.songSearch=e.target.value.trim().toLocaleLowerCase();renderSongManager();});
