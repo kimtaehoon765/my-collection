@@ -71,6 +71,19 @@
 .favorite-card .favorite-actions .youtube-play-link{min-height:32px;position:static;pointer-events:auto}
 .favorite-card .favorite-actions .youtube-play-link[aria-busy="true"]{pointer-events:none;opacity:.55}
 .favorite-card .favorite-actions .favorite-edit:focus-visible{outline:2px solid #44624b;outline-offset:2px}
+.favorites-grid.artist-compact{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;align-items:start}
+.artist-compact .favorite-artist-card{min-height:0;padding:8px 10px;gap:3px;border-radius:4px}
+.artist-compact .favorite-artist-card .favorite-type{display:none}
+.artist-compact .favorite-artist-card h3{font-size:14px;line-height:1.35;display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.artist-compact .favorite-artist-card .favorite-artist-youtube{margin:0 0 0 3px;padding:3px 6px;font-size:11px;min-height:24px}
+.artist-compact .favorite-artist-card .favorite-sub{font-size:11px;line-height:1.3}
+.artist-compact .favorite-artist-card .favorite-note{font-size:11px;line-height:1.4}
+.artist-compact .favorite-artist-card .favorite-actions{margin:0;gap:4px}
+.artist-compact .favorite-artist-card .favorite-actions .favorite-edit{min-height:23px;padding:2px 6px;font-size:10px}
+.artist-compact .favorite-artist-card .favorite-links{margin-top:0;gap:3px}
+.artist-compact .favorite-artist-card .favorite-links button{padding:3px 5px}
+@media(max-width:650px){.favorites-grid.artist-compact{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.artist-compact .favorite-artist-card{padding:7px 8px}.artist-compact .favorite-artist-card h3{font-size:13px}.artist-compact .favorite-artist-card .favorite-artist-youtube{margin-left:0}}
+@media(max-width:340px){.favorites-grid.artist-compact{grid-template-columns:1fr}}
 .favorite-badge-private{font-size:10px;color:#b36c58;border:1px solid #e3c0b6;padding:3px 7px;width:fit-content}
 .favorites-footnote{color:#777b71;font-size:11px;margin-top:26px;line-height:1.8}
 .favorite-editor textarea{font:inherit;width:100%;resize:vertical;min-height:95px;border:1px solid #d5d9cf;background:#fdfdfb;padding:12px;color:#223227}
@@ -1536,6 +1549,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   function renderFavorites() {
     const type=state.favoriteTab;
+    $('favoritesGrid').classList.toggle('artist-compact',type==='ARTISTS');
     $('quickFavoriteForm').hidden=!state.isAdmin;
     $('quickFavoriteTitle').hidden=type!=='SONGS';
     $('quickFavoriteTitle').required=type==='SONGS';
@@ -1569,7 +1583,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const rankLabel=type==='SONGS'&&state.isAdmin?'<p class="favorite-heart-rank">'+overallRanks.get(item.id)+'위 · ♥ '+heartScore(item)+'점</p>':'';
       const subtitle=type==='ARTISTS'?[originText(item.origin_scope),item.genre||'좋아하는 아티스트'].join(' · '):
         [item.artist_name,originText(item.origin_scope),item.genre,item.album_title?`수록 앨범: ${item.album_title}`:'',item.release_year||''].filter(Boolean).join(' · ');
-      return `<article class="favorite-card"><span class="favorite-type">${type==='ARTISTS'?'FAVORITE ARTIST':'FAVORITE SONG'}</span>${!item.published?'<span class="favorite-badge-private">비공개</span>':''}<h3>${type==='SONGS'?'<a data-favorite-listen="'+escaped(item.id)+'" href="'+escaped(youtubeSongURL(item.artist_name,item.title))+'" target="_blank" rel="noopener noreferrer">'+escaped(displayTitle)+'</a>':escaped(displayTitle)+favoriteArtistYoutube(item.name)}</h3>${rankLabel}<p class="favorite-sub">${escaped(subtitle)}</p>${item.note?`<p class="favorite-note">${escaped(item.note)}</p>`:''}${links}${state.isAdmin?`<div class="favorite-actions"><button type="button" class="favorite-edit" data-edit-favorite="${escaped(item.id)}">수정</button>${type==='SONGS'?`<button type="button" class="favorite-edit track-heart" data-favorite-heart="${escaped(item.id)}">♥ ${heartScore(item)} · +1</button><a class="favorite-edit youtube-play-link" data-favorite-listen="${escaped(item.id)}" href="${escaped(youtubeSongURL(item.artist_name,item.title))}" target="_blank" rel="noopener noreferrer" aria-label="${escaped(item.title)} 유튜브 검색 및 재생 횟수 1회 추가">▶ 유튜브 재생 +1</a><button type="button" class="favorite-edit" data-song-favorite="${escaped(item.id)}">재생 기록에 추가</button>`:''}</div>`:''}</article>`;
+      return `<article class="favorite-card ${type==='ARTISTS'?'favorite-artist-card':''}"><span class="favorite-type">${type==='ARTISTS'?'FAVORITE ARTIST':'FAVORITE SONG'}</span>${!item.published?'<span class="favorite-badge-private">비공개</span>':''}<h3>${type==='SONGS'?'<a data-favorite-listen="'+escaped(item.id)+'" href="'+escaped(youtubeSongURL(item.artist_name,item.title))+'" target="_blank" rel="noopener noreferrer">'+escaped(displayTitle)+'</a>':escaped(displayTitle)+favoriteArtistYoutube(item.name)}</h3>${rankLabel}<p class="favorite-sub">${escaped(subtitle)}</p>${item.note?`<p class="favorite-note">${escaped(item.note)}</p>`:''}${links}${state.isAdmin?`<div class="favorite-actions"><button type="button" class="favorite-edit" data-edit-favorite="${escaped(item.id)}">수정</button>${type==='SONGS'?`<button type="button" class="favorite-edit track-heart" data-favorite-heart="${escaped(item.id)}">♥ ${heartScore(item)} · +1</button><a class="favorite-edit youtube-play-link" data-favorite-listen="${escaped(item.id)}" href="${escaped(youtubeSongURL(item.artist_name,item.title))}" target="_blank" rel="noopener noreferrer" aria-label="${escaped(item.title)} 유튜브 검색 및 재생 횟수 1회 추가">▶ 유튜브 재생 +1</a><button type="button" class="favorite-edit" data-song-favorite="${escaped(item.id)}">재생 기록에 추가</button>`:''}</div>`:''}</article>`;
     }).join('');
     $('favoritesGrid').querySelectorAll('[data-favorite-listen]').forEach(link=>link.addEventListener('click',ev=>{const f=state.favorites.SONGS.find(x=>x.id===link.dataset.favoriteListen);if(f)listenFromLink(ev,{artist_name:f.artist_name,title:f.title,album_title:f.album_title||null,genre:f.genre||null,origin_scope:cleanOrigin(f.origin_scope),favorite_song_id:f.id});}));
     document.querySelectorAll('[data-fav-album]').forEach(b=>b.addEventListener('click',()=>openDetail(b.dataset.favAlbum)));
