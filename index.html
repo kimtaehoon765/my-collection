@@ -158,6 +158,9 @@
 .top100-list{background:#fff;border:1px solid #d8dfd2}
 .top100-row{width:100%;display:flex;gap:16px;align-items:center;border:0;border-bottom:1px solid #e7ebe2;text-align:left;background:transparent;padding:15px 20px;color:inherit}
 .top100-row:last-child{border-bottom:0}
+#quickSongSearch .button-outline{color:#344737;border:1px solid #8e9b8d;background:#fff}
+#quickSongSearch .button-outline:hover{background:#eaf0e8}
+#quickSongSearch button:disabled{opacity:.55;cursor:wait}
 .rank-song-listen{color:inherit;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
 .rank-song-listen[aria-busy="true"]{opacity:.55}
 .top100-title .rank-song-hint{color:#536653;font-size:10px}
@@ -785,7 +788,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     status.textContent='기록 저장 중…';
     try{
       const saved=await countCollectionSong(base);
-      status.textContent=saved?'곡별 재생 +1 저장 완료':'저장하지 못했습니다. 다시 확인해 주세요.';
+      status.textContent=saved?'곡별 재생 +1 저장 완료':'저장하지 못했습니다. 화면에 표시된 오류를 확인해 주세요. 검색만 버튼은 별도로 이용할 수 있습니다.';
       if(saved&&mode==='both')window.location.assign(url);
     }finally{controls.forEach(b=>b.disabled=false);}
   }
