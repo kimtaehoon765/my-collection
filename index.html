@@ -851,7 +851,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       if(error)throw error;const row=Array.isArray(data)?data[0]:data;
       if(!row?.favorite_id||!Number.isInteger(Number(row.heart_score)))throw Error('저장 결과를 확인하지 못했습니다.');
       saved=true;heartScores.set(row.favorite_id,Number(row.heart_score));
-      if(!state.favorites.SONGS.some(f=>f.id===row.favorite_id))state.favorites.SONGS.push({...base,id:row.favorite_id,published:false,sort_order:1000});
+      if(!state.favorites.SONGS.some(f=>f.id===row.favorite_id))state.favorites.SONGS.push({...base,id:row.favorite_id,published:true,sort_order:1000});
       button.classList.add('is-saved');button.textContent='♥ '+row.heart_score+' · +1';
       renderFavorites();toast('좋아하는 노래 선호 점수 +1');
       try{await fetchFavorites();}catch(e){console.warn('favorite refresh failed',e);}
@@ -1520,7 +1520,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const scope=cleanOrigin(known?.origin_scope|| (state.favoriteScope==='ALL'?'UNCLASSIFIED':state.favoriteScope));
       const existing=state.favorites[type].some(a=>type==='ARTISTS'?comparable(a.name)===comparable(name):comparable(a.artist_name)===comparable(name)&&comparable(a.title)===comparable(title));
       if(existing){status.textContent='이미 등록되어 있습니다.';return;}
-      const common={origin_scope:scope,genre:known?.genre||null,published:false};
+      const common={origin_scope:scope,genre:known?.genre||null,published:type==='SONGS'};
       const row=type==='ARTISTS'?{...common,name}:{...common,artist_name:name,title};
       const {error}=await state.client.from(favoriteTable(type)).insert(row);
       if(error)throw error;
