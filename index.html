@@ -724,10 +724,44 @@ window.SOUND_ARCHIVE_CONFIG = {
   function featuredTracks(a){return isMusic(a)&&Array.isArray(a.featured_tracks)?a.featured_tracks.filter(t=>t&&typeof t.title==='string'&&t.title.trim()).slice(0,100):[];}
   function featuredPreview(a){const s=featuredTracks(a);return s.length?'<p class="featured-preview">'+escaped(s.slice(0,3).map(t=>t.title).join(' · '))+(s.length>3?' 외 '+(s.length-3)+'곡':'')+'</p>':'';}
   function chartMarkup(t){return (Array.isArray(t.charts)?t.charts:[]).filter(c=>c&&Number.isInteger(c.peak)&&c.peak>0&&typeof c.name==='string').map(c=>{const label=escaped(c.name+' #'+c.peak);let link='';try{const u=new URL(c.source);if(u.protocol==='https:')link=u.href;}catch(e){}return link?'<a href="'+escaped(link)+'" target="_blank" rel="noopener noreferrer">'+label+'</a>':label;}).join(' · ');}
+  const songPlayInFlight=new Set();
+  const youtubeSongURL=(artist,title)=>'https://www.youtube.com/results?search_query='+encodeURIComponent((artist||'')+' '+title);
+  async function countCollectionSong(base){
+    if(!state.isAdmin||!state.client)return false;
+    const identity=songIdentity(base);
+    if(songPlayInFlight.has(identity))return false;
+    songPlayInFlight.add(identity);
+    try{
+      const {data,error}=await state.client.from('song_listening_records').select('id,artist_name,title,is_active').eq('artist_name',base.artist_name);
+      if(error)throw error;
+      let song=(data||[]).find(x=>songIdentity(x)===identity);
+      if(song&&!song.is_active){toast('기록 중단된 곡입니다. 노래 관리에서 재개하세요.');return false;}
+      if(!song){
+        const saved=await state.client.from('song_listening_records').insert(base).select('id,is_active').single();
+        if(saved.error)throw saved.error;song=saved.data;
+        await fetchSongs();
+      }
+      return await recordSongPlay(song.id);
+    }catch(e){toast('곡 저장 실패: '+(e.message||'다시 시도해 주세요.'));return false;}
+    finally{songPlayInFlight.delete(identity);}
+  }
+  async function listenFromLink(ev,base){
+    // Public visitors never write listening records. Modifier clicks retain the browser's native link behavior.
+    if(!state.isAdmin||!state.client||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey||ev.button!==0)return;
+    ev.preventDefault();
+    const link=ev.currentTarget, url=link.href;
+    if(link.getAttribute('aria-busy')==='true'||songPlayInFlight.has(songIdentity(base)))return;
+    link.setAttribute('aria-busy','true');
+    try{
+      const saved=await countCollectionSong(base);
+      // Save before navigating, so Android backgrounding the tab cannot interrupt the write.
+      if(saved)window.location.assign(url);
+    }finally{link.removeAttribute('aria-busy');}
+  }
   function featuredMarkup(a){
     const s=featuredTracks(a);if(!s.length)return '';
-    const line=(t,i)=>'<li><div><a href="https://www.youtube.com/results?search_query='+escaped(encodeURIComponent((a.artist||'')+' '+t.title))+'" target="_blank" rel="noopener noreferrer">'+escaped(t.title)+'</a><small>'+escaped(t.kind||'대표 수록곡')+(chartMarkup(t)?' · '+chartMarkup(t):'')+'</small></div>'+(state.isAdmin?'<div class="featured-actions"><button type="button" class="button button-small" data-track-favorite="'+i+'">♥ 좋아하는 노래</button><button type="button" class="button button-small" data-track-play="'+i+'">재생 +1</button></div>':'')+'</li>';
-    return '<section class="featured-section"><h3>타이틀곡 · 대표곡 · 차트 기록</h3><ul>'+s.slice(0,3).map(line).join('')+'</ul>'+(s.length>3?'<details><summary>대표곡 '+(s.length-3)+'곡 더 보기</summary><ul>'+s.slice(3).map((t,i)=>line(t,i+3)).join('')+'</ul></details>':'')+'<small>차트 순위는 해당 차트의 최고 순위입니다. 순위 미표시는 미확인으로, 차트 미진입을 뜻하지 않습니다.</small></section>';
+    const line=(t,i)=>'<li><div><a data-track-listen="'+i+'" href="'+escaped(youtubeSongURL(a.artist,t.title))+'" target="_blank" rel="noopener noreferrer">'+escaped(t.title)+'</a><small>'+escaped(t.kind||'대표 수록곡')+(chartMarkup(t)?' · '+chartMarkup(t):'')+'</small></div>'+(state.isAdmin?'<div class="featured-actions"><button type="button" class="button button-small" data-track-favorite="'+i+'">♥ 좋아하는 노래</button><button type="button" class="button button-small" data-track-play="'+i+'">재생 +1</button></div>':'')+'</li>';
+    return '<section class="featured-section"><h3>타이틀곡 · 대표곡 · 차트 기록</h3><ul>'+s.slice(0,3).map(line).join('')+'</ul>'+(s.length>3?'<details><summary>대표곡 '+(s.length-3)+'곡 더 보기</summary><ul>'+s.slice(3).map((t,i)=>line(t,i+3)).join('')+'</ul></details>':'')+'<small>관리자 로그인 후 곡명을 누르면 곡별 재생 +1을 기록한 뒤 유튜브 검색을 엽니다. 별도 재생 +1 버튼은 다른 방법으로 감상했을 때 사용하세요.</small><small>차트 순위는 해당 차트의 최고 순위입니다. 순위 미표시는 미확인으로, 차트 미진입을 뜻하지 않습니다.</small></section>';
   }
   async function featuredAction(a,i,mode,button){
     if(!state.isAdmin||!state.client||button.disabled)return;
@@ -742,10 +776,7 @@ window.SOUND_ARCHIVE_CONFIG = {
         const saved=await state.client.from('favorite_songs').insert({...base,published:false});if(saved.error)throw saved.error;
         await fetchFavorites();toast('좋아하는 노래에 비공개로 추가했습니다.');
       }else{
-        const {data,error}=await state.client.from('song_listening_records').select('id,artist_name,title,is_active').eq('artist_name',a.artist);if(error)throw error;
-        let song=(data||[]).find(same);if(song&&!song.is_active){toast('기록 중단된 곡입니다. 노래 관리에서 재개하세요.');return;}
-        if(!song){const saved=await state.client.from('song_listening_records').insert(base).select('id,is_active').single();if(saved.error)throw saved.error;song=saved.data;}
-        await fetchSongs();await recordSongPlay(song.id);
+        await countCollectionSong(base);
       }
     }catch(e){toast('곡 저장 실패: '+(e.message||'다시 시도해 주세요.'));}finally{button.disabled=false;button.textContent=old;}
   }
@@ -984,12 +1015,13 @@ window.SOUND_ARCHIVE_CONFIG = {
     matches.sort((a,b)=>Number(b.total_plays)-Number(a.total_plays)||a.title.localeCompare(b.title,'ko'));
     $('songTrackerCount').textContent=`등록된 노래 ${state.songs.length.toLocaleString('ko-KR')}곡 · 검색 결과 ${matches.length.toLocaleString('ko-KR')}곡`;
     $('songTrackerList').innerHTML=matches.slice(0,150).map(x=>`<div class="song-tracker-row">
-      <div class="song-tracker-description"><strong>${escaped(x.title)}</strong><small>${escaped(x.artist_name)} · ${escaped(x.album_title||'수록앨범 미입력')} ${!x.is_active?'· 기록 중단':''}</small></div>
+      <div class="song-tracker-description"><strong><a data-tracker-listen="${escaped(x.id)}" href="${escaped(youtubeSongURL(x.artist_name,x.title))}" target="_blank" rel="noopener noreferrer">${escaped(x.title)}</a></strong><small>${escaped(x.artist_name)} · ${escaped(x.album_title||'수록앨범 미입력')} ${!x.is_active?'· 기록 중단':''}</small></div>
       <span class="song-tracker-count">${Number(x.total_plays||0).toLocaleString('ko-KR')}회</span>
       <button type="button" class="song-track-edit" data-song-edit="${escaped(x.id)}">수정</button>
       <button type="button" class="song-track-add" data-song-add="${escaped(x.id)}" ${x.is_active?'':'disabled'}>재생 +1</button>
     </div>`).join('')||'<p class="song-tracker-empty">등록된 노래가 없습니다. 노래를 직접 등록하거나 좋아하는 노래에서 가져오세요.</p>';
     $('songTrackerHint').textContent=matches.length>150?'최대 150곡 표시 중입니다. 검색어로 다른 곡을 찾을 수 있습니다.':'노래와 음반은 별도 집계합니다. 노래는 공개하지 않는 관리자 전용 기록입니다.';
+    root.querySelectorAll('[data-tracker-listen]').forEach(link=>link.addEventListener('click',ev=>{const x=state.songs.find(s=>s.id===link.dataset.trackerListen);if(x)listenFromLink(ev,{artist_name:x.artist_name,title:x.title,album_title:x.album_title||null,genre:x.genre||null,origin_scope:cleanOrigin(x.origin_scope)});}));
     root.querySelectorAll('[data-song-edit]').forEach(b=>b.addEventListener('click',()=>openSongEditor(b.dataset.songEdit)));
     root.querySelectorAll('[data-song-add]').forEach(b=>b.addEventListener('click',()=>recordSongPlay(b.dataset.songAdd,b)));
   }
@@ -1059,8 +1091,8 @@ window.SOUND_ARCHIVE_CONFIG = {
       const song=state.songs.find(s=>s.id===id);
       if(song){song.total_plays=Number(row.total_plays);song.last_played_on=row.last_played_on;}
       if(state.songMonthlyLoaded){const key=monthlyKey(currentSeoulMonth(),id);state.songMonthlyCounts.set(key,(state.songMonthlyCounts.get(key)||0)+1);}
-      renderTop100();toast('노래 1회 재생 기록을 저장했습니다.');
-    }catch(e){toast('곡별 횟수 저장 실패: '+(e.message||'다시 시도해 주세요.'));}
+      renderTop100();toast('노래 1회 재생 기록을 저장했습니다.');return true;
+    }catch(e){toast('곡별 횟수 저장 실패: '+(e.message||'다시 시도해 주세요.'));return false;}
     finally{if(clickedButton?.isConnected){clickedButton.disabled=false;clickedButton.textContent='재생 +1';}}
   }
   function openSongEditor(id=null){
@@ -1215,6 +1247,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     openModal('detailModal');
     $('editFromDetail')?.addEventListener('click',()=>{closeModal('detailModal');openEditor(id)});
     $('recordPlayButton')?.addEventListener('click',()=>recordPlay(id));
+    $('detailContent').querySelectorAll('[data-track-listen]').forEach(link=>link.addEventListener('click',ev=>{const t=featuredTracks(a)[Number(link.dataset.trackListen)];if(t)listenFromLink(ev,{artist_name:a.artist,title:t.title,album_title:a.title,genre:a.genre||null,origin_scope:cleanOrigin(a.origin_scope)});}));
     $('detailContent').querySelectorAll('[data-track-play]').forEach(b=>b.addEventListener('click',()=>featuredAction(a,Number(b.dataset.trackPlay),'play',b)));
     $('detailContent').querySelectorAll('[data-track-favorite]').forEach(b=>b.addEventListener('click',()=>featuredAction(a,Number(b.dataset.trackFavorite),'favorite',b)));
     $('detailContent').querySelectorAll('[data-related-id]').forEach(b=>b.addEventListener('click',()=>{closeModal('detailModal');openDetail(b.dataset.relatedId)}));
@@ -1368,8 +1401,9 @@ window.SOUND_ARCHIVE_CONFIG = {
       const displayTitle=type==='ARTISTS'?item.name:item.title;
       const subtitle=type==='ARTISTS'?[originText(item.origin_scope),item.genre||'좋아하는 아티스트'].join(' · '):
         [item.artist_name,originText(item.origin_scope),item.genre,item.album_title?`수록 앨범: ${item.album_title}`:'',item.release_year||''].filter(Boolean).join(' · ');
-      return `<article class="favorite-card"><span class="favorite-type">${type==='ARTISTS'?'FAVORITE ARTIST':'FAVORITE SONG'}</span>${!item.published?'<span class="favorite-badge-private">비공개</span>':''}<h3>${escaped(displayTitle)}</h3><p class="favorite-sub">${escaped(subtitle)}</p>${item.note?`<p class="favorite-note">${escaped(item.note)}</p>`:''}${links}${state.isAdmin?`<button type="button" class="favorite-edit" data-edit-favorite="${escaped(item.id)}">수정</button>${type==='SONGS'?`<button type="button" class="favorite-edit" data-song-favorite="${escaped(item.id)}">재생 기록에 추가</button>`:''}`:''}</article>`;
+      return `<article class="favorite-card"><span class="favorite-type">${type==='ARTISTS'?'FAVORITE ARTIST':'FAVORITE SONG'}</span>${!item.published?'<span class="favorite-badge-private">비공개</span>':''}<h3>${type==='SONGS'?'<a data-favorite-listen="'+escaped(item.id)+'" href="'+escaped(youtubeSongURL(item.artist_name,item.title))+'" target="_blank" rel="noopener noreferrer">'+escaped(displayTitle)+'</a>':escaped(displayTitle)}</h3><p class="favorite-sub">${escaped(subtitle)}</p>${item.note?`<p class="favorite-note">${escaped(item.note)}</p>`:''}${links}${state.isAdmin?`<button type="button" class="favorite-edit" data-edit-favorite="${escaped(item.id)}">수정</button>${type==='SONGS'?`<button type="button" class="favorite-edit" data-song-favorite="${escaped(item.id)}">재생 기록에 추가</button>`:''}`:''}</article>`;
     }).join('');
+    $('favoritesGrid').querySelectorAll('[data-favorite-listen]').forEach(link=>link.addEventListener('click',ev=>{const f=state.favorites.SONGS.find(x=>x.id===link.dataset.favoriteListen);if(f)listenFromLink(ev,{artist_name:f.artist_name,title:f.title,album_title:f.album_title||null,genre:f.genre||null,origin_scope:cleanOrigin(f.origin_scope),favorite_song_id:f.id});}));
     document.querySelectorAll('[data-fav-album]').forEach(b=>b.addEventListener('click',()=>openDetail(b.dataset.favAlbum)));
     document.querySelectorAll('[data-edit-favorite]').forEach(b=>b.addEventListener('click',()=>openFavoriteEditor(type,b.dataset.editFavorite)));
     document.querySelectorAll('[data-song-favorite]').forEach(b=>b.addEventListener('click',()=>addFavoriteSongToTracker(b.dataset.songFavorite)));
