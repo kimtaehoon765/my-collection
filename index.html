@@ -270,7 +270,7 @@
 
 .preview-note { position:relative; z-index:20; padding:10px 20px; background:#d8b682; color:#17201b; text-align:center; font-size:12px; font-weight:700; letter-spacing:.01em; line-height:1.5; }
 
-</style>
+.featured-preview{font-size:10px;line-height:1.4;margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;opacity:.78}.featured-section{margin:16px 0;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.featured-section h3{font-size:15px;margin:0 0 8px}.featured-section ul{list-style:none;padding:0;margin:0}.featured-section li{padding:7px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:space-between;border-bottom:1px solid var(--line)}.featured-section li>div:first-child{min-width:0;overflow-wrap:anywhere}.featured-section a{color:inherit;text-decoration:underline;text-underline-offset:2px}.featured-section small{display:block;font-size:11px;line-height:1.5;opacity:.8}.featured-section summary{cursor:pointer;padding:8px 0;font-size:12px}.featured-actions{display:flex;gap:4px;flex-wrap:wrap}.featured-actions .button{font-size:11px;padding:5px 7px}</style>
 
 
 <style>.blog-source{margin:12px 0}.blog-source a{color:inherit;text-decoration:underline;text-underline-offset:3px}.blog-photo{margin:12px 0}.blog-photo img{max-width:100%;max-height:260px;object-fit:contain;border-radius:6px}.blog-photo [hidden],.cover [hidden],.object-image [hidden]{display:none!important}</style>
@@ -700,7 +700,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   function filteredData() {
     let list=visibleData().filter(a => {
-      const text=[a.artist,a.title,a.genre,a.director,a.cast_members,a.related_artist,a.edition]
+      const text=[a.artist,a.title,a.genre,a.director,a.cast_members,a.related_artist,a.edition,...featuredTracks(a).map(t=>t.title)]
         .map(v=>safeText(v)).join(' ').toLocaleLowerCase();
       return categoryMatches(a) && (state.format==='ALL'||a.format===state.format)
         && (state.genre==='ALL'||a.genre===state.genre)
@@ -720,6 +720,34 @@ window.SOUND_ARCHIVE_CONFIG = {
     const genres=[...new Set(visibleData().filter(categoryMatches).map(a=>a.genre).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
     $('genreSelect').innerHTML='<option value="ALL">모든 장르</option>'+genres.map(g=>`<option value="${escaped(g)}">${escaped(g)}</option>`).join('');
     state.genre=genres.includes(selected)?selected:'ALL'; $('genreSelect').value=state.genre;
+  }
+  function featuredTracks(a){return isMusic(a)&&Array.isArray(a.featured_tracks)?a.featured_tracks.filter(t=>t&&typeof t.title==='string'&&t.title.trim()).slice(0,100):[];}
+  function featuredPreview(a){const s=featuredTracks(a);return s.length?'<p class="featured-preview">'+escaped(s.slice(0,3).map(t=>t.title).join(' · '))+(s.length>3?' 외 '+(s.length-3)+'곡':'')+'</p>':'';}
+  function chartMarkup(t){return (Array.isArray(t.charts)?t.charts:[]).filter(c=>c&&Number.isInteger(c.peak)&&c.peak>0&&typeof c.name==='string').map(c=>{const label=escaped(c.name+' #'+c.peak);let link='';try{const u=new URL(c.source);if(u.protocol==='https:')link=u.href;}catch(e){}return link?'<a href="'+escaped(link)+'" target="_blank" rel="noopener noreferrer">'+label+'</a>':label;}).join(' · ');}
+  function featuredMarkup(a){
+    const s=featuredTracks(a);if(!s.length)return '';
+    const line=(t,i)=>'<li><div><a href="https://www.youtube.com/results?search_query='+escaped(encodeURIComponent((a.artist||'')+' '+t.title))+'" target="_blank" rel="noopener noreferrer">'+escaped(t.title)+'</a><small>'+escaped(t.kind||'대표 수록곡')+(chartMarkup(t)?' · '+chartMarkup(t):'')+'</small></div>'+(state.isAdmin?'<div class="featured-actions"><button type="button" class="button button-small" data-track-favorite="'+i+'">♥ 좋아하는 노래</button><button type="button" class="button button-small" data-track-play="'+i+'">재생 +1</button></div>':'')+'</li>';
+    return '<section class="featured-section"><h3>타이틀곡 · 대표곡 · 차트 기록</h3><ul>'+s.slice(0,3).map(line).join('')+'</ul>'+(s.length>3?'<details><summary>대표곡 '+(s.length-3)+'곡 더 보기</summary><ul>'+s.slice(3).map((t,i)=>line(t,i+3)).join('')+'</ul></details>':'')+'<small>차트 순위는 해당 차트의 최고 순위입니다. 순위 미표시는 미확인으로, 차트 미진입을 뜻하지 않습니다.</small></section>';
+  }
+  async function featuredAction(a,i,mode,button){
+    if(!state.isAdmin||!state.client||button.disabled)return;
+    const t=featuredTracks(a)[i];if(!t)return;
+    button.disabled=true;const old=button.textContent;button.textContent='저장 중…';
+    try{
+      const identity={artist_name:a.artist,title:t.title};const same=x=>songIdentity(x)===songIdentity(identity);
+      const base={...identity,album_title:a.title,genre:a.genre||null,origin_scope:cleanOrigin(a.origin_scope)};
+      if(mode==='favorite'){
+        const {data,error}=await state.client.from('favorite_songs').select('id,artist_name,title').eq('artist_name',a.artist);if(error)throw error;
+        if((data||[]).some(same)){toast('이미 좋아하는 노래에 등록되어 있습니다.');return;}
+        const saved=await state.client.from('favorite_songs').insert({...base,published:false});if(saved.error)throw saved.error;
+        await fetchFavorites();toast('좋아하는 노래에 비공개로 추가했습니다.');
+      }else{
+        const {data,error}=await state.client.from('song_listening_records').select('id,artist_name,title,is_active').eq('artist_name',a.artist);if(error)throw error;
+        let song=(data||[]).find(same);if(song&&!song.is_active){toast('기록 중단된 곡입니다. 노래 관리에서 재개하세요.');return;}
+        if(!song){const saved=await state.client.from('song_listening_records').insert(base).select('id,is_active').single();if(saved.error)throw saved.error;song=saved.data;}
+        await fetchSongs();await recordSongPlay(song.id);
+      }
+    }catch(e){toast('곡 저장 실패: '+(e.message||'다시 시도해 주세요.'));}finally{button.disabled=false;button.textContent=old;}
   }
   function render() {
     const all=visibleData(), list=filteredData();
@@ -741,7 +769,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     });
     $('adminPlaySort').hidden=!state.isAdmin;
     if(!state.isAdmin && state.sort==='plays-desc'){state.sort='artist';$('sortSelect').value='artist';}
-    $('albumGrid').innerHTML=list.map(a=>`<button type="button" class="album-card ${isVideo(a)?'video-card':''}" data-id="${escaped(a.id)}" aria-label="${escaped(a.title+' 상세보기')}">${coverMarkup(a)}<div class="album-info"><h3>${escaped(a.title)} ${!a.published?'<span class="unpublished-tag">비공개</span>':''}</h3><p class="artist">${escaped(isVideo(a)?(a.director?'감독 · '+a.director:(a.artist||'감독 정보 없음')):a.artist)}</p><div class="meta"><span class="format-tag">${escaped(displayFormat(a.format))}</span><span>·</span><span>${escaped(a.year||'연도 미상')}</span><span>·</span><span>${escaped(a.genre||'미분류')}</span><span>·</span><span>${originText(a.origin_scope)}</span></div>${state.isAdmin?`<div class="play-mini">${isVideo(a)?'시청':'감상'} ${Number(state.privateData.get(a.id)?.play_count)||0}회</div>`:''}</div></button>`).join('');
+    $('albumGrid').innerHTML=list.map(a=>`<button type="button" class="album-card ${isVideo(a)?'video-card':''}" data-id="${escaped(a.id)}" aria-label="${escaped(a.title+' 상세보기')}">${coverMarkup(a)}<div class="album-info"><h3>${escaped(a.title)} ${!a.published?'<span class="unpublished-tag">비공개</span>':''}</h3><p class="artist">${escaped(isVideo(a)?(a.director?'감독 · '+a.director:(a.artist||'감독 정보 없음')):a.artist)}</p><div class="meta"><span class="format-tag">${escaped(displayFormat(a.format))}</span><span>·</span><span>${escaped(a.year||'연도 미상')}</span><span>·</span><span>${escaped(a.genre||'미분류')}</span><span>·</span><span>${originText(a.origin_scope)}</span></div>${featuredPreview(a)}${state.isAdmin?`<div class="play-mini">${isVideo(a)?'시청':'감상'} ${Number(state.privateData.get(a.id)?.play_count)||0}회</div>`:''}</div></button>`).join('');
     document.querySelectorAll('.album-card').forEach(b=>b.addEventListener('click',()=>openDetail(b.dataset.id)));
     $('adminButton').textContent=state.isAdmin?'관리자 모드':'관리자 로그인';
     $('ownerBar').hidden=!state.isAdmin;
@@ -1183,10 +1211,12 @@ window.SOUND_ARCHIVE_CONFIG = {
     const lastDate=priv?.last_consumed_on||'';
     const playPanel=state.isAdmin?`<div class="play-panel"><div class="play-panel-head"><div><span class="play-label">나의 ${video?'시청':'감상'} 기록 · 관리자 전용</span><div><strong id="detailPlayCount">${count.toLocaleString('ko-KR')}</strong><span> 회</span></div><small id="detailLastPlayed">마지막 ${video?'시청':'감상'}일: ${escaped(lastDate||'미기록')}</small></div><button type="button" id="recordPlayButton" class="button button-accent button-small">오늘 ${video?'시청':'감상'} +1</button></div><p>한 번 볼 때마다 누르세요. 잘못 입력한 횟수는 ‘소장품 수정’에서 정정할 수 있습니다.</p></div>`:'';
     const relatedMarkup=related.length?`<div class="related-items"><h3>${video?'관련 음악 컬렉션':'함께 소장한 공연 영상'}</h3><div class="related-list">${related.map(b=>`<button type="button" data-related-id="${escaped(b.id)}">${escaped(b.title)} <span>${escaped(displayFormat(b.format))}</span></button>`).join('')}</div></div>`:'';
-    $('detailContent').innerHTML=`<div class="detail-layout ${video?'detail-video':''} ${collectionCoverURL(a)?'':'detail-no-cover'}">${coverMarkup(a,true)}<div class="detail-content"><div class="eyebrow dark">${video?'SCREEN COLLECTION':'SOUND COLLECTION'} · ${escaped(displayFormat(a.format))}</div><h2 id="detailTitle">${escaped(a.title)}</h2><p class="detail-artist">${escaped(video?(a.director?'감독 · '+a.director:(a.artist||'')):a.artist)}</p><dl class="detail-data">${rows.filter(([k,v])=>v!==null&&v!==undefined&&v!=='').map(([k,v])=>`<div><dt>${escaped(k)}</dt><dd>${escaped(v)}</dd></div>`).join('')}</dl>${blogLinkMarkup(a)}${playPanel}${relatedMarkup}${state.isAdmin?'<button type="button" id="editFromDetail" class="button button-accent detail-action">소장품 수정</button>':''}</div></div>`;
+    $('detailContent').innerHTML=`<div class="detail-layout ${video?'detail-video':''} ${collectionCoverURL(a)?'':'detail-no-cover'}">${coverMarkup(a,true)}<div class="detail-content"><div class="eyebrow dark">${video?'SCREEN COLLECTION':'SOUND COLLECTION'} · ${escaped(displayFormat(a.format))}</div><h2 id="detailTitle">${escaped(a.title)}</h2><p class="detail-artist">${escaped(video?(a.director?'감독 · '+a.director:(a.artist||'')):a.artist)}</p><dl class="detail-data">${rows.filter(([k,v])=>v!==null&&v!==undefined&&v!=='').map(([k,v])=>`<div><dt>${escaped(k)}</dt><dd>${escaped(v)}</dd></div>`).join('')}</dl>${blogLinkMarkup(a)}${video?'':featuredMarkup(a)}${playPanel}${relatedMarkup}${state.isAdmin?'<button type="button" id="editFromDetail" class="button button-accent detail-action">소장품 수정</button>':''}</div></div>`;
     openModal('detailModal');
     $('editFromDetail')?.addEventListener('click',()=>{closeModal('detailModal');openEditor(id)});
     $('recordPlayButton')?.addEventListener('click',()=>recordPlay(id));
+    $('detailContent').querySelectorAll('[data-track-play]').forEach(b=>b.addEventListener('click',()=>featuredAction(a,Number(b.dataset.trackPlay),'play',b)));
+    $('detailContent').querySelectorAll('[data-track-favorite]').forEach(b=>b.addEventListener('click',()=>featuredAction(a,Number(b.dataset.trackFavorite),'favorite',b)));
     $('detailContent').querySelectorAll('[data-related-id]').forEach(b=>b.addEventListener('click',()=>{closeModal('detailModal');openDetail(b.dataset.relatedId)}));
   }
   async function recordPlay(id) {
@@ -1261,7 +1291,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const pageSize=500, records=[];
     for(let start=0;;start+=pageSize){
       const {data,error}=await state.client.from('album_records')
-        .select('id,artist,title,format,genre,origin_scope,year,label,country,edition,cover_url,published,created_at,director,cast_members,subtitle_languages,region_code,video_quality,related_artist,blog_url,external_image_url')
+        .select('id,artist,title,format,genre,origin_scope,year,label,country,edition,cover_url,published,created_at,director,cast_members,subtitle_languages,region_code,video_quality,related_artist,blog_url,external_image_url,featured_tracks')
         .order('created_at',{ascending:true}).order('id',{ascending:true}).range(start,start+pageSize-1);
       if(error)throw error;
       records.push(...(data||[]));
