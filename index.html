@@ -57,6 +57,8 @@
 .favorites-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
 .favorite-card{background:#f9f8f3;border:1px solid #deded5;min-width:0;padding:23px 22px;display:flex;flex-direction:column;gap:12px;position:relative;min-height:164px}
 .favorite-card .favorite-type{letter-spacing:.14em;font-size:10px;font-weight:700;color:#9b7d52}
+.favorite-artist-youtube{display:inline-flex;vertical-align:middle;align-items:center;margin:3px 0 3px 9px;padding:4px 7px;border:1px solid #b74a46;border-radius:4px;color:#a42521;background:#fff;font-size:11px;font-weight:600;line-height:1.3;text-decoration:none;white-space:nowrap}
+.favorite-artist-youtube:hover,.favorite-artist-youtube:focus-visible{background:#f8e8e7;text-decoration:underline}
 .favorite-card h3{font-size:19px;font-weight:600;line-height:1.4;margin:0;overflow-wrap:anywhere;word-break:keep-all}
 .favorite-card .favorite-sub{font-size:12px;color:#737b70;margin:0;line-height:1.5;overflow-wrap:anywhere}
 .favorite-card .favorite-note{font-size:12px;line-height:1.75;color:#49524c;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -1523,6 +1525,10 @@ window.SOUND_ARCHIVE_CONFIG = {
     }catch(e){status.textContent='등록 실패: '+(e.message||'다시 시도해 주세요.');}
     finally{button.disabled=false;}
   }
+  function favoriteArtistYoutube(name){
+    const url='https://www.youtube.com/results?search_query='+encodeURIComponent(safeText(name).trim());
+    return '<a class="favorite-artist-youtube" href="'+escaped(url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+escaped(name+' 유튜브 검색')+'">▶ 유튜브</a>';
+  }
   function renderFavorites() {
     const type=state.favoriteTab;
     $('quickFavoriteForm').hidden=!state.isAdmin;
@@ -1558,7 +1564,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const rankLabel=type==='SONGS'&&state.isAdmin?'<p class="favorite-heart-rank">'+overallRanks.get(item.id)+'위 · ♥ '+heartScore(item)+'점</p>':'';
       const subtitle=type==='ARTISTS'?[originText(item.origin_scope),item.genre||'좋아하는 아티스트'].join(' · '):
         [item.artist_name,originText(item.origin_scope),item.genre,item.album_title?`수록 앨범: ${item.album_title}`:'',item.release_year||''].filter(Boolean).join(' · ');
-      return `<article class="favorite-card"><span class="favorite-type">${type==='ARTISTS'?'FAVORITE ARTIST':'FAVORITE SONG'}</span>${!item.published?'<span class="favorite-badge-private">비공개</span>':''}<h3>${type==='SONGS'?'<a data-favorite-listen="'+escaped(item.id)+'" href="'+escaped(youtubeSongURL(item.artist_name,item.title))+'" target="_blank" rel="noopener noreferrer">'+escaped(displayTitle)+'</a>':escaped(displayTitle)}</h3>${rankLabel}<p class="favorite-sub">${escaped(subtitle)}</p>${item.note?`<p class="favorite-note">${escaped(item.note)}</p>`:''}${links}${state.isAdmin?`<button type="button" class="favorite-edit" data-edit-favorite="${escaped(item.id)}">수정</button>${type==='SONGS'?`<button type="button" class="favorite-edit track-heart" data-favorite-heart="${escaped(item.id)}">♥ ${heartScore(item)} · +1</button><a class="favorite-edit youtube-play-link" data-favorite-listen="${escaped(item.id)}" href="${escaped(youtubeSongURL(item.artist_name,item.title))}" target="_blank" rel="noopener noreferrer" aria-label="${escaped(item.title)} 유튜브 검색 및 재생 횟수 1회 추가">▶ 유튜브 재생 +1</a><button type="button" class="favorite-edit" data-song-favorite="${escaped(item.id)}">재생 기록에 추가</button>`:''}`:''}</article>`;
+      return `<article class="favorite-card"><span class="favorite-type">${type==='ARTISTS'?'FAVORITE ARTIST':'FAVORITE SONG'}</span>${!item.published?'<span class="favorite-badge-private">비공개</span>':''}<h3>${type==='SONGS'?'<a data-favorite-listen="'+escaped(item.id)+'" href="'+escaped(youtubeSongURL(item.artist_name,item.title))+'" target="_blank" rel="noopener noreferrer">'+escaped(displayTitle)+'</a>':escaped(displayTitle)+favoriteArtistYoutube(item.name)}</h3>${rankLabel}<p class="favorite-sub">${escaped(subtitle)}</p>${item.note?`<p class="favorite-note">${escaped(item.note)}</p>`:''}${links}${state.isAdmin?`<button type="button" class="favorite-edit" data-edit-favorite="${escaped(item.id)}">수정</button>${type==='SONGS'?`<button type="button" class="favorite-edit track-heart" data-favorite-heart="${escaped(item.id)}">♥ ${heartScore(item)} · +1</button><a class="favorite-edit youtube-play-link" data-favorite-listen="${escaped(item.id)}" href="${escaped(youtubeSongURL(item.artist_name,item.title))}" target="_blank" rel="noopener noreferrer" aria-label="${escaped(item.title)} 유튜브 검색 및 재생 횟수 1회 추가">▶ 유튜브 재생 +1</a><button type="button" class="favorite-edit" data-song-favorite="${escaped(item.id)}">재생 기록에 추가</button>`:''}`:''}</article>`;
     }).join('');
     $('favoritesGrid').querySelectorAll('[data-favorite-listen]').forEach(link=>link.addEventListener('click',ev=>{const f=state.favorites.SONGS.find(x=>x.id===link.dataset.favoriteListen);if(f)listenFromLink(ev,{artist_name:f.artist_name,title:f.title,album_title:f.album_title||null,genre:f.genre||null,origin_scope:cleanOrigin(f.origin_scope),favorite_song_id:f.id});}));
     document.querySelectorAll('[data-fav-album]').forEach(b=>b.addEventListener('click',()=>openDetail(b.dataset.favAlbum)));
