@@ -273,6 +273,7 @@
 </style>
 
 
+<style>.blog-source{margin:12px 0}.blog-source a{color:inherit;text-decoration:underline;text-underline-offset:3px}.blog-photo{margin:12px 0}.blog-photo img{max-width:100%;max-height:260px;object-fit:contain;border-radius:6px}.blog-photo [hidden],.cover [hidden],.object-image [hidden]{display:none!important}</style>
 </head>
 <body>
 <div class="preview-note" role="note">실제 소장품 목록과 개인 기록을 관리하는 My Collection입니다. 공개 항목만 방문자에게 표시됩니다.</div>
@@ -457,7 +458,7 @@
   </main>
   <div id="detailModal" class="modal-backdrop" hidden><section class="modal detail-modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><button class="modal-close" data-close="detailModal" aria-label="닫기" type="button">×</button><div id="detailContent"></div></section></div>
   <div id="loginModal" class="modal-backdrop" hidden><section class="modal login-modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle"><button class="modal-close" data-close="loginModal" aria-label="닫기" type="button">×</button><div class="eyebrow dark">OWNER ACCESS</div><h2 id="loginTitle">관리자 로그인</h2><p>등록과 수정은 승인된 관리자만 할 수 있습니다.</p><form id="loginForm" class="stack-form"><label>이메일<input id="loginEmail" type="email" required autocomplete="username" placeholder="email@example.com"></label><label>비밀번호<input id="loginPassword" type="password" required autocomplete="current-password" placeholder="비밀번호"></label><p id="loginError" class="form-message" role="alert"></p><button class="button button-accent" type="submit">로그인</button></form><p class="login-helper" id="loginHelper">무료 Supabase 프로젝트 연결 후 사용할 수 있습니다.</p></section></div>
-  <div id="editorModal" class="modal-backdrop" hidden><section class="modal editor-modal" role="dialog" aria-modal="true" aria-labelledby="editorTitle"><button class="modal-close" data-close="editorModal" aria-label="닫기" type="button">×</button><div class="eyebrow dark">COLLECTION MANAGER</div><h2 id="editorTitle">소장품 추가</h2><form id="albumForm" class="stack-form"><input id="editId" type="hidden"><div class="form-grid"><label>매체 *<select id="editFormat"><option value="LP">LP</option><option value="CD">CD</option><option value="DVD">DVD</option><option value="BLURAY">블루레이</option></select></label><label>작품 제목 *<input id="editAlbumTitle" required maxlength="250" placeholder="앨범 또는 영화 제목"></label><label id="artistField">아티스트 *<input id="editArtist" maxlength="200" placeholder="음악 아티스트"></label><label>국내·국외 구분<select id="editScope"><option value="UNCLASSIFIED">미분류 (나중에 확인)</option><option value="KR">국내</option><option value="GLOBAL">국외</option></select><small>아티스트 활동 기반 / 영화 제작국 기준. 발매국과 다릅니다.</small></label><label>장르<input id="editGenre" maxlength="100" placeholder="예: 프로그레시브 록, SF"></label><label>연도 (앨범 발매·영화 개봉)<input id="editYear" type="number" min="1888" max="2100"></label><label>레이블<input id="editLabel" maxlength="150"></label><label>판본 발매국<input id="editCountry" maxlength="80"></label><label>판본 설명<input id="editEdition" maxlength="250" placeholder="예: 초반, 감독판, 박스세트"></label><label class="video-only" hidden>감독<input id="editDirector" maxlength="200"></label><label class="video-only" hidden>주요 배우·출연자<input id="editCast" maxlength="400"></label><label class="video-only" hidden>자막 언어<input id="editSubtitles" maxlength="150" placeholder="예: 한국어, 영어"></label><label class="video-only" hidden>지역코드<input id="editRegion" maxlength="40" placeholder="예: ALL, A, 3"></label><label class="video-only" hidden>영상 화질<input id="editQuality" maxlength="60" placeholder="예: 1080p, 4K UHD"></label><label class="video-only" hidden>연결할 음악 아티스트<input id="editRelatedArtist" maxlength="200" placeholder="공연 영상이면 예: Pink Floyd"></label><label>보관 위치 (비공개)<input id="editShelf" maxlength="120" placeholder="예: LP-A-03"></label><label>구입가 (비공개)<input id="editPrice" type="number" min="0" step="1"></label><label>감상·시청 횟수 (비공개)<input id="editPlayCount" type="number" min="0" max="10000000" step="1" value="0"><small>LP·CD는 재생한 횟수, DVD·블루레이는 시청한 횟수입니다.</small></label><label>마지막 감상·시청일 (비공개)<input id="editLastPlayed" type="date"><small>‘오늘 감상 +1’ 버튼을 누르면 자동 기록됩니다.</small></label></div><label>표지 사진<input id="editCover" type="file" accept="image/jpeg,image/png,image/webp"><small>JPG · PNG · WEBP 원본 최대 20MB. 900픽셀로 줄이고 자동 압축하며 동일한 표지는 재사용합니다.</small><small id="editCoverStatus" aria-live="polite"></small></label><label class="checkbox-label"><input id="editPublished" type="checkbox" checked> 방문자에게 공개</label><p id="editorError" class="form-message" role="alert"></p><div class="form-actions"><button class="button button-accent" type="submit">저장하기</button><button id="deleteButton" class="button button-danger" type="button" hidden>음반 삭제</button></div></form></section></div>
+  <div id="editorModal" class="modal-backdrop" hidden><section class="modal editor-modal" role="dialog" aria-modal="true" aria-labelledby="editorTitle"><button class="modal-close" data-close="editorModal" aria-label="닫기" type="button">×</button><div class="eyebrow dark">COLLECTION MANAGER</div><h2 id="editorTitle">소장품 추가</h2><form id="albumForm" class="stack-form"><input id="editId" type="hidden"><div class="form-grid"><label>매체 *<select id="editFormat"><option value="LP">LP</option><option value="CD">CD</option><option value="DVD">DVD</option><option value="BLURAY">블루레이</option></select></label><label>작품 제목 *<input id="editAlbumTitle" required maxlength="250" placeholder="앨범 또는 영화 제목"></label><label id="artistField">아티스트 *<input id="editArtist" maxlength="200" placeholder="음악 아티스트"></label><label>국내·국외 구분<select id="editScope"><option value="UNCLASSIFIED">미분류 (나중에 확인)</option><option value="KR">국내</option><option value="GLOBAL">국외</option></select><small>아티스트 활동 기반 / 영화 제작국 기준. 발매국과 다릅니다.</small></label><label>장르<input id="editGenre" maxlength="100" placeholder="예: 프로그레시브 록, SF"></label><label>연도 (앨범 발매·영화 개봉)<input id="editYear" type="number" min="1888" max="2100"></label><label>레이블<input id="editLabel" maxlength="150"></label><label>판본 발매국<input id="editCountry" maxlength="80"></label><label>판본 설명<input id="editEdition" maxlength="250" placeholder="예: 초반, 감독판, 박스세트"></label><label class="video-only" hidden>감독<input id="editDirector" maxlength="200"></label><label class="video-only" hidden>주요 배우·출연자<input id="editCast" maxlength="400"></label><label class="video-only" hidden>자막 언어<input id="editSubtitles" maxlength="150" placeholder="예: 한국어, 영어"></label><label class="video-only" hidden>지역코드<input id="editRegion" maxlength="40" placeholder="예: ALL, A, 3"></label><label class="video-only" hidden>영상 화질<input id="editQuality" maxlength="60" placeholder="예: 1080p, 4K UHD"></label><label class="video-only" hidden>연결할 음악 아티스트<input id="editRelatedArtist" maxlength="200" placeholder="공연 영상이면 예: Pink Floyd"></label><label>보관 위치 (비공개)<input id="editShelf" maxlength="120" placeholder="예: LP-A-03"></label><label>구입가 (비공개)<input id="editPrice" type="number" min="0" step="1"></label><label>감상·시청 횟수 (비공개)<input id="editPlayCount" type="number" min="0" max="10000000" step="1" value="0"><small>LP·CD는 재생한 횟수, DVD·블루레이는 시청한 횟수입니다.</small></label><label>마지막 감상·시청일 (비공개)<input id="editLastPlayed" type="date"><small>‘오늘 감상 +1’ 버튼을 누르면 자동 기록됩니다.</small></label></div><label>네이버 블로그 게시글 주소<input id="editBlogURL" type="url" maxlength="2048" placeholder="https://blog.naver.com/아이디/글번호"><small>공개 자료는 방문자에게 원문 링크가 표시됩니다.</small></label><label>블로그 대표 사진 주소 (선택)<input id="editExternalImage" type="url" maxlength="2048" placeholder="https://...pstatic.net/..."><small>공개 사진만 연결하세요. 게시글 주소만으로 사진을 자동으로 가져오지는 않습니다. 외부 이미지 차단 시 원문에서 확인할 수 있습니다.</small></label><label>표지 사진<input id="editCover" type="file" accept="image/jpeg,image/png,image/webp"><small>JPG · PNG · WEBP 원본 최대 20MB. 900픽셀로 줄이고 자동 압축하며 동일한 표지는 재사용합니다.</small><small id="editCoverStatus" aria-live="polite"></small></label><label class="checkbox-label"><input id="editPublished" type="checkbox" checked> 방문자에게 공개</label><p id="editorError" class="form-message" role="alert"></p><div class="form-actions"><button class="button button-accent" type="submit">저장하기</button><button id="deleteButton" class="button button-danger" type="button" hidden>음반 삭제</button></div></form></section></div>
   <div id="favoriteEditorModal" class="modal-backdrop" hidden><section class="modal editor-modal favorite-editor" role="dialog" aria-modal="true" aria-labelledby="favoriteEditorTitle"><button class="modal-close" data-close="favoriteEditorModal" aria-label="닫기" type="button">×</button><div class="eyebrow dark">FAVORITES MANAGER</div><h2 id="favoriteEditorTitle">좋아하는 음악 추가</h2><form id="favoriteForm" class="stack-form"><div class="form-grid"><label>목록<select id="favoriteType"><option value="ARTISTS">좋아하는 가수</option><option value="SONGS">좋아하는 노래</option></select></label><label id="favoriteNameLabel">가수명 *<input id="favoriteName" type="text" maxlength="200" required placeholder="가수 또는 그룹 이름"></label><label class="favorite-song-only" hidden>곡 제목 *<input id="favoriteSongTitle" type="text" maxlength="250" placeholder="좋아하는 노래 제목"></label><label class="favorite-song-only" hidden>수록 앨범 (선택)<input id="favoriteSongAlbum" maxlength="250" placeholder="없어도 등록할 수 있습니다"></label><label>국내·국외 구분<select id="favoriteScope"><option value="UNCLASSIFIED">미분류 (나중에 확인)</option><option value="KR">국내</option><option value="GLOBAL">국외</option></select></label><label id="favoriteGenreField">장르 (선택)<input id="favoriteGenre" maxlength="100" placeholder="예: 프로그레시브 록"></label><label class="favorite-song-only" hidden>발매 연도 (선택)<input id="favoriteYear" type="number" min="1888" max="2100"></label><label>표시 순서 <input id="favoriteOrder" type="number" min="1" max="999999" step="1" value="1000"><small>숫자가 작을수록 먼저 나옵니다. 순위와는 별개입니다.</small></label></div><label>좋아하는 이유·메모 (선택)<textarea id="favoriteNote" rows="3" maxlength="1000" placeholder="왜 좋아하는지 간단히 적어도 좋습니다."></textarea></label><label class="checkbox-label"><input id="favoritePublished" type="checkbox" checked> 방문자에게 공개 (메모 포함)</label><p class="form-message" id="favoriteError" role="alert"></p><div class="form-actions"><button class="button button-accent" type="submit">저장하기</button><button id="deleteFavoriteButton" type="button" class="button button-danger" hidden>삭제</button></div></form></section></div>
 
   <div id="songEditorModal" class="modal-backdrop" hidden><section class="modal editor-modal" role="dialog" aria-modal="true" aria-labelledby="songEditorTitle">
@@ -492,7 +493,7 @@
     </div>
     <label>기억에 남는 곡·순서 (선택)<textarea id="concertSetlist" rows="3" maxlength="3000" placeholder="기억나는 곡만 적어도 됩니다."></textarea></label>
     <label>관람 후기·추억 (선택)<textarea id="concertNote" rows="4" maxlength="3000" placeholder="당시 분위기와 기억을 남겨보세요."></textarea></label>
-    <label class="concert-privacy-label">공연 기록 공개 설정<select id="concertVisibility"><option value="private" selected>비공개 — 관리자만 공연·후기·첨부파일 열람</option><option value="public">공개 — 방문자에게 공연·후기 공개</option></select></label>
+    <label>네이버 블로그 게시글 주소<input id="concertBlogURL" type="url" maxlength="2048" placeholder="https://blog.naver.com/아이디/글번호"><small>공개 자료는 방문자에게 원문 링크가 표시됩니다.</small></label><label>블로그 대표 사진 주소 (선택)<input id="concertExternalImage" type="url" maxlength="2048" placeholder="https://...pstatic.net/..."><small>공개 사진만 연결하세요. 게시글 주소만으로 사진을 자동으로 가져오지는 않습니다. 외부 이미지 차단 시 원문에서 확인할 수 있습니다.</small></label><label class="concert-privacy-label">공연 기록 공개 설정<select id="concertVisibility"><option value="private" selected>비공개 — 관리자만 공연·후기·첨부파일 열람</option><option value="public">공개 — 방문자에게 공연·후기 공개</option></select></label>
     <fieldset class="concert-attachment-editor"><legend>공연 사진 · 티켓 · 프로그램북 첨부</legend>
       <p class="concert-help">JPG · PNG · WEBP 사진 또는 PDF를 여러 개 선택할 수 있습니다. 공연 사진은 1600픽셀로 자동 압축합니다. 티켓·프로그램북은 작은 글씨를 위해 최대 2400픽셀 고화질로 저장합니다. PDF는 원본 유지(6MB 이하). 한 공연 최대 24개입니다.</p>
       <div class="form-grid">
@@ -523,7 +524,7 @@
         <label>감상 횟수 (관리자 비공개)<input id="movieCount" type="number" min="1" max="1000000" step="1" value="1"></label>
       </div>
       <label>감상 후기·기억나는 장면 (공개할 경우 방문자에게 표시)<textarea id="movieNote" rows="4" maxlength="3000" placeholder="재미있었던 장면, 느낀 점 등"></textarea></label>
-      <label>영화 기록 공개 설정<select id="movieVisibility"><option value="private" selected>비공개 — 관리자만 볼 수 있음</option><option value="public">공개 — 방문자에게 영화와 후기 표시</option></select></label>
+      <label>네이버 블로그 게시글 주소<input id="movieBlogURL" type="url" maxlength="2048" placeholder="https://blog.naver.com/아이디/글번호"><small>공개 자료는 방문자에게 원문 링크가 표시됩니다.</small></label><label>블로그 대표 사진 주소 (선택)<input id="movieExternalImage" type="url" maxlength="2048" placeholder="https://...pstatic.net/..."><small>공개 사진만 연결하세요. 게시글 주소만으로 사진을 자동으로 가져오지는 않습니다. 외부 이미지 차단 시 원문에서 확인할 수 있습니다.</small></label><label>영화 기록 공개 설정<select id="movieVisibility"><option value="private" selected>비공개 — 관리자만 볼 수 있음</option><option value="public">공개 — 방문자에게 영화와 후기 표시</option></select></label>
       <p id="watchedError" class="form-message" role="alert"></p>
       <div class="form-actions"><button type="submit" class="button button-accent">영화 기록 저장</button><button id="deleteWatched" class="button button-danger" type="button" hidden>영화 기록 삭제</button></div>
     </form>
@@ -546,7 +547,7 @@
       <label>구입가 (관리자 전용)<input id="objectPrice" type="number" min="0" step="1"></label>
     </div>
     <label>메모 (공개로 설정하면 방문자에게 표시)<textarea id="objectNote" rows="3" maxlength="2000" placeholder="인상 깊은 내용이나 조립 후기"></textarea></label>
-    <label>표지·완성 사진<input id="objectPhoto" type="file" accept="image/jpeg,image/png,image/webp"><small>900픽셀 자동 압축. 같은 사진은 파일을 재사용합니다. 이 저장소의 이미지 URL은 공개되므로 민감한 사진은 올리지 마세요.</small><small id="objectPhotoStatus" aria-live="polite"></small></label>
+    <label>네이버 블로그 게시글 주소<input id="objectBlogURL" type="url" maxlength="2048" placeholder="https://blog.naver.com/아이디/글번호"><small>공개 자료는 방문자에게 원문 링크가 표시됩니다.</small></label><label>블로그 대표 사진 주소 (선택)<input id="objectExternalImage" type="url" maxlength="2048" placeholder="https://...pstatic.net/..."><small>공개 사진만 연결하세요. 게시글 주소만으로 사진을 자동으로 가져오지는 않습니다. 외부 이미지 차단 시 원문에서 확인할 수 있습니다.</small></label><label>표지·완성 사진<input id="objectPhoto" type="file" accept="image/jpeg,image/png,image/webp"><small>900픽셀 자동 압축. 같은 사진은 파일을 재사용합니다. 이 저장소의 이미지 URL은 공개되므로 민감한 사진은 올리지 마세요.</small><small id="objectPhotoStatus" aria-live="polite"></small></label>
     <label class="checkbox-label"><input type="checkbox" id="objectPublished"> 방문자에게 공개 (기본 비공개)</label>
     <p class="form-message" id="objectError" role="alert"></p>
     <div class="form-actions"><button class="button button-accent" type="submit">소장품 저장</button><button id="objectDelete" class="button button-danger" type="button" hidden>삭제</button></div>
@@ -631,10 +632,47 @@ window.SOUND_ARCHIVE_CONFIG = {
 
   const escaped = value => safeText(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const sanitizeURL = value => { try { const u = new URL(value); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch { return ''; } };
-  const toast = message => { const e=$('toast'); e.textContent=message; e.hidden=false; clearTimeout(toast.timeout); toast.timeout=setTimeout(()=>e.hidden=true,3200); };
+  // Public blog link integration; private records never auto-load external images.
+  function naverBlogURL(value) {
+    try {
+      const u=new URL(safeText(value).trim());
+      if(u.protocol!=='https:'||u.username||u.password||u.port||!['blog.naver.com','m.blog.naver.com'].includes(u.hostname))return '';
+      const direct=u.pathname.match(/^\/([A-Za-z0-9_-]+)\/(\d+)\/?$/);
+      const id=direct?.[1]||(u.pathname==='/PostView.naver'?u.searchParams.get('blogId'):'');
+      const no=direct?.[2]||(u.pathname==='/PostView.naver'?u.searchParams.get('logNo'):'');
+      return /^[A-Za-z0-9_-]+$/.test(id||'')&&/^\d+$/.test(no||'')?'https://blog.naver.com/'+id+'/'+no:'';
+    }catch{return '';}
+  }
+  function naverImageURL(value) {
+    try{
+      const u=new URL(safeText(value).trim());
+      return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&/(^|\.)(pstatic\.net|naver\.net)$/.test(u.hostname)?u.href:'';
+    }catch{return '';}
+  }
+  function blogFields(prefix,record) {
+    $(prefix+'BlogURL').value=record.blog_url||'';
+    $(prefix+'ExternalImage').value=record.external_image_url||'';
+  }
+  function readBlogFields(prefix) {
+    const blog=$(prefix+'BlogURL').value.trim(),photo=$(prefix+'ExternalImage').value.trim();
+    const blog_url=naverBlogURL(blog),external_image_url=naverImageURL(photo);
+    if(blog&&!blog_url)throw Error('네이버 블로그 게시글의 정확한 HTTPS 주소를 입력하세요.');
+    if(photo&&!external_image_url)throw Error('네이버 블로그 사진의 HTTPS 이미지 주소를 입력하세요. (pstatic.net 또는 naver.net)');
+    return {blog_url:blog_url||null,external_image_url:external_image_url||null};
+  }
+  function blogLinkMarkup(record) {
+    const url=naverBlogURL(record.blog_url);
+    return url&&(record.published||state.isAdmin)?'<p class="blog-source"><a href="'+escaped(url)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">네이버 블로그 사진·후기 보기 ↗</a></p>':'';
+  }
+  function publicImageURL(record){return record.published?naverImageURL(record.external_image_url):'';}
+  function externalPhotoMarkup(record) {
+    const src=publicImageURL(record);
+    return src?'<div class="blog-photo"><img src="'+escaped(src)+'" alt="'+escaped(record.title+' 대표 사진')+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>사진을 불러오지 못했습니다. 블로그 원문에서 확인하세요.</span></div>':'';
+  }
+    const toast = message => { const e=$('toast'); e.textContent=message; e.hidden=false; clearTimeout(toast.timeout); toast.timeout=setTimeout(()=>e.hidden=true,3200); };
   function coverMarkup(a, large=false) {
-    const src = sanitizeURL(a.cover_url);
-    if(src) return `<div class="cover ${isVideo(a)?'poster-cover':''}"${large?' style="max-width:330px"':''}><img src="${escaped(src)}" alt="${escaped(a.title+' 표지')}" loading="lazy" onerror="this.style.display='none'"></div>`;
+    const src = sanitizeURL(a.cover_url) || publicImageURL(a);
+    if(src) return `<div class="cover ${isVideo(a)?'poster-cover':''}"${large?' style="max-width:330px"':''}><img src="${escaped(src)}" alt="${escaped(a.title+' 표지')}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden style="padding:12px">표지 사진을 불러오지 못했습니다.</span></div>`;
     const [bg,highlight,fg]=palettes[a.theme ?? (Math.abs([...a.title].reduce((s,c)=>s+c.charCodeAt(0),0))%palettes.length)];
     return `<div class="cover ${isVideo(a)?'poster-cover':''}" style="background:linear-gradient(146deg,${bg},${highlight});color:${fg}"${large?' aria-label="음반 표지 이미지 없음"':''}><div class="cover-typography"><span class="cover-top">${escaped(isVideo(a)?(a.director||a.artist||'CINEMA COLLECTION'):a.artist)}</span><strong class="cover-title">${escaped(a.title)}</strong><span class="cover-bottom">SOUND &amp; SCREEN · ${escaped(a.year||'')}</span></div></div>`;
   }
@@ -1127,7 +1165,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const lastDate=priv?.last_consumed_on||'';
     const playPanel=state.isAdmin?`<div class="play-panel"><div class="play-panel-head"><div><span class="play-label">나의 ${video?'시청':'감상'} 기록 · 관리자 전용</span><div><strong id="detailPlayCount">${count.toLocaleString('ko-KR')}</strong><span> 회</span></div><small id="detailLastPlayed">마지막 ${video?'시청':'감상'}일: ${escaped(lastDate||'미기록')}</small></div><button type="button" id="recordPlayButton" class="button button-accent button-small">오늘 ${video?'시청':'감상'} +1</button></div><p>한 번 볼 때마다 누르세요. 잘못 입력한 횟수는 ‘소장품 수정’에서 정정할 수 있습니다.</p></div>`:'';
     const relatedMarkup=related.length?`<div class="related-items"><h3>${video?'관련 음악 컬렉션':'함께 소장한 공연 영상'}</h3><div class="related-list">${related.map(b=>`<button type="button" data-related-id="${escaped(b.id)}">${escaped(b.title)} <span>${escaped(displayFormat(b.format))}</span></button>`).join('')}</div></div>`:'';
-    $('detailContent').innerHTML=`<div class="detail-layout ${video?'detail-video':''}">${coverMarkup(a,true)}<div class="detail-content"><div class="eyebrow dark">${video?'SCREEN COLLECTION':'SOUND COLLECTION'} · ${escaped(displayFormat(a.format))}</div><h2 id="detailTitle">${escaped(a.title)}</h2><p class="detail-artist">${escaped(video?(a.director?'감독 · '+a.director:(a.artist||'')):a.artist)}</p><dl class="detail-data">${rows.filter(([k,v])=>v!==null&&v!==undefined&&v!=='').map(([k,v])=>`<div><dt>${escaped(k)}</dt><dd>${escaped(v)}</dd></div>`).join('')}</dl>${playPanel}${relatedMarkup}${state.isAdmin?'<button type="button" id="editFromDetail" class="button button-accent detail-action">소장품 수정</button>':''}</div></div>`;
+    $('detailContent').innerHTML=`<div class="detail-layout ${video?'detail-video':''}">${coverMarkup(a,true)}<div class="detail-content"><div class="eyebrow dark">${video?'SCREEN COLLECTION':'SOUND COLLECTION'} · ${escaped(displayFormat(a.format))}</div><h2 id="detailTitle">${escaped(a.title)}</h2><p class="detail-artist">${escaped(video?(a.director?'감독 · '+a.director:(a.artist||'')):a.artist)}</p><dl class="detail-data">${rows.filter(([k,v])=>v!==null&&v!==undefined&&v!=='').map(([k,v])=>`<div><dt>${escaped(k)}</dt><dd>${escaped(v)}</dd></div>`).join('')}</dl>${blogLinkMarkup(a)}${playPanel}${relatedMarkup}${state.isAdmin?'<button type="button" id="editFromDetail" class="button button-accent detail-action">소장품 수정</button>':''}</div></div>`;
     openModal('detailModal');
     $('editFromDetail')?.addEventListener('click',()=>{closeModal('detailModal');openEditor(id)});
     $('recordPlayButton')?.addEventListener('click',()=>recordPlay(id));
@@ -1205,7 +1243,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const pageSize=500, records=[];
     for(let start=0;;start+=pageSize){
       const {data,error}=await state.client.from('album_records')
-        .select('id,artist,title,format,genre,origin_scope,year,label,country,edition,cover_url,published,created_at,director,cast_members,subtitle_languages,region_code,video_quality,related_artist')
+        .select('id,artist,title,format,genre,origin_scope,year,label,country,edition,cover_url,published,created_at,director,cast_members,subtitle_languages,region_code,video_quality,related_artist,blog_url,external_image_url')
         .order('created_at',{ascending:true}).order('id',{ascending:true}).range(start,start+pageSize-1);
       if(error)throw error;
       records.push(...(data||[]));
@@ -1438,7 +1476,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('editPlayCount').value=priv.play_count??0;
     $('editLastPlayed').value=priv.last_consumed_on||'';
     $('editLastPlayed').max=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'});
-    $('editCover').value='';
+    $('editCover').value='';blogFields('edit',a);
     $('editPublished').checked=a.published??true;
     $('editorError').textContent='';
     $('deleteButton').hidden=!id;
@@ -1672,7 +1710,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       // Defense in depth: ask the server for published rows only for guests.
       // PostgreSQL RLS must ALSO deny every unpublished row to non-admins.
       let query=state.client.from('concert_events')
-        .select('id,title,artist,event_date,venue,city,origin_scope,kind,genre,setlist,note,published,created_at');
+        .select('id,title,artist,event_date,venue,city,origin_scope,kind,genre,setlist,note,published,created_at,blog_url,external_image_url');
       if(!state.isAdmin)query=query.eq('published',true);
       const {data,error}=await query
         .order('event_date',{ascending:false}).order('id',{ascending:true}).range(start,start+perPage-1);
@@ -1884,7 +1922,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const matches=visibleData().filter(a=>isMusic(a)&&comparable(a.artist)===comparable(c.artist)).slice(0,3);
       const favoriteArtist=visibleFavorites('ARTISTS').find(a=>comparable(a.name)===comparable(c.artist));
       const music=matches.length?`<div class="favorite-links">${matches.map(a=>`<button type="button" data-concert-album="${escaped(a.id)}">소장 ${escaped(a.format)} · ${escaped(a.title)}</button>`).join('')}</div>`:'';
-      return `<article class="concert-card"><div class="concert-date"><strong>${escaped(c.event_date?c.event_date.slice(5).replace('-','.'):'날짜 미상')}</strong><span>${escaped(c.event_date?.slice(0,4)||'')}</span></div><div class="concert-main"><span class="favorite-type">${escaped(c.kind||'공연')} · ${originText(c.origin_scope)}${c.genre?' · '+escaped(c.genre):''}</span>${state.isAdmin&&!c.published?'<span class="favorite-badge-private">비공개</span>':''}<h3>${escaped(c.title)}</h3><p class="concert-meta">${escaped(c.artist)} · ${escaped([c.venue,c.city].filter(Boolean).join(', '))}</p>${c.setlist?`<p class="concert-setlist"><b>기억에 남는 곡</b> ${escaped(c.setlist)}</p>`:''}${c.note?`<p class="favorite-note">${escaped(c.note)}</p>`:''}${favoriteArtist?`<span class="concert-linked">♡ 좋아하는 가수에 등록됨</span>`:''}${music}${attachmentGallery(c)}${state.isAdmin?`<button type="button" class="favorite-edit" data-edit-concert="${escaped(c.id)}">수정</button>`:''}</div></article>`;
+      return `<article class="concert-card"><div class="concert-date"><strong>${escaped(c.event_date?c.event_date.slice(5).replace('-','.'):'날짜 미상')}</strong><span>${escaped(c.event_date?.slice(0,4)||'')}</span></div><div class="concert-main"><span class="favorite-type">${escaped(c.kind||'공연')} · ${originText(c.origin_scope)}${c.genre?' · '+escaped(c.genre):''}</span>${state.isAdmin&&!c.published?'<span class="favorite-badge-private">비공개</span>':''}<h3>${escaped(c.title)}</h3><p class="concert-meta">${escaped(c.artist)} · ${escaped([c.venue,c.city].filter(Boolean).join(', '))}</p>${c.setlist?`<p class="concert-setlist"><b>기억에 남는 곡</b> ${escaped(c.setlist)}</p>`:''}${c.note?`<p class="favorite-note">${escaped(c.note)}</p>`:''}${favoriteArtist?`<span class="concert-linked">♡ 좋아하는 가수에 등록됨</span>`:''}${externalPhotoMarkup(c)}${blogLinkMarkup(c)}${music}${attachmentGallery(c)}${state.isAdmin?`<button type="button" class="favorite-edit" data-edit-concert="${escaped(c.id)}">수정</button>`:''}</div></article>`;
     }).join('');
     $('concertsGrid').querySelectorAll('[data-concert-album]').forEach(b=>b.addEventListener('click',()=>openDetail(b.dataset.concertAlbum)));
     $('concertsGrid').querySelectorAll('[data-edit-concert]').forEach(b=>b.addEventListener('click',()=>openConcertEditor(b.dataset.editConcert)));
@@ -1899,7 +1937,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('concertScope').value=cleanOrigin(c.origin_scope);
     $('concertKind').value=c.kind||'콘서트';
     if(!$('concertKind').value)$('concertKind').value='기타';
-    $('concertVisibility').value=c.published?'public':'private';
+    $('concertVisibility').value=c.published?'public':'private';blogFields('concert',c);
     $('concertFiles').value='';$('concertAttachmentKind').value='PHOTO';$('concertAttachmentPublic').checked=false;updateConcertAttachmentChoices();
     $('concertFilesChosen').textContent='선택한 파일 없음';renderEditorAttachments();
     $('concertError').textContent='';$('deleteConcertButton').hidden=!id;
@@ -1910,6 +1948,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const btn=$('concertForm').querySelector('[type="submit"]');btn.disabled=true;$('concertError').textContent='';
     try{
       const c={title:$('concertTitle').value.trim(),artist:$('concertArtist').value.trim(),event_date:$('concertDate').value,venue:$('concertVenue').value.trim(),city:$('concertCity').value.trim()||null,origin_scope:$('concertScope').value,kind:$('concertKind').value,genre:$('concertGenre').value.trim()||null,setlist:$('concertSetlist').value.trim()||null,note:$('concertNote').value.trim()||null,published:$('concertVisibility').value==='public'};
+      Object.assign(c,readBlogFields('concert'));
       if(!c.title||!c.artist||!c.event_date||!c.venue)throw Error('공연 제목·출연자·날짜·공연장은 필수입니다.');
       if(!/^\d{4}-\d\d-\d\d$/.test(c.event_date)||Number.isNaN(Date.parse(c.event_date)))throw Error('올바른 날짜를 입력하세요.');
       if(c.event_date>new Date().toISOString().slice(0,10))throw Error('관람한 공연만 등록할 수 있습니다.');
@@ -1997,6 +2036,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     try {
       const a={artist:$('editArtist').value.trim()||null,title:$('editAlbumTitle').value.trim(),format:$('editFormat').value,genre:$('editGenre').value.trim()||null,origin_scope:$('editScope').value,year:$('editYear').value?Number($('editYear').value):null,label:$('editLabel').value.trim()||null,country:$('editCountry').value.trim()||null,edition:$('editEdition').value.trim()||null,director:$('editDirector').value.trim()||null,cast_members:$('editCast').value.trim()||null,subtitle_languages:$('editSubtitles').value.trim()||null,region_code:$('editRegion').value.trim()||null,video_quality:$('editQuality').value.trim()||null,related_artist:$('editRelatedArtist').value.trim()||null,published:$('editPublished').checked};
       if(!a.title || (!isVideo(a) && !a.artist))throw Error('작품명과 음악 아티스트를 확인하세요.');
+      Object.assign(a,readBlogFields('edit'));
       const file=$('editCover').files[0];
       const oldCover=state.records.find(x=>x.id===state.editing)?.cover_url||'';
       let uploadedCover=null;
@@ -2082,7 +2122,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const rows=[],size=500;
     for(let start=0;;start+=size){
       const {data,error}=await state.client.from('hobby_objects')
-        .select('id,kind,title,author,publisher,isbn,set_number,pieces,category,year,status,notes,cover_url,published,created_at')
+        .select('id,kind,title,author,publisher,isbn,set_number,pieces,category,year,status,notes,cover_url,published,created_at,blog_url,external_image_url')
         .order('created_at',{ascending:true}).order('id',{ascending:true}).range(start,start+size-1);
       if(error)throw Error('책·레고 DB 구조를 확인해 주세요: '+error.message);
       rows.push(...(data||[]));if(!data||data.length<size)break;
@@ -2125,8 +2165,8 @@ window.SOUND_ARCHIVE_CONFIG = {
     document.querySelectorAll('[data-object-kind]').forEach(b=>{const active=b.dataset.objectKind===state.objectKind;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
     $('objectSearch').placeholder=state.objectKind==='BOOK'?'책 제목 · 저자 · ISBN 검색':'레고 이름 · 세트 번호 · 테마 검색';
     $('objectsGrid').innerHTML=list.map(o=>{
-      const src=sanitizeURL(o.cover_url);
-      const cover=src?`<div class="object-image"><img src="${escaped(src)}" alt="${escaped(o.title)}" loading="lazy"></div>`:`<div class="object-image object-placeholder"><span>${o.kind==='BOOK'?'▤':'▦'}</span><small>${o.kind==='BOOK'?'BOOK SHELF':'LEGO SETS'}</small></div>`;
+      const src=sanitizeURL(o.cover_url)||publicImageURL(o);
+      const cover=src?`<div class="object-image"><img src="${escaped(src)}" alt="${escaped(o.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>사진 없음</span></div>`:`<div class="object-image object-placeholder"><span>${o.kind==='BOOK'?'▤':'▦'}</span><small>${o.kind==='BOOK'?'BOOK SHELF':'LEGO SETS'}</small></div>`;
       const info=o.kind==='BOOK'?[o.author,o.publisher,o.isbn&&'ISBN '+o.isbn]:[o.set_number&&'SET '+o.set_number,o.pieces!=null&&o.pieces+' pcs',o.category];
       const privateInfo=state.objectPrivate.get(o.id);
       return `<button type="button" class="object-card" data-object-id="${escaped(o.id)}">${cover}<div class="object-description"><span class="object-eyebrow">${o.kind==='BOOK'?'BOOK':'LEGO'} · ${escaped(o.status||'상태 미입력')}</span><h3>${escaped(o.title)}</h3><p>${escaped(info.filter(Boolean).join(' · ')||'정보 미입력')}</p>${o.kind==='BOOK'&&state.isAdmin?`<span class="object-read-count">완독 ${Number(privateInfo?.read_count)||0}회</span>`:''}${state.isAdmin&&!o.published?'<span class="favorite-badge-private">비공개</span>':''}</div></button>`;
@@ -2139,8 +2179,8 @@ window.SOUND_ARCHIVE_CONFIG = {
     const fields=o.kind==='BOOK'?[['저자',o.author],['출판사',o.publisher],['ISBN',o.isbn],['분야',o.category],['발행 연도',o.year],['독서 상태',o.status]]
       :[['세트 번호',o.set_number],['테마',o.category],['부품 수',o.pieces],['출시 연도',o.year],['조립 상태',o.status]];
     if(state.isAdmin){fields.push(['보관 위치 (비공개)',p.shelf_code]);fields.push(['구입 가격 (비공개)',p.purchase_price==null?'':Number(p.purchase_price).toLocaleString('ko-KR')+'원']);if(o.kind==='BOOK')fields.push(['완독 횟수 (비공개)',(p.read_count||0)+'회']);}
-    const src=sanitizeURL(o.cover_url),pic=src?`<img class="object-detail-image" src="${escaped(src)}" alt="${escaped(o.title)} 표지·사진">`:'';
-    $('detailContent').innerHTML=`<div class="eyebrow dark">${o.kind==='BOOK'?'BOOK SHELF':'LEGO COLLECTION'}</div><h2 id="detailTitle">${escaped(o.title)}</h2>${pic}<dl class="detail-data">${fields.filter(x=>x[1]!==null&&x[1]!==undefined&&x[1]!=='').map(([k,v])=>`<div><dt>${escaped(k)}</dt><dd>${escaped(v)}</dd></div>`).join('')}</dl>${o.notes?`<p class="object-detail-note">${escaped(o.notes)}</p>`:''}${state.isAdmin?'<button id="editObjectFromDetail" class="button button-accent detail-action" type="button">수정하기</button>':''}`;
+    const src=sanitizeURL(o.cover_url)||publicImageURL(o),pic=src?`<img class="object-detail-image" src="${escaped(src)}" alt="${escaped(o.title)} 표지·사진" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>사진 없음</span>`:'';
+    $('detailContent').innerHTML=`<div class="eyebrow dark">${o.kind==='BOOK'?'BOOK SHELF':'LEGO COLLECTION'}</div><h2 id="detailTitle">${escaped(o.title)}</h2>${pic}${blogLinkMarkup(o)}<dl class="detail-data">${fields.filter(x=>x[1]!==null&&x[1]!==undefined&&x[1]!=='').map(([k,v])=>`<div><dt>${escaped(k)}</dt><dd>${escaped(v)}</dd></div>`).join('')}</dl>${o.notes?`<p class="object-detail-note">${escaped(o.notes)}</p>`:''}${state.isAdmin?'<button id="editObjectFromDetail" class="button button-accent detail-action" type="button">수정하기</button>':''}`;
     openModal('detailModal');
     $('editObjectFromDetail')?.addEventListener('click',()=>{closeModal('detailModal');openObjectEditor(id)});
   }
@@ -2161,7 +2201,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('objectReadStatus').value=o.kind==='BOOK'?o.status||'읽기 전':'읽기 전';
     $('objectBuildStatus').value=o.kind==='LEGO'?o.status||'미개봉':'미개봉';
     $('objectPublished').checked=!!o.published;
-    $('objectPhoto').value='';$('objectError').textContent='';$('objectDelete').hidden=!id;
+    $('objectPhoto').value='';blogFields('object',o);$('objectError').textContent='';$('objectDelete').hidden=!id;
     $('objectEditorTitle').textContent=id?'책·레고 수정':(kind==='LEGO'?'레고 등록':'책 등록');
     openModal('objectEditorModal');
   }
@@ -2182,6 +2222,7 @@ window.SOUND_ARCHIVE_CONFIG = {
         isbn:book?isbn||null:null,set_number:book?null:$('objectSetNumber').value.trim()||null,
         pieces:book?null:parts===''?null:Number(parts),category:$('objectCategory').value.trim()||null,year:$('objectYear').value?Number($('objectYear').value):null,
         status:book?$('objectReadStatus').value:$('objectBuildStatus').value,notes:$('objectNote').value.trim()||null,published:$('objectPublished').checked};
+      Object.assign(row,readBlogFields('object'));
       const file=$('objectPhoto').files?.[0];
       const oldCover=state.objects.find(x=>x.id===state.objectEditing)?.cover_url||'';
       if(file){
@@ -2276,7 +2317,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const rows=[],page=500;
     for(let start=0;;start+=page){
       const {data,error}=await state.client.from('watched_movies')
-        .select('id,title,director,release_year,genre,origin_scope,watch_source,watch_platform,watched_on,score,notes,published,created_at')
+        .select('id,title,director,release_year,genre,origin_scope,watch_source,watch_platform,watched_on,score,notes,published,created_at,blog_url,external_image_url')
         .order('created_at',{ascending:true}).order('id',{ascending:true}).range(start,start+page-1);
       if(error)throw Error('감상한 영화 DB 업그레이드를 확인해 주세요: '+error.message);
       rows.push(...(data||[]));if(!data||data.length<page)break;
@@ -2317,7 +2358,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const priv=state.isAdmin?state.watchedPrivate.get(m.id):null;
       return `<button type="button" class="watched-card" data-watched-id="${escaped(m.id)}">
         <span class="watched-type">${escaped(originText(m.origin_scope))} · ${escaped(m.genre||'장르 미입력')} · ${escaped([m.watch_source||'감상 방식 미입력',m.watch_platform].filter(Boolean).join(' · '))}</span>
-        <h3>${escaped(m.title)}</h3><span class="watched-small">${escaped([m.director,m.release_year&&m.release_year+'년',m.watched_on&&'감상 '+m.watched_on].filter(Boolean).join(' · '))}</span>
+        ${externalPhotoMarkup(m)}<h3>${escaped(m.title)}</h3><span class="watched-small">${escaped([m.director,m.release_year&&m.release_year+'년',m.watched_on&&'감상 '+m.watched_on].filter(Boolean).join(' · '))}</span>
         ${m.score!==null&&m.score!==undefined?`<span class="watched-score">★ ${escaped(Number(m.score).toFixed(1))} / 5</span>`:''}
         ${m.notes?`<p class="watched-note">${escaped(m.notes)}</p>`:''}
         ${state.isAdmin?`<span class="watched-count">감상 ${Number(priv?.view_count)||1}회 (관리자 전용)</span>`:''}
@@ -2332,7 +2373,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const fields=[['감독',m.director],['개봉 연도',m.release_year&&m.release_year+'년'],['국내·국외',originText(m.origin_scope)],['장르',m.genre],['최근 감상 방식',m.watch_source],['OTT 서비스',m.watch_platform],['최근 감상일',m.watched_on],['나의 평점',m.score===null||m.score===undefined?'':Number(m.score).toFixed(1)+' / 5']];
     if(state.isAdmin)fields.push(['감상 횟수 (비공개)',(Number(priv?.view_count)||1)+'회']);
     const owned=visibleData().filter(a=>isVideo(a)&&comparable(a.title)===comparable(m.title));
-    $('detailContent').innerHTML=`<div class="eyebrow dark">WATCHED MOVIES · FILM DIARY</div><h2 id="detailTitle">${escaped(m.title)}</h2>
+    $('detailContent').innerHTML=`<div class="eyebrow dark">WATCHED MOVIES · FILM DIARY</div><h2 id="detailTitle">${escaped(m.title)}</h2>${externalPhotoMarkup(m)}${blogLinkMarkup(m)}
       <dl class="detail-data">${fields.filter(x=>x[1]!==null&&x[1]!==undefined&&x[1]!=='').map(([k,v])=>`<div><dt>${escaped(k)}</dt><dd>${escaped(v)}</dd></div>`).join('')}</dl>
       ${m.notes?`<p class="object-detail-note">${escaped(m.notes)}</p>`:''}
       ${owned.length?`<div class="watched-detail-links"><strong>연결된 소장 DVD·블루레이</strong>${owned.map(a=>`<button type="button" data-movie-album="${escaped(a.id)}">${escaped(displayFormat(a.format))} · ${escaped(a.title)}</button>`).join('')}</div>`:''}
@@ -2349,7 +2390,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const map={movieTitle:m.title,movieDirector:m.director,movieYear:m.release_year,movieGenre:m.genre,movieDate:m.watched_on,movieRating:m.score,movieNote:m.notes,movieCount:priv.view_count,moviePlatform:m.watch_platform};
     for(const [field,value] of Object.entries(map))if(value!==null&&value!==undefined)$(field).value=value;
     $('movieSource').value=m.watch_source||'미입력';$('movieScope').value=cleanOrigin(m.origin_scope);
-    $('movieVisibility').value=m.published?'public':'private';$('movieCount').value=priv.view_count??1;
+    $('movieVisibility').value=m.published?'public':'private';blogFields('movie',m);$('movieCount').value=priv.view_count??1;
     $('watchedEditorTitle').textContent=id?'감상한 영화 수정':'감상한 영화 등록';
     $('deleteWatched').hidden=!id;$('watchedError').textContent='';openModal('watchedEditorModal');
   }
@@ -2367,7 +2408,8 @@ window.SOUND_ARCHIVE_CONFIG = {
       const row={title,director:$('movieDirector').value.trim()||null,release_year:yr?Number(yr):null,
         origin_scope:cleanOrigin($('movieScope').value),genre:$('movieGenre').value.trim()||null,watch_source:$('movieSource').value,watch_platform:$('moviePlatform').value.trim()||null,
         watched_on:watchedOn||null,score:score===''?null:Number(score),notes:$('movieNote').value.trim()||null,published:$('movieVisibility').value==='public'};
-      let id=state.watchedEditing;
+      Object.assign(row,readBlogFields('movie'));
+       let id=state.watchedEditing;
       if(id){const {error}=await state.client.from('watched_movies').update(row).eq('id',id);if(error)throw error;}
       else{const {data,error}=await state.client.from('watched_movies').insert(row).select('id').single();if(error)throw error;id=data.id;}
       const {error}=await state.client.from('watched_movie_private').upsert({movie_id:id,view_count:count,last_viewed_on:watchedOn||null},{onConflict:'movie_id'});
