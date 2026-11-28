@@ -345,6 +345,23 @@
           <label class="sr-only" for="genreSelect">장르</label><select id="genreSelect"><option value="ALL">모든 장르</option></select>
           <label class="sr-only" for="sortSelect">정렬</label><select id="sortSelect"><option value="artist" selected>뮤지션·감독 이름순</option><option value="title">제목순</option><option value="year-desc">연도 최신순</option><option value="year-asc">연도 오래된순</option><option id="adminPlaySort" value="plays-desc" hidden>감상·시청 횟수 많은 순 (관리자)</option></select>
         </div>
+        <section id="quickSongSearch" hidden aria-labelledby="quickSongHeading" style="margin:8px 0 14px;padding:12px;border:1px solid var(--line);border-radius:8px">
+          <h3 id="quickSongHeading" style="font-size:15px;margin:0 0 8px">♪ 유튜브 음악 검색 · 노래 TOP 100</h3>
+          <form id="quickSongForm" class="stack-form">
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <label style="flex:1 1 140px;min-width:0">가수명<input id="quickSongArtist" type="text" maxlength="200" required placeholder="예: ABBA" list="quickSongArtists" style="width:100%"></label>
+              <label style="flex:1 1 140px;min-width:0">곡 제목<input id="quickSongTitle" type="text" maxlength="250" required placeholder="예: Dancing Queen" style="width:100%"></label>
+            </div>
+            <datalist id="quickSongArtists"></datalist>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              <button type="submit" class="button button-accent button-small">검색하고 재생 +1</button>
+              <button type="button" id="quickSongOnly" class="button button-outline button-small">검색만</button>
+              <button type="button" id="quickSongCountOnly" class="button button-outline button-small">기록만 +1</button>
+            </div>
+            <small>미등록 가수·곡도 자동으로 개인 노래 차트에 추가됩니다. 검색하고 +1은 입력한 곡을 클릭 기준으로 기록합니다. 유튜브 실제 재생은 감지하지 않습니다.</small>
+            <p id="quickSongStatus" role="status" style="margin:0;font-size:12px"></p>
+          </form>
+        </section>
         <div class="collection-meta"><span id="resultCount" aria-live="polite">0개 작품</span><span>각 작품을 누르면 상세 정보를 볼 수 있습니다.</span></div>
         <div id="albumGrid" class="album-grid"></div>
         <div id="emptyState" class="empty-state" hidden><div class="empty-disc">◎</div><h3>검색 결과가 없습니다</h3><p>검색어나 필터를 바꿔보세요.</p></div>
@@ -745,6 +762,28 @@ window.SOUND_ARCHIVE_CONFIG = {
     }catch(e){toast('곡 저장 실패: '+(e.message||'다시 시도해 주세요.'));return false;}
     finally{songPlayInFlight.delete(identity);}
   }
+  async function quickSongAction(mode){
+    if(!state.isAdmin||!state.client)return;
+    const form=$('quickSongForm');if(!form.reportValidity())return;
+    const artist=$('quickSongArtist').value.trim(),title=$('quickSongTitle').value.trim();
+    const status=$('quickSongStatus');if(!artist||!title){status.textContent='가수와 곡 제목을 모두 입력하세요.';return;}
+    const norm=s=>safeText(s).trim().toLocaleLowerCase();
+    const known=state.songs.find(s=>norm(s.artist_name)===norm(artist)&&norm(s.title)===norm(title));
+    const album=state.records.find(a=>isMusic(a)&&norm(a.artist)===norm(artist)&&featuredTracks(a).some(t=>norm(t.title)===norm(title)));
+    const fav=state.favorites.SONGS.find(s=>norm(s.artist_name)===norm(artist)&&norm(s.title)===norm(title));
+    const artistName=known?.artist_name||album?.artist||fav?.artist_name||artist;
+    const base={artist_name:artistName,title:known?.title||featuredTracks(album||{}).find(t=>norm(t.title)===norm(title))?.title||fav?.title||title,album_title:known?.album_title||album?.title||fav?.album_title||null,genre:known?.genre||album?.genre||fav?.genre||null,origin_scope:cleanOrigin(known?.origin_scope||album?.origin_scope||fav?.origin_scope)};
+    const url=youtubeSongURL(base.artist_name,base.title);
+    if(mode==='search'){window.location.assign(url);return;}
+    if(songPlayInFlight.has(songIdentity(base)))return;
+    const controls=[...form.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);
+    status.textContent='기록 저장 중…';
+    try{
+      const saved=await countCollectionSong(base);
+      status.textContent=saved?'곡별 재생 +1 저장 완료':'저장하지 못했습니다. 다시 확인해 주세요.';
+      if(saved&&mode==='both')window.location.assign(url);
+    }finally{controls.forEach(b=>b.disabled=false);}
+  }
   async function listenFromLink(ev,base){
     // Public visitors never write listening records. Modifier clicks retain the browser's native link behavior.
     if(!state.isAdmin||!state.client||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey||ev.button!==0)return;
@@ -804,6 +843,11 @@ window.SOUND_ARCHIVE_CONFIG = {
     document.querySelectorAll('.album-card').forEach(b=>b.addEventListener('click',()=>openDetail(b.dataset.id)));
     $('adminButton').textContent=state.isAdmin?'관리자 모드':'관리자 로그인';
     $('ownerBar').hidden=!state.isAdmin;
+    $('quickSongSearch').hidden=!state.isAdmin||state.category==='VIDEO';
+    if(state.isAdmin){
+      const names=[...new Set([...state.records.filter(isMusic).map(a=>a.artist),...state.songs.map(s=>s.artist_name),...state.favorites.ARTISTS.map(f=>f.name),...state.favorites.SONGS.map(f=>f.artist_name)].filter(Boolean))];
+      $('quickSongArtists').innerHTML=names.sort((a,b)=>a.localeCompare(b,'ko')).map(a=>'<option value="'+escaped(a)+'"></option>').join('');
+    }
     $('modePill').textContent=DEMO?'시연용 목록 (내 소장품 아님)':state.isAdmin?'관리자 확인 완료':'공개 컬렉션';
     renderTop100();
     renderFavorites();
@@ -2570,6 +2614,9 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
 
   document.addEventListener('DOMContentLoaded',()=>{
+    $('quickSongForm').addEventListener('submit',ev=>{ev.preventDefault();quickSongAction('both');});
+    $('quickSongOnly').addEventListener('click',()=>quickSongAction('search'));
+    $('quickSongCountOnly').addEventListener('click',()=>quickSongAction('count'));
     $('watchedAdminView').addEventListener('change',ev=>{if(!state.isAdmin)return;state.watchedView=ev.target.value;state.watchedScope='ALL';state.watchedGenre='ALL';state.watchedSource='ALL';state.watchedSearch='';$('watchedSearch').value='';$('watchedScope').value='ALL';$('watchedSource').value='ALL';renderWatched();});
     $('watchedSearch').addEventListener('input',ev=>{state.watchedSearch=ev.target.value.trim().toLocaleLowerCase();renderWatched();});
     for(const [id,key] of [['watchedScope','watchedScope'],['watchedGenre','watchedGenre'],['watchedSource','watchedSource'],['watchedSort','watchedSort']])$(id).addEventListener('change',ev=>{state[key]=ev.target.value;renderWatched();});
