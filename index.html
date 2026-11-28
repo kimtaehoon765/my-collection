@@ -274,6 +274,23 @@
 
 
 <style>.blog-source{margin:12px 0}.blog-source a{color:inherit;text-decoration:underline;text-underline-offset:3px}.blog-photo{margin:12px 0}.blog-photo img{max-width:100%;max-height:260px;object-fit:contain;border-radius:6px}.blog-photo [hidden],.cover [hidden],.object-image [hidden]{display:none!important}</style>
+<style id="compact-collection-cards">
+#albumGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}
+#albumGrid .album-card{display:flex;flex-direction:row;align-items:center;gap:10px;width:100%;min-height:74px;padding:10px 11px;border:1px solid var(--line);border-radius:5px;background:var(--cream);box-shadow:none}
+#albumGrid .album-card:hover{border-color:#bba17a;background:#fff}
+#albumGrid .album-card .cover{width:58px;flex:0 0 58px;aspect-ratio:1;box-shadow:none;border-radius:3px}
+#albumGrid .video-card .cover{width:48px;flex-basis:48px;aspect-ratio:2/3}
+#albumGrid .album-card .cover:before{display:none}
+#albumGrid .album-card:hover .cover{transform:none;box-shadow:none}
+#albumGrid .album-card .album-info{padding:0;min-width:0;flex:1}
+#albumGrid .album-card h3{font-size:13px;line-height:1.35;margin:0 0 3px}
+#albumGrid .album-card .artist{font-size:12px;line-height:1.3;margin:0 0 4px;overflow-wrap:anywhere}
+#albumGrid .album-card .meta{font-size:10px;gap:4px;flex-wrap:wrap;line-height:1.25}
+#albumGrid .album-card .play-mini{font-size:10px;margin-top:4px}
+.detail-layout.detail-no-cover{grid-template-columns:minmax(0,1fr);gap:0}
+@media(max-width:900px){#albumGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:550px){#albumGrid{grid-template-columns:minmax(0,1fr);gap:6px}#albumGrid .album-card{min-height:65px;padding:8px 10px}#albumGrid .album-card .cover{width:50px;flex-basis:50px}#albumGrid .video-card .cover{width:42px;flex-basis:42px}}
+</style>
 </head>
 <body>
 <div class="preview-note" role="note">실제 소장품 목록과 개인 기록을 관리하는 My Collection입니다. 공개 항목만 방문자에게 표시됩니다.</div>
@@ -670,11 +687,12 @@ window.SOUND_ARCHIVE_CONFIG = {
     return src?'<div class="blog-photo"><img src="'+escaped(src)+'" alt="'+escaped(record.title+' 대표 사진')+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>사진을 불러오지 못했습니다. 블로그 원문에서 확인하세요.</span></div>':'';
   }
     const toast = message => { const e=$('toast'); e.textContent=message; e.hidden=false; clearTimeout(toast.timeout); toast.timeout=setTimeout(()=>e.hidden=true,3200); };
+  function collectionCoverURL(a) { return sanitizeURL(a.cover_url) || publicImageURL(a); }
   function coverMarkup(a, large=false) {
-    const src = sanitizeURL(a.cover_url) || publicImageURL(a);
-    if(src) return `<div class="cover ${isVideo(a)?'poster-cover':''}"${large?' style="max-width:330px"':''}><img src="${escaped(src)}" alt="${escaped(a.title+' 표지')}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden style="padding:12px">표지 사진을 불러오지 못했습니다.</span></div>`;
-    const [bg,highlight,fg]=palettes[a.theme ?? (Math.abs([...a.title].reduce((s,c)=>s+c.charCodeAt(0),0))%palettes.length)];
-    return `<div class="cover ${isVideo(a)?'poster-cover':''}" style="background:linear-gradient(146deg,${bg},${highlight});color:${fg}"${large?' aria-label="음반 표지 이미지 없음"':''}><div class="cover-typography"><span class="cover-top">${escaped(isVideo(a)?(a.director||a.artist||'CINEMA COLLECTION'):a.artist)}</span><strong class="cover-title">${escaped(a.title)}</strong><span class="cover-bottom">SOUND &amp; SCREEN · ${escaped(a.year||'')}</span></div></div>`;
+    const src=collectionCoverURL(a);
+    if(!src)return '';
+    const failed=large?"this.closest('.detail-layout').classList.add('detail-no-cover');this.parentElement.hidden=true":"this.parentElement.hidden=true";
+    return `<div class="cover ${isVideo(a)?'poster-cover':''}"${large?' style="max-width:330px"':''}><img src="${escaped(src)}" alt="${escaped(a.title+' 표지')}" loading="lazy" referrerpolicy="no-referrer" onerror="${failed}"></div>`;
   }
   function visibleData() { return state.isAdmin ? state.records : state.records.filter(a=>a.published); }
   function categoryMatches(item) {
@@ -1165,7 +1183,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const lastDate=priv?.last_consumed_on||'';
     const playPanel=state.isAdmin?`<div class="play-panel"><div class="play-panel-head"><div><span class="play-label">나의 ${video?'시청':'감상'} 기록 · 관리자 전용</span><div><strong id="detailPlayCount">${count.toLocaleString('ko-KR')}</strong><span> 회</span></div><small id="detailLastPlayed">마지막 ${video?'시청':'감상'}일: ${escaped(lastDate||'미기록')}</small></div><button type="button" id="recordPlayButton" class="button button-accent button-small">오늘 ${video?'시청':'감상'} +1</button></div><p>한 번 볼 때마다 누르세요. 잘못 입력한 횟수는 ‘소장품 수정’에서 정정할 수 있습니다.</p></div>`:'';
     const relatedMarkup=related.length?`<div class="related-items"><h3>${video?'관련 음악 컬렉션':'함께 소장한 공연 영상'}</h3><div class="related-list">${related.map(b=>`<button type="button" data-related-id="${escaped(b.id)}">${escaped(b.title)} <span>${escaped(displayFormat(b.format))}</span></button>`).join('')}</div></div>`:'';
-    $('detailContent').innerHTML=`<div class="detail-layout ${video?'detail-video':''}">${coverMarkup(a,true)}<div class="detail-content"><div class="eyebrow dark">${video?'SCREEN COLLECTION':'SOUND COLLECTION'} · ${escaped(displayFormat(a.format))}</div><h2 id="detailTitle">${escaped(a.title)}</h2><p class="detail-artist">${escaped(video?(a.director?'감독 · '+a.director:(a.artist||'')):a.artist)}</p><dl class="detail-data">${rows.filter(([k,v])=>v!==null&&v!==undefined&&v!=='').map(([k,v])=>`<div><dt>${escaped(k)}</dt><dd>${escaped(v)}</dd></div>`).join('')}</dl>${blogLinkMarkup(a)}${playPanel}${relatedMarkup}${state.isAdmin?'<button type="button" id="editFromDetail" class="button button-accent detail-action">소장품 수정</button>':''}</div></div>`;
+    $('detailContent').innerHTML=`<div class="detail-layout ${video?'detail-video':''} ${collectionCoverURL(a)?'':'detail-no-cover'}">${coverMarkup(a,true)}<div class="detail-content"><div class="eyebrow dark">${video?'SCREEN COLLECTION':'SOUND COLLECTION'} · ${escaped(displayFormat(a.format))}</div><h2 id="detailTitle">${escaped(a.title)}</h2><p class="detail-artist">${escaped(video?(a.director?'감독 · '+a.director:(a.artist||'')):a.artist)}</p><dl class="detail-data">${rows.filter(([k,v])=>v!==null&&v!==undefined&&v!=='').map(([k,v])=>`<div><dt>${escaped(k)}</dt><dd>${escaped(v)}</dd></div>`).join('')}</dl>${blogLinkMarkup(a)}${playPanel}${relatedMarkup}${state.isAdmin?'<button type="button" id="editFromDetail" class="button button-accent detail-action">소장품 수정</button>':''}</div></div>`;
     openModal('detailModal');
     $('editFromDetail')?.addEventListener('click',()=>{closeModal('detailModal');openEditor(id)});
     $('recordPlayButton')?.addEventListener('click',()=>recordPlay(id));
