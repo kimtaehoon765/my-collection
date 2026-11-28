@@ -1520,7 +1520,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const scope=cleanOrigin(known?.origin_scope|| (state.favoriteScope==='ALL'?'UNCLASSIFIED':state.favoriteScope));
       const existing=state.favorites[type].some(a=>type==='ARTISTS'?comparable(a.name)===comparable(name):comparable(a.artist_name)===comparable(name)&&comparable(a.title)===comparable(title));
       if(existing){status.textContent='이미 등록되어 있습니다.';return;}
-      const common={origin_scope:scope,genre:known?.genre||null,published:type==='SONGS'};
+      const common={origin_scope:scope,genre:known?.genre||null,published:true};
       const row=type==='ARTISTS'?{...common,name}:{...common,artist_name:name,title};
       const {error}=await state.client.from(favoriteTable(type)).insert(row);
       if(error)throw error;
