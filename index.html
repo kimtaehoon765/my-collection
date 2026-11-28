@@ -158,6 +158,11 @@
 .top100-list{background:#fff;border:1px solid #d8dfd2}
 .top100-row{width:100%;display:flex;gap:16px;align-items:center;border:0;border-bottom:1px solid #e7ebe2;text-align:left;background:transparent;padding:15px 20px;color:inherit}
 .top100-row:last-child{border-bottom:0}
+.rank-song-listen{color:inherit;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.rank-song-listen[aria-busy="true"]{opacity:.55}
+.top100-title .rank-song-hint{color:#536653;font-size:10px}
+.rank-song-edit{flex:0 0 auto;border:1px solid #d8dfd2;background:#fff;border-radius:4px;padding:5px 7px;font-size:11px;color:inherit;cursor:pointer}
+@media(max-width:650px){.top100-song-row{gap:7px}.top100-song-row .top100-play{min-width:54px}.rank-song-edit{padding:4px 5px;font-size:10px}}
 .top100-row:hover{background:#f3f6ef}
 .top100-rank{width:42px;flex:0 0 42px;font-family:Georgia,serif;font-size:22px;color:#9e825b}
 .top100-title{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
@@ -930,6 +935,12 @@ window.SOUND_ARCHIVE_CONFIG = {
     const sorted=[...totals].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ko'));
     return sorted[0]?.[0]||'기록 없음';
   }
+  function rankSongLink(a,live){
+    const song=live||a, artist=song.artist_name||song.artist||'';
+    const active=!!live&&live.is_active===true;
+    const url=escaped(youtubeSongURL(artist,song.title));
+    return '<a class="rank-song-listen" href="'+url+'" target="_blank" rel="noopener noreferrer" '+(active?'data-rank-listen="'+escaped(live.id)+'"':'')+' title="'+(active?'유튜브 검색 · 현재 월 재생 +1':'유튜브 검색만')+'"><strong>'+escaped(song.title)+'</strong></a><small class="rank-song-hint">'+(active?'▶ 유튜브 · 재생 +1':'▶ 유튜브 · 검색만')+'</small>';
+  }
   function renderTop100() {
     $('top100').hidden=!state.isAdmin;
     $('top100Nav').hidden=!state.isAdmin;
@@ -969,6 +980,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const list=rankedItems();
     $('rankSummary').textContent=`${monthly?monthLabel(state.rankMonth)+' · ':''}${isSong?'노래':isMovie?'영상':'음반'} ${list.length.toLocaleString('ko-KR')}개 · TOP 100`;
     $('rankSummaryHelp').textContent=monthly?'선택한 달의 +1 횟수로 집계 · 지난달 순위와 비교':'누적 감상·재생 횟수 1회 이상만 표시 · 최대 100위';
+    if(isSong)$('rankSummaryHelp').textContent+=' · 곡 제목을 누르면 유튜브 검색 및 이번 달 재생 +1 (보관된 과거 순위는 유지)';
     $('rankEmpty').hidden=list.length>0;
     const prevMonth=previousMonth(state.rankMonth);
     const hasPrev=isSong?(state.songFinalized.has(prevMonth)||[...state.songMonthlyCounts.keys()].some(k=>k.startsWith(prevMonth+'|'))):(state.monthlyFinalized.has(prevMonth)||[...state.monthlyCounts.keys()].some(k=>k.startsWith(prevMonth+'|')));
@@ -981,11 +993,14 @@ window.SOUND_ARCHIVE_CONFIG = {
       const prior=prevRanks.get(a.id);
       const change=monthly?(hasPrev?(prior===undefined?'NEW':prior===i+1?'→ 유지':prior>i+1?`↑ ${prior-(i+1)}`:`↓ ${(i+1)-prior}`):'비교 자료 없음'):'';
       const exists=isSong?state.songs.some(r=>r.id===a.id):state.records.some(r=>r.id===a.id);
-      const inner=`<span class="top100-rank">${String(i+1).padStart(2,'0')}</span><span class="top100-title"><strong>${escaped(a.title)}</strong><small>${escaped(byline)} · ${isSong?escaped(a.album_title||'노래'):escaped(displayFormat(a.format))} · ${originText(a.origin_scope)}</small></span><span class="top100-play"><strong>${n.toLocaleString('ko-KR')}회</strong><small>${monthly?`${escaped(monthLabel(state.rankMonth))} · ${escaped(change)}`:((isSong?priv.last_played_on:priv.last_consumed_on)?`최근 ${escaped(isSong?priv.last_played_on:priv.last_consumed_on)}`:'날짜 미기록')}</small></span>`;
-      return exists?`<button type="button" class="top100-row" ${isSong?'data-rank-song':'data-rank-id'}="${escaped(a.id)}" aria-label="${i+1}위 ${escaped(a.title)} 상세보기">${inner}</button>`
+      const live=isSong?state.songs.find(s=>s.id===a.id):null;
+      const inner=`<span class="top100-rank">${String(i+1).padStart(2,'0')}</span><span class="top100-title">${isSong?rankSongLink(a,live):`<strong>${escaped(a.title)}</strong>`}<small>${escaped(byline)} · ${isSong?escaped(a.album_title||'노래'):escaped(displayFormat(a.format))} · ${originText(a.origin_scope)}</small></span><span class="top100-play"><strong>${n.toLocaleString('ko-KR')}회</strong><small>${monthly?`${escaped(monthLabel(state.rankMonth))} · ${escaped(change)}`:((isSong?priv.last_played_on:priv.last_consumed_on)?`최근 ${escaped(isSong?priv.last_played_on:priv.last_consumed_on)}`:'날짜 미기록')}</small></span>`;
+      if(isSong)return `<div class="top100-row top100-song-row">${inner}${live?`<button type="button" class="rank-song-edit" data-rank-song="${escaped(live.id)}" aria-label="${escaped(live.title)} 수정">수정</button>`:''}</div>`;
+      return exists?`<button type="button" class="top100-row" data-rank-id="${escaped(a.id)}" aria-label="${i+1}위 ${escaped(a.title)} 상세보기">${inner}</button>`
                    :`<div class="top100-row top100-archived-only">${inner}</div>`;
     }).join('');
     $('rankList').querySelectorAll('[data-rank-id]').forEach(b=>b.addEventListener('click',()=>openDetail(b.dataset.rankId)));
+    $('rankList').querySelectorAll('[data-rank-listen]').forEach(link=>link.addEventListener('click',ev=>{const s=state.songs.find(x=>x.id===link.dataset.rankListen);if(s&&s.is_active)listenFromLink(ev,{artist_name:s.artist_name,title:s.title,album_title:s.album_title||null,genre:s.genre||null,origin_scope:cleanOrigin(s.origin_scope)});}));
     $('rankList').querySelectorAll('[data-rank-song]').forEach(b=>b.addEventListener('click',()=>openSongEditor(b.dataset.rankSong)));
     const compare=$('rankTasteCompare');
     compare.hidden=!monthly || !list.length || isMovie;
