@@ -283,7 +283,7 @@
 
 .preview-note { position:relative; z-index:20; padding:10px 20px; background:#d8b682; color:#17201b; text-align:center; font-size:12px; font-weight:700; letter-spacing:.01em; line-height:1.5; }
 
-.featured-preview{font-size:10px;line-height:1.4;margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;opacity:.78}.featured-section{margin:16px 0;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.featured-section h3{font-size:15px;margin:0 0 8px}.featured-section ul{list-style:none;padding:0;margin:0}.featured-section li{padding:7px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:space-between;border-bottom:1px solid var(--line)}.featured-section li>div:first-child{min-width:0;overflow-wrap:anywhere}.featured-section a{color:inherit;text-decoration:underline;text-underline-offset:2px}.featured-section small{display:block;font-size:11px;line-height:1.5;opacity:.8}.featured-section summary{cursor:pointer;padding:8px 0;font-size:12px}.featured-actions{display:flex;gap:4px;flex-wrap:wrap}.featured-actions .button{font-size:11px;padding:5px 7px}</style>
+.featured-preview{font-size:10px;line-height:1.4;margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;opacity:.78}.featured-section{margin:16px 0;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.featured-section h3{font-size:15px;margin:0 0 8px}.featured-section ul{list-style:none;padding:0;margin:0}.featured-section li{padding:7px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:space-between;border-bottom:1px solid var(--line)}.featured-section li>div:first-child{min-width:0;overflow-wrap:anywhere}.featured-section a{color:inherit;text-decoration:underline;text-underline-offset:2px}.featured-section small{display:block;font-size:11px;line-height:1.5;opacity:.8}.featured-section summary{cursor:pointer;padding:8px 0;font-size:12px}.featured-actions{display:flex;gap:4px;flex-wrap:wrap}.featured-actions .button{font-size:11px;padding:5px 7px}.featured-actions .track-heart{border:1px solid #bba9a9;background:#fff;color:#8f3046;border-radius:5px}.featured-actions .track-heart.is-saved{background:#fce8ed;border-color:#c87a8d;color:#a32747;opacity:1;cursor:default}</style>
 
 
 <style>.blog-source{margin:12px 0}.blog-source a{color:inherit;text-decoration:underline;text-underline-offset:3px}.blog-photo{margin:12px 0}.blog-photo img{max-width:100%;max-height:260px;object-fit:contain;border-radius:6px}.blog-photo [hidden],.cover [hidden],.object-image [hidden]{display:none!important}</style>
@@ -824,27 +824,47 @@ window.SOUND_ARCHIVE_CONFIG = {
       if(saved)window.location.assign(url);
     }finally{link.removeAttribute('aria-busy');}
   }
+  const favoriteTrackPending=new Set();
+  function favoriteTrackKey(a,t){return songIdentity({artist_name:a.artist,title:t.title});}
+  function isFavoriteTrack(a,t){return state.favorites.SONGS.some(f=>songIdentity(f)===favoriteTrackKey(a,t));}
+  function favoriteHeartMarkup(a,t,i){
+    const saved=isFavoriteTrack(a,t);
+    return '<button type="button" class="button button-small track-heart'+(saved?' is-saved':'')+'" data-track-favorite="'+i+'" '+(saved?'disabled':'')+' aria-label="'+escaped(t.title+(saved?' 좋아하는 노래 등록됨':' 좋아하는 노래에 추가'))+'">'+(saved?'♥ 등록됨':'♡ 좋아하는 노래')+'</button>';
+  }
+  function setFavoriteHeartSaved(button,t){
+    button.classList.add('is-saved');button.textContent='♥ 등록됨';button.disabled=true;
+    button.setAttribute('aria-label',t.title+' 좋아하는 노래 등록됨');
+  }
   function featuredMarkup(a){
     const s=featuredTracks(a);if(!s.length)return '';
-    const line=(t,i)=>'<li><div><a data-track-listen="'+i+'" href="'+escaped(youtubeSongURL(a.artist,t.title))+'" target="_blank" rel="noopener noreferrer">'+escaped(t.title)+'</a><small>'+escaped(t.kind||'대표 수록곡')+(chartMarkup(t)?' · '+chartMarkup(t):'')+'</small></div>'+(state.isAdmin?'<div class="featured-actions"><button type="button" class="button button-small" data-track-favorite="'+i+'">♥ 좋아하는 노래</button><button type="button" class="button button-small" data-track-play="'+i+'">재생 +1</button></div>':'')+'</li>';
+    const line=(t,i)=>'<li><div><a data-track-listen="'+i+'" href="'+escaped(youtubeSongURL(a.artist,t.title))+'" target="_blank" rel="noopener noreferrer">'+escaped(t.title)+'</a><small>'+escaped(t.kind||'대표 수록곡')+(chartMarkup(t)?' · '+chartMarkup(t):'')+'</small></div>'+(state.isAdmin?'<div class="featured-actions">'+favoriteHeartMarkup(a,t,i)+'<button type="button" class="button button-small" data-track-play="'+i+'">재생 +1</button></div>':'')+'</li>';
     return '<section class="featured-section"><h3>타이틀곡 · 대표곡 · 차트 기록</h3><ul>'+s.slice(0,3).map(line).join('')+'</ul>'+(s.length>3?'<details><summary>대표곡 '+(s.length-3)+'곡 더 보기</summary><ul>'+s.slice(3).map((t,i)=>line(t,i+3)).join('')+'</ul></details>':'')+'<small>관리자 로그인 후 곡명을 누르면 곡별 재생 +1을 기록한 뒤 유튜브 검색을 엽니다. 별도 재생 +1 버튼은 다른 방법으로 감상했을 때 사용하세요.</small><small>차트 순위는 해당 차트의 최고 순위입니다. 순위 미표시는 미확인으로, 차트 미진입을 뜻하지 않습니다.</small></section>';
   }
   async function featuredAction(a,i,mode,button){
     if(!state.isAdmin||!state.client||button.disabled)return;
     const t=featuredTracks(a)[i];if(!t)return;
+    const key=favoriteTrackKey(a,t);
+    if(mode==='favorite'&&favoriteTrackPending.has(key))return;
+    if(mode==='favorite')favoriteTrackPending.add(key);
+    let heartSaved=false;
     button.disabled=true;const old=button.textContent;button.textContent='저장 중…';
     try{
       const identity={artist_name:a.artist,title:t.title};const same=x=>songIdentity(x)===songIdentity(identity);
       const base={...identity,album_title:a.title,genre:a.genre||null,origin_scope:cleanOrigin(a.origin_scope)};
       if(mode==='favorite'){
-        const {data,error}=await state.client.from('favorite_songs').select('id,artist_name,title').eq('artist_name',a.artist);if(error)throw error;
-        if((data||[]).some(same)){toast('이미 좋아하는 노래에 등록되어 있습니다.');return;}
-        const saved=await state.client.from('favorite_songs').insert({...base,published:false});if(saved.error)throw saved.error;
-        await fetchFavorites();toast('좋아하는 노래에 비공개로 추가했습니다.');
+        const {data,error}=await state.client.from('favorite_songs').select('id,artist_name,title').ilike('artist_name',a.artist.replace(/[\\%_]/g,'\\$&'));if(error)throw error;
+        if((data||[]).some(same)){heartSaved=true;setFavoriteHeartSaved(button,t);await fetchFavorites();toast('이미 좋아하는 노래에 등록되어 있습니다.');return;}
+        const saved=await state.client.from('favorite_songs').insert({...base,published:false}).select('id,artist_name,title,album_title,genre,origin_scope,published,sort_order,release_year,note,created_at').single();if(saved.error)throw saved.error;
+        heartSaved=true;setFavoriteHeartSaved(button,t);
+        if(saved.data&&!state.favorites.SONGS.some(f=>f.id===saved.data.id))state.favorites.SONGS.push(saved.data);
+        renderFavorites();
+        toast('좋아하는 노래에 추가했습니다.');
+        try{await fetchFavorites();}catch(e){console.warn('favorite refresh failed',e);}
       }else{
         await countCollectionSong(base);
       }
-    }catch(e){toast('곡 저장 실패: '+(e.message||'다시 시도해 주세요.'));}finally{button.disabled=false;button.textContent=old;}
+    }catch(e){toast(heartSaved?'등록 완료 · 목록 새로고침 필요':'곡 저장 실패: '+(e.message||'다시 시도해 주세요.'));}
+    finally{if(mode==='favorite')favoriteTrackPending.delete(key);if(!heartSaved){button.disabled=false;button.textContent=old;}}
   }
   function render() {
     const all=visibleData(), list=filteredData();
