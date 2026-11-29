@@ -872,7 +872,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const src=publicImageURL(record);
     return src?'<div class="blog-photo"><img src="'+escaped(src)+'" alt="'+escaped(record.title+' 대표 사진')+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>사진을 불러오지 못했습니다. 블로그 원문에서 확인하세요.</span></div>':'';
   }
-    const toast = message => { const e=$('toast'); e.textContent=message; e.hidden=false; clearTimeout(toast.timeout); toast.timeout=setTimeout(()=>e.hidden=true,3200); };
+    const toast = message => { const e=$('toast'); delete e.dataset.youtubeRetry; e.textContent=message; e.hidden=false; clearTimeout(toast.timeout); toast.timeout=setTimeout(()=>e.hidden=true,3200); };
   function collectionCoverURL(a) { return sanitizeURL(a.cover_url) || publicImageURL(a); }
   function coverMarkup(a, large=false) {
     const src=collectionCoverURL(a);
@@ -1375,7 +1375,14 @@ window.SOUND_ARCHIVE_CONFIG = {
   // Reserve a separate tab during the original click, before any asynchronous database write.
   function reserveYoutubeTab(){try{const tab=window.open('about:blank','_blank');if(!tab)return null;tab.opener=null;try{tab.document.title='유튜브 연결 준비 중';tab.document.body.textContent='감상 기록을 저장하고 있습니다. 잠시 후 유튜브가 열립니다.';}catch(e){}return tab;}catch(e){return null;}}
   function closeReservedYoutubeTab(tab){try{if(tab&&!tab.closed)tab.close();}catch(e){}}
-  function finishYoutubeTab(tab,url){try{if(tab&&!tab.closed){tab.location.replace(url);return true;}}catch(e){}toast('새 탭을 열지 못했습니다. 브라우저 팝업 허용 후 유튜브 검색만 눌러 주세요. 감상 기록을 다시 추가할 필요는 없습니다.');return false;}
+  function finishYoutubeTab(tab,url){try{if(tab&&!tab.closed){tab.location.replace(url);return true;}}catch(e){}if(state.isAdmin)showYoutubeRetry(url);return false;}
+  function showYoutubeRetry(url){
+    const e=$('toast');clearTimeout(toast.timeout);e.replaceChildren(document.createTextNode('감상 기록 저장 완료 · 새 탭을 열지 못했습니다. '));
+    const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='유튜브 열기 (추가 기록 없음) ↗';a.style.color='inherit';a.style.textDecoration='underline';a.style.display='inline-block';a.style.padding='6px 0';
+    const dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent='닫기';dismiss.className='button button-small';dismiss.style.marginLeft='8px';dismiss.addEventListener('click',clearYoutubeRetry);
+    e.append(a,dismiss);e.dataset.youtubeRetry='true';e.hidden=false;toast.timeout=setTimeout(clearYoutubeRetry,30000);
+  }
+  function clearYoutubeRetry(){const e=$('toast');if(e.dataset.youtubeRetry==='true'){clearTimeout(toast.timeout);e.replaceChildren();e.hidden=true;delete e.dataset.youtubeRetry;}}
   function openYoutubeSearch(url){window.open(url,'_blank','noopener,noreferrer');}
   async function quickSongAction(mode){
     if(!state.isAdmin||!state.client||quickSongBusy)return;
@@ -2253,7 +2260,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const page=500,counts=[];
       for(let start=0;;start+=page){
         const {data,error}=await state.client.from('monthly_song_play_counts')
-          .select('song_id,month,play_count').order('month',{ascending:false}).range(start,start+page-1);
+          .select('song_id,month,play_count').order('month',{ascending:false}).order('song_id',{ascending:true}).range(start,start+page-1);
         if(error)throw error;
         counts.push(...(data||[]));if(!data||data.length<page)break;
       }
@@ -2317,7 +2324,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const song=state.songs.find(s=>s.id===id);
       if(song){song.total_plays=Number(row.total_plays);song.last_played_on=row.last_played_on;}
       if(state.songMonthlyLoaded){const key=monthlyKey(currentSeoulMonth(),id);state.songMonthlyCounts.set(key,(state.songMonthlyCounts.get(key)||0)+1);}
-      showCurrentSongRanks();renderTop100();calendarLoadedMonth='';calendarReq++;calendarLoadingMonth='';renderCalendar(true);toast('노래 1회 재생 기록을 저장했습니다.');return true;
+      if(archiveView()!=='top100')showCurrentSongRanks();renderTop100();calendarLoadedMonth='';calendarReq++;calendarLoadingMonth='';renderCalendar(true);toast('노래 1회 재생 기록을 저장했습니다.');return true;
     }catch(e){toast('곡별 횟수 저장 실패: '+(e.message||'다시 시도해 주세요.'));return false;}
     finally{activeSongWrites--;quickSongWrites.delete(id);if(clickedButton?.isConnected){clickedButton.disabled=false;clickedButton.textContent='재생 +1';}renderRecentListening();renderArtistHub();}
   }
@@ -2665,7 +2672,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const {data,error}=await state.client.rpc('is_collection_admin');
       if(!error&&data===true) state.isAdmin=true;
     }
-    if(!state.isAdmin){state.concertView='public';state.watchedView='public';}
+    if(!state.isAdmin){clearYoutubeRetry();state.concertView='public';state.watchedView='public';}
     if(!state.isAdmin){clearSpending();clearWishlist();clearCalendar();clearBulkAlbum();toggleMobileMenu(false);syncMobileNavigation(archiveView());clearTaste();clearRediscover();clearAnnual();clearArtistHub();clearGlobalSearch();clearLyrics();clearStories();clearRecovery();}
     if($('storageUsagePanel'))$('storageUsagePanel').hidden=!state.isAdmin;
     classicVisibility();
@@ -2799,7 +2806,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const base=papago?'https://papago.naver.com/':'https://translate.google.com/?sl=auto&tl=ko';
     const prefill=!papago&&text.length<=5000&&encodeURIComponent(text).length<=16000;
     const url=prefill?base+'&op=translate&text='+encodeURIComponent(text):base;
-    const fallback=$('lyricsExternalFallback');fallback.href=base;fallback.hidden=false;fallback.textContent=name+' 사이트 직접 열기 ↗';
+    const fallback=$('lyricsExternalFallback');fallback.href=url;fallback.hidden=false;fallback.textContent=name+' 사이트 직접 열기 ↗';
     // Open during the click, not after awaiting the clipboard. Never navigate the archive tab.
     window.open(url,'_blank','noopener,noreferrer');
     status.textContent=prefill?name+' 새 탭에서 번역을 복사해 아래에 붙여넣고 저장하세요. 새 탭이 안 열리면 직접 열기 링크를 사용하세요.':'원문 복사 후 '+name+'에 붙여넣고, 번역 결과를 아래에 붙여넣으세요. 긴 가사는 나누어 번역하세요.';
@@ -3738,7 +3745,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     renderArtistHub();renderGlobalSearch();renderAnnual();
     if(!$('concertsGrid'))return;
     // Non-admins never see administrator view selectors or private-view counts.
-    if(!state.isAdmin){state.concertView='public';state.watchedView='public';}
+    if(!state.isAdmin){clearYoutubeRetry();state.concertView='public';state.watchedView='public';}
     if($('storageUsagePanel'))$('storageUsagePanel').hidden=!state.isAdmin;
     $('concertAdminViewWrap').hidden=!state.isAdmin;
     $('concertAdminView').value=state.concertView;
@@ -3927,7 +3934,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   async function signOut() {
     await state.client?.auth.signOut();
-    state.isAdmin=false;clearSpending();clearWishlist();clearCalendar();clearBulkAlbum();clearTaste();clearRediscover();clearAnnual();clearArtistHub();clearGlobalSearch();clearLyrics();clearStories();clearRecovery();history.replaceState(null,'','#top');syncArchiveView();classicVisibility();state.monthlyCounts.clear();state.monthlyArchived.clear();state.monthlyFinalized.clear();state.monthlyLoaded=false;state.songs=[];state.songMonthlyCounts.clear();state.songArchived.clear();state.songFinalized.clear();state.songMonthlyLoaded=false;state.concertView='public';state.watchedView='public';state.watchedPrivate.clear();state.privateData.clear();state.concertPrivate.clear();
+    state.isAdmin=false;clearYoutubeRetry();clearSpending();clearWishlist();clearCalendar();clearBulkAlbum();clearTaste();clearRediscover();clearAnnual();clearArtistHub();clearGlobalSearch();clearLyrics();clearStories();clearRecovery();history.replaceState(null,'','#top');syncArchiveView();classicVisibility();state.monthlyCounts.clear();state.monthlyArchived.clear();state.monthlyFinalized.clear();state.monthlyLoaded=false;state.songs=[];state.songMonthlyCounts.clear();state.songArchived.clear();state.songFinalized.clear();state.songMonthlyLoaded=false;state.concertView='public';state.watchedView='public';state.watchedPrivate.clear();state.privateData.clear();state.concertPrivate.clear();
     state.concerts=[];state.watched=[];state.objects=[];state.objectPrivate.clear();releaseAttachmentPreviews();state.attachments.clear();renderRecentListening();
     renderConcerts();if($('storageUsagePanel'))$('storageUsagePanel').hidden=true;
     await fetchRecords();await fetchFavorites();await fetchConcerts();await fetchObjects();await fetchWatched();
