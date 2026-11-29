@@ -364,7 +364,7 @@ main[data-archive-view]:not([data-archive-view="concerts"])>#concerts{display:no
 main[data-archive-view]:not([data-archive-view="watched"])>#watched{display:none}
 main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none}
 .nav-actions a[aria-current="page"]{color:#fff;text-decoration:underline;text-underline-offset:5px;font-weight:700}
-#record{padding:28px 0 140px}#record .section-heading{margin-bottom:12px}.quick-owned-search{border:1px solid var(--line);border-radius:8px;padding:14px;margin:14px 0}.quick-owned-search h3{margin:0 0 10px;font-size:16px}.quick-owned-search label{display:block;font-size:12px;margin-bottom:4px}#quickOwnedInput{width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;background:white}#quickOwnedStatus{font-size:12px;color:var(--muted)}#quickOwnedResults{display:grid;gap:6px;margin-bottom:10px}.quick-owned-result{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;background:white;border:1px solid var(--line);border-radius:6px;padding:9px 12px;color:var(--ink)}.quick-owned-result strong{overflow-wrap:anywhere}.quick-owned-result small{display:block;color:var(--muted);margin-top:3px}.record-shortcuts,.collection-pager{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.collection-pager{justify-content:center;margin:20px 0}.collection-pager button{padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:white;color:var(--ink)}.collection-pager button:disabled{opacity:.4;cursor:default}
+#record{padding:28px 0 140px}#record .section-heading{margin-bottom:12px}.quick-owned-search{border:1px solid var(--line);border-radius:8px;padding:14px;margin:14px 0}.quick-owned-search h3{margin:0 0 10px;font-size:16px}.quick-owned-search label{display:block;font-size:12px;margin-bottom:4px}#quickOwnedInput{width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;background:white}#quickOwnedStatus{font-size:12px;color:var(--muted)}#quickOwnedResults{display:grid;gap:6px;margin-bottom:10px}.quick-owned-result{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;background:white;border:1px solid var(--line);border-radius:6px;padding:9px 12px;color:var(--ink)}.quick-owned-result strong{overflow-wrap:anywhere}.quick-owned-result small{display:block;color:var(--muted);margin-top:3px}.quick-owned-row{display:flex;align-items:stretch;gap:6px;min-width:0}.quick-owned-row .quick-owned-result{flex:1;min-width:0}.quick-owned-row .quick-owned-result>span:first-child{min-width:0}.quick-owned-add{flex:0 0 auto;min-height:44px;white-space:nowrap}.record-shortcuts,.collection-pager{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.collection-pager{justify-content:center;margin:20px 0}.collection-pager button{padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:white;color:var(--ink)}.collection-pager button:disabled{opacity:.4;cursor:default}
 @media(max-width:650px){#record{padding:18px 0 140px}.quick-owned-result{padding:8px}.nav-actions a[aria-current="page"]{text-decoration:underline}}
 </style>
 <style>
@@ -445,7 +445,7 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
             <p id="quickSongStatus" role="status" style="margin:0;font-size:12px"></p>
           </form>
         </section>
-      <div class="quick-owned-search"><h3>소장 음반 검색 · 감상 등록</h3><label for="quickOwnedInput">아티스트 또는 음반 제목</label><input id="quickOwnedInput" type="search" placeholder="예: 레드벨벳, Beatles" autocomplete="off"><p id="quickOwnedStatus" role="status">검색하면 소장 음반을 바로 열 수 있습니다.</p><div id="quickOwnedResults"></div><button id="quickOwnedMore" type="button" class="button button-outline button-small" hidden>음악 서재에서 전체 결과 보기</button></div>
+      <div class="quick-owned-search"><h3>소장 음반 검색 · 감상 등록</h3><label for="quickOwnedInput">아티스트 또는 음반 제목</label><input id="quickOwnedInput" type="search" placeholder="예: 레드벨벳, Beatles" autocomplete="off"><p id="quickOwnedStatus" role="status">검색 결과에서 상세 화면을 열지 않고 감상 +1을 기록할 수 있습니다.</p><div id="quickOwnedResults"></div><button id="quickOwnedMore" type="button" class="button button-outline button-small" hidden>음악 서재에서 전체 결과 보기</button></div>
       <div class="record-shortcuts"><a href="#top100" class="button button-accent button-small">나의 TOP 100</a><a href="#classical" class="button button-outline button-small">클래식 기록</a><a href="#favorites" class="button button-outline button-small">좋아하는 음악</a><a href="#collection" class="button button-outline button-small">소장품 전체 보기</a></div>
     </div></section>
     <section id="collection" class="collection-section">
@@ -882,15 +882,16 @@ window.SOUND_ARCHIVE_CONFIG = {
     render();
     if(scroll)window.scrollTo({top:0,behavior:'instant'});
   }
+  const quickAlbumWrites=new Set();
   function quickOwnedSearch(){
     const list=$('quickOwnedResults'),status=$('quickOwnedStatus'),more=$('quickOwnedMore');
     list.replaceChildren();more.hidden=true;
     if(!state.isAdmin){$('quickOwnedInput').value='';status.textContent='';return;}
     const term=$('quickOwnedInput').value.trim().toLocaleLowerCase();
-    if(!term){status.textContent='검색하면 소장 음반을 바로 열 수 있습니다.';return;}
+    if(!term){status.textContent='검색 결과에서 바로 음반 감상 +1을 기록할 수 있습니다.';return;}
     const found=visibleData().filter(a=>isMusic(a)&&[a.artist,a.title,a.edition].map(safeText).join(' ').toLocaleLowerCase().includes(term)).sort((a,b)=>safeText(a.artist).localeCompare(safeText(b.artist),'ko')||safeText(a.title).localeCompare(safeText(b.title),'ko'));
     status.textContent=found.length.toLocaleString('ko-KR')+'개 검색됨'+(found.length>8?' · 처음 8개 표시':'');more.hidden=!found.length;
-    for(const a of found.slice(0,8)){const b=document.createElement('button');b.type='button';b.className='quick-owned-result';const info=document.createElement('span'),title=document.createElement('strong'),meta=document.createElement('small'),action=document.createElement('span');title.textContent=a.title;meta.textContent=[a.artist,displayFormat(a.format),'감상 '+(Number(state.privateData.get(a.id)?.play_count)||0)+'회'].filter(Boolean).join(' · ');action.textContent='열기 ›';info.append(title,meta);b.append(info,action);b.addEventListener('click',()=>openDetail(a.id));list.append(b);}
+    for(const a of found.slice(0,8)){const wrap=document.createElement('div'),b=document.createElement('button'),add=document.createElement('button');wrap.className='quick-owned-row';b.type='button';b.className='quick-owned-result';const info=document.createElement('span'),title=document.createElement('strong'),meta=document.createElement('small'),action=document.createElement('span');title.textContent=a.title;meta.textContent=[a.artist,displayFormat(a.format),a.year||'연도 미상',a.edition,'감상 '+(Number(state.privateData.get(a.id)?.play_count)||0)+'회'].filter(Boolean).join(' · ');action.textContent='열기 ›';info.append(title,meta);b.append(info,action);b.addEventListener('click',()=>openDetail(a.id));add.type='button';add.className='button button-accent button-small quick-owned-add';add.textContent=quickAlbumWrites.has(a.id)?'기록 중…':'감상 +1';add.disabled=quickAlbumWrites.has(a.id);add.setAttribute('aria-label',a.title+' 음반 감상 1회 추가');add.addEventListener('click',()=>recordPlay(a.id,add));wrap.append(b,add);list.append(wrap);}
   }
   function openCollectionCategory(category,scroll=true){
     if(!['ALL','MUSIC','VIDEO'].includes(category))return;
@@ -2059,7 +2060,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('detailContent').innerHTML=`<div class="detail-layout ${video?'detail-video':''} ${collectionCoverURL(a)?'':'detail-no-cover'}">${coverMarkup(a,true)}<div class="detail-content"><div class="eyebrow dark">${video?'SCREEN COLLECTION':'SOUND COLLECTION'} · ${escaped(displayFormat(a.format))}</div><h2 id="detailTitle">${escaped(a.title)}</h2>${state.isAdmin&&!video?albumHeartButton(a,'data-owned-album-heart'):''}<p class="detail-artist">${escaped(video?(a.director?'감독 · '+a.director:(a.artist||'')):a.artist)}</p><dl class="detail-data">${rows.filter(([k,v])=>v!==null&&v!==undefined&&v!=='').map(([k,v])=>`<div><dt>${escaped(k)}</dt><dd>${escaped(v)}</dd></div>`).join('')}</dl>${blogLinkMarkup(a)}${video?'':featuredMarkup(a)}${playPanel}${relatedMarkup}${state.isAdmin?'<button type="button" id="editFromDetail" class="button button-accent detail-action">소장품 수정</button>':''}</div></div>`;
     openModal('detailModal');
     $('editFromDetail')?.addEventListener('click',()=>{closeModal('detailModal');openEditor(id)});
-    $('recordPlayButton')?.addEventListener('click',()=>recordPlay(id));
+    if($('recordPlayButton')){$('recordPlayButton').dataset.albumId=id;$('recordPlayButton').disabled=quickAlbumWrites.has(id);$('recordPlayButton').addEventListener('click',()=>recordPlay(id));}
     $('recordAllTracksButton')?.addEventListener('click',()=>window.openAlbumTrackBatch?.(a,false));
     $('recordAlbumTracksButton')?.addEventListener('click',()=>window.openAlbumTrackBatch?.(a,true));
     $('detailContent').querySelectorAll('[data-owned-album-minus]').forEach(b=>b.addEventListener('click',()=>decreaseHeart('ALBUMS',favoriteAlbumRow(a),b)));
@@ -2070,26 +2071,26 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('detailContent').querySelectorAll('[data-track-favorite]').forEach(b=>b.addEventListener('click',()=>featuredAction(a,Number(b.dataset.trackFavorite),'favorite',b)));
     $('detailContent').querySelectorAll('[data-related-id]').forEach(b=>b.addEventListener('click',()=>{closeModal('detailModal');openDetail(b.dataset.relatedId)}));
   }
-  async function recordPlay(id) {
-    if(!state.isAdmin||!state.client)return;
-    const button=$('recordPlayButton');if(!button||button.disabled)return;
-    button.disabled=true;button.textContent='기록 중…';
+  async function recordPlay(id,clickedButton=null) {
+    if(!state.isAdmin||!state.client||quickAlbumWrites.has(id))return;
+    const button=clickedButton||$('recordPlayButton');if(!button||button.disabled)return;
+    const originalLabel=button.textContent;quickAlbumWrites.add(id);button.disabled=true;button.textContent='기록 중…';
     try{
       const {data,error}=await state.client.rpc('collection_record_play',{p_kind:'album',p_target:id});
       if(error)throw error;
       const row=Array.isArray(data)?data[0]:data;
       if(!row||!Number.isInteger(Number(row.play_count)))throw new Error('저장 결과를 확인하지 못했습니다. 새로고침 후 확인해 주세요.');
+      if(!state.isAdmin)return;
       const old=state.privateData.get(id)||{album_id:id};
       state.privateData.set(id,{...old,play_count:Number(row.play_count),last_consumed_on:row.last_consumed_on});
-      $('detailPlayCount').textContent=Number(row.play_count).toLocaleString('ko-KR');
-      $('detailLastPlayed').textContent='마지막 '+(isVideo(state.records.find(a=>a.id===id))?'시청':'감상')+'일: '+(row.last_consumed_on||'미기록');
+      if($('recordPlayButton')?.dataset.albumId===id){$('detailPlayCount').textContent=Number(row.play_count).toLocaleString('ko-KR');$('detailLastPlayed').textContent='마지막 '+(isVideo(state.records.find(a=>a.id===id))?'시청':'감상')+'일: '+(row.last_consumed_on||'미기록');}
       const rowInGrid=document.querySelector(`.album-card[data-id="${CSS.escape(id)}"] .play-mini`);
       if(rowInGrid)rowInGrid.textContent=(isVideo(state.records.find(a=>a.id===id))?'시청 ':'감상 ')+row.play_count+'회';
       if(state.monthlyLoaded){const key=monthlyKey(currentSeoulMonth(),id);state.monthlyCounts.set(key,(state.monthlyCounts.get(key)||0)+1);}
       renderTop100();
       toast('누적 및 이번 달 감상 횟수 1회를 기록했습니다.');
     }catch(e){toast('감상 횟수 저장 실패: '+(e.message||'잠시 후 다시 시도하세요.'));}
-    finally{button.disabled=false;button.textContent='오늘 '+(isVideo(state.records.find(a=>a.id===id))?'시청':'음반 감상')+' +1';}
+    finally{quickAlbumWrites.delete(id);if(button.isConnected){button.disabled=false;button.textContent=originalLabel;}if(state.isAdmin){const detail=$('recordPlayButton');if(detail?.dataset.albumId===id)detail.disabled=false;quickOwnedSearch();}}
   }
   async function loadSupabaseSDK() {
     if (window.supabase) return;
