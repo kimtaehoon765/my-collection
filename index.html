@@ -479,6 +479,12 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
         </section>
       <div class="quick-owned-search"><h3>소장 음반 검색 · 감상 등록</h3><label for="quickOwnedInput">가수명 · 음반 제목 · 수록곡</label><input id="quickOwnedInput" type="search" placeholder="예: 레드벨벳, Beatles, 수록곡 제목" autocomplete="off"><p id="quickOwnedStatus" role="status">검색 결과에서 상세 화면을 열지 않고 감상 +1을 기록할 수 있습니다.</p><div id="quickOwnedResults"></div><button id="quickOwnedMore" type="button" class="button button-outline button-small" hidden>음악 서재에서 전체 결과 보기</button></div>
       <section id="recentListening" class="quick-owned-search" hidden aria-labelledby="recentListeningHeading"><h3 id="recentListeningHeading">최근 감상 · 다시 +1</h3><p style="font-size:12px;color:var(--muted)">마지막 감상일 기준입니다. 같은 날짜는 제목순으로 표시합니다. 음반과 노래는 별도로 기록합니다.</p><div class="recent-listening-grid"><div><h4>최근 음반</h4><div id="recentAlbums"></div></div><div><h4>최근 노래</h4><div id="recentSongs"></div></div></div></section>
+      <details id="youtubeHistoryReview" class="quick-owned-search"><summary style="cursor:pointer;font-weight:600">유튜브 시청 기록 가져오기 준비 · 중복 검토</summary>
+        <p style="font-size:13px">Google Takeout 압축을 푼 뒤 watch-history.json 파일을 선택하세요. 여러 계정 파일을 함께 선택할 수 있습니다. 파일은 이 기기에서만 분석하며 자동으로 DB에 저장하지 않습니다.</p>
+        <label for="youtubeHistoryFiles">시청 기록 JSON (파일당 30MB, 합계 60MB 이하)</label><input id="youtubeHistoryFiles" type="file" accept=".json,application/json" multiple>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button id="youtubeHistoryScan" class="button button-accent button-small" type="button">후보 분석</button><button id="youtubeHistoryExport" class="button button-outline button-small" type="button" disabled>검토용 CSV 저장</button><button id="youtubeHistoryClear" class="button button-outline button-small" type="button">지우기</button></div>
+        <p id="youtubeHistoryStatus" role="status">음악 여부와 가수·곡 제목을 확인한 후 사용하세요. 기존 감상 기록과의 중복은 자동 확정하지 않습니다.</p><div id="youtubeHistoryRows"></div>
+      </details>
       <div class="record-shortcuts"><a href="#rediscover" class="button button-accent button-small">다시 듣는 음반</a><a href="#top100" class="button button-accent button-small">나의 TOP 100</a><a href="#classical" class="button button-outline button-small">클래식 기록</a><a href="#favorites" class="button button-outline button-small">좋아하는 음악</a><a href="#collection" class="button button-outline button-small">소장품 전체 보기</a></div>
     </div></section>
     <section id="collection" class="collection-section">
@@ -2455,6 +2461,47 @@ window.SOUND_ARCHIVE_CONFIG = {
       await fetchSongs();toast(`${saved}곡 추가·${skipped}곡 건너뜀`);
     }catch(e){toast('곡별 CSV 가져오기 실패: '+e.message);await fetchSongs().catch(()=>{});}
   }
+  // Read-only local Takeout review: no RPC, no count writes, no remote transfer.
+  function buildYoutubeHistoryReview(entries,existing,parseTitle,isClassical,artistName,keyFor){
+    const seen=new Set(),songs=new Map();let invalid=0,duplicate=0,unparsed=0,classical=0,accepted=0;
+    for(const row of entries){
+      if(!row||typeof row.title!=='string'||typeof row.time!=='string'||typeof row.titleUrl!=='string'){invalid++;continue;}
+      let videoId='';try{const u=new URL(row.titleUrl);if(u.protocol==='https:'&&['www.youtube.com','youtube.com','music.youtube.com','m.youtube.com'].includes(u.hostname)&&u.pathname==='/watch')videoId=u.searchParams.get('v')||'';else if(u.protocol==='https:'&&u.hostname==='youtu.be')videoId=u.pathname.slice(1);}catch(e){}
+      const ms=Date.parse(row.time);if(!/^[A-Za-z0-9_-]{11}$/.test(videoId)||!Number.isFinite(ms)){invalid++;continue;}
+      const eventKey=videoId+'|'+ms;if(seen.has(eventKey)){duplicate++;continue;}seen.add(eventKey);
+      const title=row.title.replace(/^(?:Watched|시청한 동영상|시청한 영상|시청함|시청)\s*[:：]?\s+/i,'').trim();
+      if(!/\s+[-–—−‐‑－]\s+/.test(title)){unparsed++;continue;}
+      const parsed=parseTitle(title);if(!parsed){unparsed++;continue;}
+      if(isClassical(parsed.artist,parsed.title)){classical++;continue;}
+      const artist=artistName(parsed.artist),key=keyFor({artist_name:artist,title:parsed.title});
+      const current=songs.get(key)||{artist,title:parsed.title,count:0,last:0,existing:existing.has(key),videos:new Set()};
+      current.count++;current.last=Math.max(current.last,ms);current.videos.add(videoId);songs.set(key,current);accepted++;
+    }
+    return {rows:[...songs.values()].sort((a,b)=>b.count-a.count||a.artist.localeCompare(b.artist,'ko')||a.title.localeCompare(b.title,'ko')),invalid,duplicate,unparsed,classical,accepted};
+  }
+  let youtubeHistoryReviewResult=null,youtubeHistoryReviewRequest=0;
+  function clearYoutubeHistoryReview(){
+    youtubeHistoryReviewRequest++;youtubeHistoryReviewResult=null;$('youtubeHistoryFiles').value='';$('youtubeHistoryRows').replaceChildren();$('youtubeHistoryExport').disabled=true;$('youtubeHistoryScan').disabled=false;$('youtubeHistoryStatus').textContent='파일을 선택하여 후보 분석을 시작하세요.';
+  }
+  async function scanYoutubeHistory(){
+    if(!state.isAdmin)return;const files=[...$('youtubeHistoryFiles').files],status=$('youtubeHistoryStatus'),button=$('youtubeHistoryScan');
+    youtubeHistoryReviewResult=null;$('youtubeHistoryRows').replaceChildren();$('youtubeHistoryExport').disabled=true;
+    if(!files.length){status.textContent='압축을 푼 watch-history.json을 선택하세요.';return;}
+    if(files.some(f=>f.size>30*1024*1024)||files.reduce((n,f)=>n+f.size,0)>60*1024*1024){status.textContent='파일 크기 한도를 초과했습니다. JSON 파일을 나누어 검토하세요.';return;}
+    const req=++youtubeHistoryReviewRequest,active=()=>state.isAdmin&&req===youtubeHistoryReviewRequest;
+    button.disabled=true;status.textContent='기기에서 파일 분석 중…';
+    try{
+      const entries=[];for(const file of files){const data=JSON.parse((await file.text()).replace(/^\ufeff/,''));if(!active())return;if(!Array.isArray(data))throw Error('Takeout 시청 기록 JSON 배열 형식이 아닙니다.');if(entries.length+data.length>250000)throw Error('한 번에 25만 건 이하로 나누어 분석하세요.');for(const row of data)entries.push(row);}
+      const existing=new Set(state.songs.map(songIdentity));const result=buildYoutubeHistoryReview(entries,existing,parseYoutubeSongTitle,likelyClassical,canonicalArtistName,songIdentity);if(!active())return;
+      youtubeHistoryReviewResult=result;result.existingVerified=tasteSongsLoaded===true;status.textContent=entries.length.toLocaleString('ko-KR')+'건 분석 · 음악 후보 '+result.rows.length+'곡 ('+result.accepted+'건) · 동일 영상·시간 중복 '+result.duplicate+'건 · 클래식 추정 '+result.classical+'건 제외 · 제목 구분 불가 '+result.unparsed+'건 · 기타/형식 미확인 '+result.invalid+'건. '+(result.existingVerified?'기존 등록 여부 대조 완료. ':'기존 등록 여부 미확인. ')+'음악인지 직접 확인하세요. DB 반영 없음.';
+      const root=$('youtubeHistoryRows');for(const row of result.rows.slice(0,50)){const item=document.createElement('p');item.style.fontSize='13px';item.style.margin='5px 0';item.textContent=row.artist+' · '+row.title+' · 후보 '+row.count+'회 · '+(result.existingVerified?(row.existing?'기존 곡':'신규 후보'):'등록 여부 미확인')+(row.videos.size>1?' · 여러 영상 버전':'');root.append(item);}
+      if(result.rows.length>50){const p=document.createElement('small');p.textContent='상위 50곡만 표시합니다. 전체 후보는 검토용 CSV에서 확인하세요.';root.append(p);}$('youtubeHistoryExport').disabled=!result.rows.length;
+    }catch(e){if(active())status.textContent='분석 실패: '+(e.message||'파일 확인 필요');}finally{if(active())button.disabled=false;}
+  }
+  function exportYoutubeHistoryReview(){
+    if(!state.isAdmin||!youtubeHistoryReviewResult)return;const result=youtubeHistoryReviewResult;
+    saveSongCSV('private-youtube-history-review.csv',[['후보 가수명','후보 곡명','후보 시청횟수','최근 시청일(한국시간)','기존 등록 여부','영상 수','검토 상태'],...result.rows.map(row=>[row.artist,row.title,row.count,new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(row.last)),result.existingVerified?(row.existing?'기존 곡':'신규 후보'):'미확인',row.videos.size,'음악 여부 및 기존 집계 중복 확인 필요'])]);
+  }
   function openModal(id) { toggleMobileMenu(false); $(id).hidden=false; document.body.style.overflow='hidden'; const first=$(id).querySelector('button,input'); first?.focus(); }
   function closeModal(id) { if(id==='recoveryModal'){clearChangeHistory();clearDeletedItems();clearPlayUndo();clearRecoveryCapacity();} if(id==='lyricsModal')resetLyricLookup(); $(id).hidden=true; if(![...document.querySelectorAll('.modal-backdrop')].some(x=>!x.hidden)) document.body.style.overflow=''; }
   function openDetail(id) {
@@ -2675,7 +2722,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const {data,error}=await state.client.rpc('is_collection_admin');
       if(!error&&data===true) state.isAdmin=true;
     }
-    if(!state.isAdmin){clearYoutubeRetry();state.concertView='public';state.watchedView='public';}
+    if(!state.isAdmin){clearYoutubeRetry();clearYoutubeHistoryReview();state.concertView='public';state.watchedView='public';}
     if(!state.isAdmin){clearSpending();clearWishlist();clearCalendar();clearBulkAlbum();toggleMobileMenu(false);syncMobileNavigation(archiveView());clearTaste();clearRediscover();clearAnnual();clearArtistHub();clearGlobalSearch();clearLyrics();clearStories();clearRecovery();}
     if($('storageUsagePanel'))$('storageUsagePanel').hidden=!state.isAdmin;
     classicVisibility();
@@ -3748,7 +3795,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     renderArtistHub();renderGlobalSearch();renderAnnual();
     if(!$('concertsGrid'))return;
     // Non-admins never see administrator view selectors or private-view counts.
-    if(!state.isAdmin){clearYoutubeRetry();state.concertView='public';state.watchedView='public';}
+    if(!state.isAdmin){clearYoutubeRetry();clearYoutubeHistoryReview();state.concertView='public';state.watchedView='public';}
     if($('storageUsagePanel'))$('storageUsagePanel').hidden=!state.isAdmin;
     $('concertAdminViewWrap').hidden=!state.isAdmin;
     $('concertAdminView').value=state.concertView;
@@ -3937,7 +3984,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   async function signOut() {
     await state.client?.auth.signOut();
-    state.isAdmin=false;clearYoutubeRetry();clearSpending();clearWishlist();clearCalendar();clearBulkAlbum();clearTaste();clearRediscover();clearAnnual();clearArtistHub();clearGlobalSearch();clearLyrics();clearStories();clearRecovery();history.replaceState(null,'','#top');syncArchiveView();classicVisibility();state.monthlyCounts.clear();state.monthlyArchived.clear();state.monthlyFinalized.clear();state.monthlyLoaded=false;state.songs=[];state.songMonthlyCounts.clear();state.songArchived.clear();state.songFinalized.clear();state.songMonthlyLoaded=false;state.concertView='public';state.watchedView='public';state.watchedPrivate.clear();state.privateData.clear();state.concertPrivate.clear();
+    state.isAdmin=false;clearYoutubeRetry();clearYoutubeHistoryReview();clearSpending();clearWishlist();clearCalendar();clearBulkAlbum();clearTaste();clearRediscover();clearAnnual();clearArtistHub();clearGlobalSearch();clearLyrics();clearStories();clearRecovery();history.replaceState(null,'','#top');syncArchiveView();classicVisibility();state.monthlyCounts.clear();state.monthlyArchived.clear();state.monthlyFinalized.clear();state.monthlyLoaded=false;state.songs=[];state.songMonthlyCounts.clear();state.songArchived.clear();state.songFinalized.clear();state.songMonthlyLoaded=false;state.concertView='public';state.watchedView='public';state.watchedPrivate.clear();state.privateData.clear();state.concertPrivate.clear();
     state.concerts=[];state.watched=[];state.objects=[];state.objectPrivate.clear();releaseAttachmentPreviews();state.attachments.clear();renderRecentListening();
     renderConcerts();if($('storageUsagePanel'))$('storageUsagePanel').hidden=true;
     await fetchRecords();await fetchFavorites();await fetchConcerts();await fetchObjects();await fetchWatched();
@@ -4582,6 +4629,10 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('collectionPrev').addEventListener('click',()=>{if(collectionPage>1){collectionPage--;render();$('collectionHeading').scrollIntoView({block:'start'});}});
     $('collectionNext').addEventListener('click',()=>{collectionPage++;render();$('collectionHeading').scrollIntoView({block:'start'});});
     $('quickOwnedInput').addEventListener('input',quickOwnedSearch);
+    $('youtubeHistoryScan').addEventListener('click',scanYoutubeHistory);
+    $('youtubeHistoryClear').addEventListener('click',clearYoutubeHistoryReview);
+    $('youtubeHistoryExport').addEventListener('click',exportYoutubeHistoryReview);
+    $('youtubeHistoryFiles').addEventListener('change',()=>{youtubeHistoryReviewRequest++;youtubeHistoryReviewResult=null;$('youtubeHistoryRows').replaceChildren();$('youtubeHistoryExport').disabled=true;$('youtubeHistoryScan').disabled=false;$('youtubeHistoryStatus').textContent='선택한 파일의 후보 분석을 눌러 주세요.';});
     $('popularArtistSearch').addEventListener('click',searchArtistPopularity);$('popularArtistInput').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();searchArtistPopularity();}});$('popularArtistMissing').addEventListener('change',renderArtistPopularity);$('popularArtistMode').addEventListener('change',()=>{++artistPopRequest;artistPopAbort?.abort();artistPopBusy=false;artistPopArtist=null;artistPopRows=[];$('popularArtistRows').replaceChildren();$('popularArtistCandidates').replaceChildren();$('popularArtistFilterLabel').hidden=true;$('popularArtistSearch').disabled=false;$('popularArtistStatus').textContent='검색 버튼을 눌러 가수를 선택하세요.';});
     $('artistHubInput').addEventListener('input',()=>{artistHubSelected='';artistHubPage=1;renderArtistHub();});
     $('duplicateReviewRun').addEventListener('click',renderDuplicateReview);
