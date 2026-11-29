@@ -358,6 +358,8 @@ main[data-archive-view]:not([data-archive-view="top"])>.hero,main[data-archive-v
 main[data-archive-view]:not([data-archive-view="record"])>#record{display:none}
 main[data-archive-view]:not([data-archive-view="collection"])>#collection{display:none}
 main[data-archive-view]:not([data-archive-view="top100"])>#top100{display:none}
+main[data-archive-view]:not([data-archive-view="annual"])>#annual{display:none}
+#annual{padding:28px 0 120px}.annual-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0}.annual-tools select{padding:10px;border:1px solid var(--line);border-radius:6px;background:white}.annual-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}.annual-kpi,.annual-block{padding:12px;border:1px solid var(--line);border-radius:8px;min-width:0}.annual-kpi strong{display:block;font-size:24px}.annual-kpi small,.annual-note,.annual-row small{color:var(--muted)}.annual-ranks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.annual-block{margin:12px 0}.annual-block h3{font-size:16px;margin:0 0 10px}.annual-row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.annual-row span{min-width:0;overflow-wrap:anywhere}.annual-row small{display:block}.annual-row strong{white-space:nowrap}.annual-month{display:grid;grid-template-columns:36px 1fr 1fr;gap:8px;align-items:center;padding:5px 0}.annual-meter{display:grid;grid-template-columns:minmax(0,1fr) 42px;gap:5px;align-items:center}.annual-meter progress{width:100%;accent-color:#47695c}.annual-meter.song progress{accent-color:#966447}.annual-note{font-size:12px;line-height:1.6}@media(max-width:650px){.annual-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.annual-ranks{grid-template-columns:1fr}}
 main[data-archive-view]:not([data-archive-view="classical"])>#classical{display:none}
 main[data-archive-view]:not([data-archive-view="favorites"])>#favorites{display:none}
 main[data-archive-view]:not([data-archive-view="artists"])>#artists{display:none}
@@ -393,7 +395,7 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
         <span class="brand-text"><strong>취향수집록</strong><small>MY COLLECTION ARCHIVE</small></span>
       </a>
       <div class="nav-actions">
-        <a href="#record" class="nav-link" id="recordNav" hidden>음악 감상 등록</a><a href="#top100" class="nav-link" id="top100Nav" hidden>나의 TOP 100</a><a href="#classical" class="nav-link" id="classicalNav" hidden>클래식 기록</a><a href="#search" class="nav-link">통합 검색</a><a href="#collection" class="nav-link">소장품</a>
+        <a href="#record" class="nav-link" id="recordNav" hidden>음악 감상 등록</a><a href="#top100" class="nav-link" id="top100Nav" hidden>나의 TOP 100</a><a href="#annual" class="nav-link" id="annualNav" hidden>감상 결산</a><a href="#classical" class="nav-link" id="classicalNav" hidden>클래식 기록</a><a href="#search" class="nav-link">통합 검색</a><a href="#collection" class="nav-link">소장품</a>
         <a href="#favorites" class="nav-link">좋아하는 음악</a><a href="#artists" class="nav-link">가수별 모아보기</a>
         <a href="#concerts" class="nav-link">관람한 공연</a><a href="#watched" class="nav-link">감상한 영화</a><a href="#objects" class="nav-link">책 · 레고</a>
 
@@ -476,6 +478,7 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
       </div>
     </section>
     <!-- This entire ranking section is absent from the visitor UI until authenticated admin data is loaded. -->
+    <section id="annual" class="collection-section" hidden aria-label="관리자 전용 연간 감상 결산"><div class="container"><div class="section-heading"><div><div class="eyebrow dark">YEAR IN REVIEW</div><h2>나의 연간 감상 결산</h2><p>한 해 동안의 음반, 노래, 영상과 관람 기록을 살펴봅니다.</p></div><span class="top100-private-mark">관리자 전용</span></div><div class="annual-tools"><label for="annualYear">결산 연도</label><select id="annualYear"></select><a href="#classical" class="button button-outline button-small">클래식 기록 별도 보기</a></div><p id="annualStatus" role="status" aria-live="polite"></p><div id="annualContent"></div><p class="annual-note">월별 기록에 실제 저장된 횟수만 합산합니다. 과거 누적 횟수를 연도별로 추정하지 않습니다. 삭제된 음반은 보존된 월별 TOP100에 남은 기록만 보완하므로 누락될 수 있습니다. 클래식 전용 감상 기록은 별도입니다. 공연은 관람일, 영화 일기는 저장된 감상일 기준 기록 건수이며 실제 총 관람 횟수와 다를 수 있습니다.</p></div></section>
     <section id="top100" class="top100-section" hidden aria-label="관리자 전용 감상 시청 TOP 100">
       <div class="container">
         <div class="section-heading"><div><div class="eyebrow dark">PRIVATE PLAYBACK RANKINGS</div><h2>나의 TOP 100</h2><p>음반과 노래를 각각 월별 TOP 100으로 저장해 취향 변화를 살펴봅니다. 영상 통계도 유지합니다. 관리자 전용입니다.</p></div><span class="top100-private-mark">관리자 전용</span></div>
@@ -866,8 +869,8 @@ window.SOUND_ARCHIVE_CONFIG = {
     });
     return list;
   }
-  const archiveViews=['top','record','collection','top100','classical','favorites','artists','concerts','watched','objects','search'];
-  const adminViews=new Set(['record','top100','classical']);
+  const archiveViews=['top','record','collection','top100','annual','classical','favorites','artists','concerts','watched','objects','search'];
+  const adminViews=new Set(['record','top100','annual','classical']);
   let collectionPage=1,collectionFilterKey='';
   const collectionPageSize=60;
   function archiveView(){
@@ -877,7 +880,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   function syncArchiveView(){
     const view=archiveView();$('top').dataset.archiveView=view;
-    $('record').hidden=!state.isAdmin;$('recordNav').hidden=!state.isAdmin;
+    $('record').hidden=!state.isAdmin;$('recordNav').hidden=!state.isAdmin;$('annual').hidden=!state.isAdmin;$('annualNav').hidden=!state.isAdmin;
     $('quickSongSearch').hidden=!state.isAdmin;
     document.querySelectorAll('.nav-actions a[href^="#"],.brand[href="#top"]').forEach(a=>{if(a.getAttribute('href')==='#'+view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
     return view;
@@ -1506,6 +1509,51 @@ window.SOUND_ARCHIVE_CONFIG = {
     for(const x of rows.slice((globalSearchPage-1)*30,globalSearchPage*30)){const row=document.createElement('div'),info=document.createElement('div'),kindLabel=document.createElement('span'),title=document.createElement('span'),meta=document.createElement('p'),b=document.createElement('button');row.className='artist-hub-row global-search-result';kindLabel.className='global-kind';kindLabel.textContent=x.label;title.className='global-title';title.textContent=x.title;meta.className='global-search-meta';meta.textContent=x.meta+(admin&&x.privateRow?' · 관리자 전용 또는 비공개':'');info.append(kindLabel,title,meta);b.type='button';b.className='button button-outline button-small';b.textContent=x.type==='ARTIST'?'가수별 보기':x.type==='CONCERT'?'공연 보기':x.type==='FAV_ALBUM'||x.type==='FAV_SONG'?'유튜브 검색':x.type==='PLAY_SONG'?'기록 보기':'상세';b.addEventListener('click',()=>{if(admin&&!state.isAdmin)return;x.action();});row.append(info,b);root.append(row);}
     pager.hidden=pages<=1;$('globalSearchPage').textContent=globalSearchPage+' / '+pages;$('globalSearchPrev').disabled=globalSearchPage<=1;$('globalSearchNext').disabled=globalSearchPage>=pages;
   }
+  let annualConcertLoaded=false,annualWatchedLoaded=false,annualSelectedYear='';
+  function clearAnnual(){annualSelectedYear='';annualConcertLoaded=false;annualWatchedLoaded=false;$('annualYear').replaceChildren();$('annualContent').replaceChildren();$('annualStatus').textContent='';$('annual').hidden=true;$('annualNav').hidden=true;}
+  function annualCollect(year,records,counts,archives,archiveId,albumMode){
+    const lookup=new Map(records.map(a=>[a.id,a])),archived=new Map(),seen=new Set(),groups=new Map(),months=Array(12).fill(0),videoMonths=Array(12).fill(0);
+    for(const rows of archives.values())for(const a of rows){const month=safeText(a.month).slice(0,7),id=a[archiveId];if(id&&month.startsWith(year+'-'))archived.set(month+'|'+id,a);}
+    let fallback=0,unknown=0;
+    function add(key,count,meta,fromArchive=false){const [month,id]=key.split('|'),idx=Number(month.slice(5,7))-1,n=Number(count);if(!month.startsWith(year+'-')||!Number.isInteger(idx)||idx<0||idx>11||!Number.isSafeInteger(n)||n<=0)return;if(!meta){unknown++;return;}
+      const video=albumMode&&isVideo(meta);(video?videoMonths:months)[idx]+=n;
+      if(!groups.has(id))groups.set(id,{id,title:safeText(meta.title)||'제목 미상',artist:canonicalArtistName(meta.artist_name||meta.artist||'미분류'),video,count:0});groups.get(id).count+=n;if(fromArchive)fallback++;
+    }
+    for(const [key,n] of counts){if(!key.startsWith(year+'-'))continue;seen.add(key);add(key,n,lookup.get(key.split('|')[1])||archived.get(key));}
+    for(const [key,a] of archived)if(!seen.has(key))add(key,a.play_count,lookup.get(a[archiveId])||a,true);
+    const sorted=[...groups.values()].sort((a,b)=>b.count-a.count||a.title.localeCompare(b.title,'ko')||a.id.localeCompare(b.id));
+    return {rows:sorted.filter(x=>!x.video),videos:sorted.filter(x=>x.video),months,videoMonths,fallback,unknown};
+  }
+  function renderAnnual(){
+    const root=$('annualContent'),status=$('annualStatus'),select=$('annualYear');if(!root)return;
+    $('annual').hidden=!state.isAdmin;$('annualNav').hidden=!state.isAdmin;
+    if(!state.isAdmin){root.replaceChildren();status.textContent='';select.replaceChildren();return;}
+    if(archiveView()!=='annual')return;
+    root.replaceChildren();const current=currentSeoulMonth(),yearNow=current.slice(0,4),years=new Set([yearNow]);
+    const addYear=v=>{const y=safeText(v).slice(0,4);if(/^\d{4}$/.test(y)&&y<=yearNow)years.add(y);};
+    for(const m of [state.monthlyCounts,state.songMonthlyCounts,state.monthlyArchived,state.songArchived])for(const key of m.keys())addYear(key);
+    for(const c of state.concerts)addYear(c.event_date);for(const m of state.watched)addYear(m.watched_on);
+    if(!years.has(annualSelectedYear))annualSelectedYear=yearNow;select.replaceChildren();for(const y of [...years].sort().reverse()){const o=document.createElement('option');o.value=y;o.textContent=y+'년';select.append(o);}select.value=annualSelectedYear;
+    const y=annualSelectedYear,album=state.monthlyLoaded?annualCollect(y,state.records,state.monthlyCounts,state.monthlyArchived,'album_id',true):null,song=state.songMonthlyLoaded?annualCollect(y,state.songs,state.songMonthlyCounts,state.songArchived,'song_id',false):null;
+    const concerts=annualConcertLoaded?state.concerts.filter(c=>safeText(c.event_date).startsWith(y+'-')):null,films=annualWatchedLoaded?state.watched.filter(m=>safeText(m.watched_on).startsWith(y+'-')):null;
+    const fmt=n=>n.toLocaleString('ko-KR'),sum=(a,key)=>a?fmt(a[key].reduce((n,x)=>n+x,0))+'회':'미확인';
+    const incomplete=[!album?'음반·영상':null,!song?'노래':null,!concerts?'공연':null,!films?'영화 일기':null].filter(Boolean);
+    status.textContent=y+'년 · '+(y===yearNow?'현재까지의 기록':'저장된 연간 기록')+(incomplete.length?' · 조회 미확인: '+incomplete.join(', '):' · 조회 완료')+(DEMO?' · 시연용 예시':'');
+    const kpis=document.createElement('div');kpis.className='annual-kpis';
+    for(const [label,val] of [['음반 감상',sum(album,'months')],['노래 재생',sum(song,'months')],['소장 영상 시청',sum(album,'videoMonths')],['감상 음반 종류',album?fmt(album.rows.length)+'개':'미확인'],['공연 기록',concerts?fmt(concerts.length)+'건':'미확인'],['영화 일기',films?fmt(films.length)+'편':'미확인']]){const card=document.createElement('div'),h=document.createElement('small'),v=document.createElement('strong');card.className='annual-kpi';h.textContent=label;v.textContent=val;card.append(h,v);kpis.append(card);}root.append(kpis);
+    const section=document.createElement('section'),h=document.createElement('h3');section.className='annual-block';h.textContent='월별 감상량 · 음반 / 노래 (독립 집계)';section.append(h);
+    const max=Math.max(1,...(album?.months||[]),...(song?.months||[]));
+    const months=y===yearNow?Number(current.slice(5,7)):12;
+    for(let i=0;i<months;i++){const row=document.createElement('div'),label=document.createElement('span');row.className='annual-month';label.textContent=(i+1)+'월';row.append(label);
+      for(const [a,cls,title] of [[album,'album','음반'],[song,'song','노래']]){const wrap=document.createElement('div');wrap.className='annual-meter '+cls;if(a){const bar=document.createElement('progress'),val=document.createElement('small');bar.max=max;bar.value=a.months[i];bar.setAttribute('aria-label',title+' '+(i+1)+'월 '+a.months[i]+'회');val.textContent=fmt(a.months[i]);wrap.append(bar,val);}else{wrap.textContent='미확인';}row.append(wrap);}section.append(row);}root.append(section);
+    const ranks=document.createElement('div');ranks.className='annual-ranks';
+    function rank(label,rows){const block=document.createElement('section'),h=document.createElement('h3');block.className='annual-block';h.textContent=label;block.append(h);
+      if(!rows||!rows.length){const p=document.createElement('p');p.textContent=rows?'기록 없음':'조회 미확인';block.append(p);}
+      else{const list=document.createElement('div');let limit=10;const fill=()=>{list.replaceChildren();rows.slice(0,limit).forEach((a,i)=>{const row=document.createElement('div'),info=document.createElement('span'),meta=document.createElement('small'),val=document.createElement('strong');row.className='annual-row';info.textContent=(i+1)+'. '+a.title;meta.textContent=a.artist||'';info.append(meta);val.textContent=fmt(a.count)+'회';row.append(info,val);list.append(row);});if(rows.length>limit){const b=document.createElement('button');b.type='button';b.className='button button-outline button-small';b.textContent='20개 더 보기';b.addEventListener('click',()=>{limit+=20;fill();});list.append(b);}};fill();block.append(list);}ranks.append(block);}
+    const artists=rows=>{if(!rows)return null;const map=new Map();for(const a of rows){const k=collectionArtistKey(a.artist)||'미분류';if(!map.has(k))map.set(k,{title:a.artist,artist:'',count:0});map.get(k).count+=a.count;}return [...map.values()].sort((a,b)=>b.count-a.count||a.title.localeCompare(b.title,'ko'));};
+    rank('연간 음반 순위',album?.rows);rank('연간 노래 순위',song?.rows);rank('음반 기준 가수 순위',artists(album?.rows));rank('노래 기준 가수 순위',artists(song?.rows));rank('연간 소장 영상 순위',album?.videos);root.append(ranks);
+    if((album?.fallback||0)+(song?.fallback||0)+(album?.unknown||0)+(song?.unknown||0)>0){const note=document.createElement('p');note.className='annual-note';note.textContent='월별 보존 순위에서 보완한 기록 '+((album?.fallback||0)+(song?.fallback||0))+'건 · 정보 부족으로 제외된 월별 기록 '+((album?.unknown||0)+(song?.unknown||0))+'건';root.append(note);}
+  }
   function render() {
     const view=syncArchiveView();
     const all=visibleData(), list=view==='collection'?filteredData():[];
@@ -1545,7 +1593,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('modePill').textContent=DEMO?'시연용 목록 (내 소장품 아님)':state.isAdmin?'관리자 확인 완료':'공개 컬렉션';
     renderTop100();
     renderFavorites();
-    renderConcerts();renderObjects();renderWatched();renderArtistHub();renderGlobalSearch();
+    renderConcerts();renderObjects();renderWatched();renderArtistHub();renderGlobalSearch();renderAnnual();
   }
   // Month keys are computed in Korea local time, independent of the device timezone.
   function currentSeoulMonth(){
@@ -1717,7 +1765,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     }catch(e){if(active())$('rankSummary').textContent='순위 조회 실패: '+(e.message||'새로고침해 주세요.');}
   }
   function renderTop100() {
-    renderRecentListening();renderArtistHub();renderGlobalSearch();
+    renderRecentListening();renderArtistHub();renderGlobalSearch();renderAnnual();
     $('top100').hidden=!state.isAdmin;
     $('top100Nav').hidden=!state.isAdmin;
     unifiedRankRequest++;unifiedRankRows=[];
@@ -2345,7 +2393,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       if(!error&&data===true) state.isAdmin=true;
     }
     if(!state.isAdmin){state.concertView='public';state.watchedView='public';}
-    if(!state.isAdmin){clearArtistHub();clearGlobalSearch();clearLyrics();clearStories();clearRecovery();}
+    if(!state.isAdmin){clearAnnual();clearArtistHub();clearGlobalSearch();clearLyrics();clearStories();clearRecovery();}
     if($('storageUsagePanel'))$('storageUsagePanel').hidden=!state.isAdmin;
     classicVisibility();
   }
@@ -3159,7 +3207,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     return state.concerts;
   };
   async function fetchConcerts() {
-    if(!state.client)return;
+    annualConcertLoaded=false;if(!state.client)return;
     const result=[];const perPage=500;
     for(let start=0;;start+=perPage){
       // Defense in depth: ask the server for published rows only for guests.
@@ -3182,7 +3230,7 @@ window.SOUND_ARCHIVE_CONFIG = {
         if(!data||data.length<perPage)break;
       }
     }
-    renderConcerts();
+    annualConcertLoaded=true;renderConcerts();
   }
   // Private-by-default attachments. Storage bucket is NOT public: download() enforces
   // the storage.objects RLS policy on each request, including direct path requests.
@@ -3355,7 +3403,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     }
   }
   function renderConcerts(){
-    renderArtistHub();renderGlobalSearch();
+    renderArtistHub();renderGlobalSearch();renderAnnual();
     if(!$('concertsGrid'))return;
     // Non-admins never see administrator view selectors or private-view counts.
     if(!state.isAdmin){state.concertView='public';state.watchedView='public';}
@@ -3544,7 +3592,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   async function signOut() {
     await state.client?.auth.signOut();
-    state.isAdmin=false;clearArtistHub();clearGlobalSearch();clearLyrics();clearStories();clearRecovery();history.replaceState(null,'','#top');syncArchiveView();classicVisibility();state.monthlyCounts.clear();state.monthlyArchived.clear();state.monthlyFinalized.clear();state.monthlyLoaded=false;state.songs=[];state.songMonthlyCounts.clear();state.songArchived.clear();state.songFinalized.clear();state.songMonthlyLoaded=false;state.concertView='public';state.watchedView='public';state.watchedPrivate.clear();state.privateData.clear();state.concertPrivate.clear();
+    state.isAdmin=false;clearAnnual();clearArtistHub();clearGlobalSearch();clearLyrics();clearStories();clearRecovery();history.replaceState(null,'','#top');syncArchiveView();classicVisibility();state.monthlyCounts.clear();state.monthlyArchived.clear();state.monthlyFinalized.clear();state.monthlyLoaded=false;state.songs=[];state.songMonthlyCounts.clear();state.songArchived.clear();state.songFinalized.clear();state.songMonthlyLoaded=false;state.concertView='public';state.watchedView='public';state.watchedPrivate.clear();state.privateData.clear();state.concertPrivate.clear();
     state.concerts=[];state.watched=[];state.objects=[];state.objectPrivate.clear();releaseAttachmentPreviews();state.attachments.clear();renderRecentListening();
     renderConcerts();if($('storageUsagePanel'))$('storageUsagePanel').hidden=true;
     await fetchRecords();await fetchFavorites();await fetchConcerts();await fetchObjects();await fetchWatched();
@@ -4002,7 +4050,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   const visibleWatched = () => state.isAdmin ? state.watched.filter(m=>state.watchedView==='all'||(state.watchedView==='public'?m.published:!m.published)) : state.watched.filter(m=>m.published);
   const MOVIE_SOURCES = new Set(['미입력','극장','OTT','TV','DVD','블루레이','기타']);
   async function fetchWatched(){
-    if(!state.client)return;
+    annualWatchedLoaded=false;if(!state.client)return;
     const rows=[],page=500;
     for(let start=0;;start+=page){
       const {data,error}=await state.client.from('watched_movies')
@@ -4021,10 +4069,10 @@ window.SOUND_ARCHIVE_CONFIG = {
         if(!data||data.length<page)break;
       }
     }
-    renderWatched();
+    annualWatchedLoaded=true;renderWatched();
   }
   function renderWatched(){
-    renderGlobalSearch();if(!$('watchedGrid'))return;
+    renderGlobalSearch();renderAnnual();if(!$('watchedGrid'))return;
     const visible=visibleWatched();
     $('watchedAdminViewWrap').hidden=!state.isAdmin;
     $('watchedAdminView').value=state.isAdmin?state.watchedView:'public';
@@ -4186,6 +4234,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('collectionNext').addEventListener('click',()=>{collectionPage++;render();$('collectionHeading').scrollIntoView({block:'start'});});
     $('quickOwnedInput').addEventListener('input',quickOwnedSearch);
     $('artistHubInput').addEventListener('input',()=>{artistHubSelected='';artistHubPage=1;renderArtistHub();});
+    $('annualYear').addEventListener('change',()=>{annualSelectedYear=$('annualYear').value;renderAnnual();});
     $('globalSearchForm').addEventListener('submit',e=>{e.preventDefault();globalSearchPage=1;renderGlobalSearch();});
     $('globalSearchInput').addEventListener('input',()=>{globalSearchPage=1;renderGlobalSearch();});
     $('globalSearchKind').addEventListener('change',()=>{globalSearchPage=1;renderGlobalSearch();});
