@@ -1630,7 +1630,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     if(admin){const totals=document.createElement('p');totals.textContent='관리자 전용 · 음반 누적 '+owned.reduce((n,a)=>n+(Number(state.privateData.get(a.id)?.play_count)||0),0)+'회 / 노래 누적 '+ps.reduce((n,a)=>n+(Number(a.total_plays)||0),0)+'회 (독립 집계)';root.append(totals);block('노래 감상 기록',ps,a=>({meta:[a.album_title,'누적 '+(Number(a.total_plays)||0)+'회','이번 달 '+(state.songMonthlyLoaded?(state.songMonthlyCounts.get(monthlyKey(currentSeoulMonth(),a.id))||0)+'회':'미확인')].filter(Boolean).join(' · '),actions:[youtube(a.artist_name,a.title),button(quickSongWrites.has(a.id)?'기록 중…':'재생 +1',b=>recordSongPlay(a.id,b),quickSongWrites.has(a.id))]}));}
   }
   let artistPopRequest=0,artistPopAbort=null,artistPopRows=[],artistPopArtist=null,artistPopDate='',artistPopBusy=false,favoriteListsReady=false,artistPopMode='SONGS';
-  function clearArtistPopularity(){++artistPopRequest;artistPopAbort?.abort();artistPopRows=[];artistPopArtist=null;artistPopDate='';artistPopBusy=false;favoriteListsReady=false;for(const id of ['popularArtistRows','popularArtistCandidates'])$(id).replaceChildren();$('popularArtistStatus').textContent='';$('popularArtistInput').value='';$('popularArtistMode').value='SONGS';artistPopMode='SONGS';$('popularArtistMissing').checked=false;$('popularArtistFilterLabel').hidden=true;$('popularArtistPanel').open=false;$('popularArtistPanel').hidden=true;$('popularArtistSearch').disabled=false;}
+  function clearArtistPopularity(){++artistPopRequest;artistPopAbort?.abort();artistPopRows=[];artistPopArtist=null;artistPopDate='';artistPopBusy=false;favoriteListsReady=false;for(const id of ['popularArtistRows','popularArtistCandidates'])$(id).replaceChildren();$('popularArtistStatus').textContent='';$('popularArtistInput').value='';$('popularArtistMode').value='SONGS';artistPopMode='SONGS';$('popularArtistMissing').checked=false;$('popularArtistFilterLabel').hidden=true;$('artistPopularPanel').open=false;$('artistPopularPanel').hidden=true;$('popularArtistSearch').disabled=false;}
   async function artistPopFetch(url,token){if(token!==artistPopRequest||!state.isAdmin)throw Error('cancelled');const c=new AbortController();artistPopAbort=c;const timer=setTimeout(()=>c.abort(),12000);try{const res=await fetch(url,{signal:c.signal,credentials:'omit',headers:{Accept:'application/json'}});if(!res.ok)throw Error('HTTP '+res.status);return await res.json();}finally{clearTimeout(timer);}}
   function parseArtistPopularity(data,artistId){if(!Array.isArray(data))throw Error('인기곡 응답 형식 미확인');const seen=new Set();return data.filter(x=>x&&discUuid(x.recording_mbid)&&Array.isArray(x.artist_mbids)&&x.artist_mbids.includes(artistId)&&typeof x.recording_name==='string'&&x.recording_name.trim()&&x.recording_name.length<=250&&typeof x.artist_name==='string'&&x.artist_name.trim()&&x.artist_name.length<=200&&Number.isSafeInteger(x.total_listen_count)&&x.total_listen_count>=0).sort((a,b)=>b.total_listen_count-a.total_listen_count).filter(x=>{if(seen.has(x.recording_mbid))return false;seen.add(x.recording_mbid);return true;}).slice(0,30).map((x,i)=>({rank:i+1,id:x.recording_mbid,title:x.recording_name,artist:x.artist_name,album:typeof x.release_name==='string'?x.release_name.slice(0,250):'',plays:x.total_listen_count,users:Number.isSafeInteger(x.total_user_count)&&x.total_user_count>=0?x.total_user_count:null}));}
   async function searchArtistPopularity(){if(!state.isAdmin)return;const raw=$('popularArtistInput').value.trim();if(!raw)return;artistPopMode=$('popularArtistMode').value;const token=++artistPopRequest;artistPopAbort?.abort();artistPopRows=[];artistPopArtist=null;artistPopBusy=true;$('popularArtistSearch').disabled=true;$('popularArtistRows').replaceChildren();$('popularArtistCandidates').replaceChildren();$('popularArtistFilterLabel').hidden=true;$('popularArtistStatus').textContent='가수 후보 검색 중…';try{await waitCatalogRequest();const quote=x=>'"'+x.replace(/[\\"]/g,ch=>'\\'+ch)+'"';const query=[...new Set(artistAliasNames(raw))].map(n=>'artist:'+quote(n)).join(' OR ');const data=await artistPopFetch('https://musicbrainz.org/ws/2/artist?'+new URLSearchParams({query,limit:'15',fmt:'json'}),token);if(token!==artistPopRequest||!state.isAdmin)return;const rows=(Array.isArray(data.artists)?data.artists:[]).filter(a=>discUuid(a.id)&&a.name);$('popularArtistStatus').textContent=rows.length?'정확한 가수·팀을 선택하세요.':'가수 후보 없음 · 다른 이름으로 검색하세요.';for(const a of rows){const b=document.createElement('button');b.type='button';b.className='button button-outline button-small';b.textContent=[a.name,a.disambiguation,a.country,a.type,a['life-span']?.begin].filter(Boolean).join(' · ');b.addEventListener('click',()=>loadArtistPopularity(a));$('popularArtistCandidates').append(b);}}catch(e){if(token===artistPopRequest&&state.isAdmin)$('popularArtistStatus').textContent='가수 검색 실패 · 다시 시도하세요.';}finally{if(token===artistPopRequest){artistPopBusy=false;$('popularArtistSearch').disabled=false;}}}
@@ -2306,7 +2306,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   async function fetchSongs(){
     tasteSongsLoaded=false;renderTaste();if(!state.isAdmin||!state.client){state.songs=[];renderTop100();return;}
-    const all=[], page=500;
+    const all=[], page=500,owner=state.session?.user?.id,active=()=>state.isAdmin&&state.session?.user?.id===owner;
     try{
       for(let start=0;;start+=page){
         const {data,error}=await state.client.from('song_listening_records')
@@ -2315,7 +2315,7 @@ window.SOUND_ARCHIVE_CONFIG = {
         if(error)throw error;
         all.push(...(data||[]));if(!data||data.length<page)break;
       }
-      state.songs=all;tasteSongsLoaded=state.isAdmin;
+      if(!active())return;state.songs=all;tasteSongsLoaded=true;
     }catch(e){console.error('song tracker:',e);toast('곡별 TOP 100을 사용하려면 월별 노래 SQL을 적용해야 합니다.');}
     renderTop100();
   }
@@ -2844,6 +2844,16 @@ window.SOUND_ARCHIVE_CONFIG = {
       await classicLoad();
     }catch(e){if(state.isAdmin)message.textContent='클래식 저장 실패: '+e.message;toast('클래식 저장 실패: '+e.message);}finally{classic.busy=false;b.disabled=false;}
   }
+  function clearPrivateScreen(){
+    for(const id of ['quickSongPaste','quickSongArtist','quickSongTitle','quickOwnedInput'])$(id).value='';
+    for(const key of ['lookupAlbum','lookupArtist','lookupTrack'])delete $('quickSongTitle').dataset[key];
+    $('quickSongKeepArtist').checked=false;$('quickSongStatus').textContent='';$('quickSongPasteHint').textContent='제목을 붙여넣으면 가수명과 곡 제목이 자동 입력됩니다.';$('quickOwnedResults').replaceChildren();$('quickOwnedStatus').textContent='';$('quickOwnedMore').hidden=true;
+    for(const modal of document.querySelectorAll('.modal-backdrop:not([hidden])'))if(modal.id!=='loginModal')closeModal(modal.id);
+    $('detailContent').replaceChildren();state.privateData.clear();state.concertPrivate.clear();state.watchedPrivate.clear();state.objectPrivate.clear();state.songs=[];state.monthlyCounts.clear();state.monthlyArchived.clear();state.monthlyFinalized.clear();state.monthlyLoaded=false;state.songMonthlyCounts.clear();state.songArchived.clear();state.songFinalized.clear();state.songMonthlyLoaded=false;
+    heartScores.clear();albumHeartScores.clear();artistHeartScores.clear();releaseAttachmentPreviews();state.attachments.clear();
+    state.records=state.records.filter(x=>x.published===true);state.concerts=state.concerts.filter(x=>x.published===true);state.watched=state.watched.filter(x=>x.published===true);state.objects=state.objects.filter(x=>x.published===true);for(const type of ['ARTISTS','SONGS','ALBUMS'])state.favorites[type]=(state.favorites[type]||[]).filter(x=>x.published===true);
+    syncArchiveView();updateQuickSongButtons();
+  }
   async function refreshAuth() {
     if(!state.client)return;
     const {data:{session}}=await state.client.auth.getSession();
@@ -2854,14 +2864,14 @@ window.SOUND_ARCHIVE_CONFIG = {
       if(!error&&data===true) state.isAdmin=true;
     }
     if(!state.isAdmin){clearYoutubeRetry();clearYoutubeHistoryReview();state.concertView='public';state.watchedView='public';}
-    if(!state.isAdmin){clearSpending();clearWishlist();clearCalendar();clearBulkAlbum();toggleMobileMenu(false);syncMobileNavigation(archiveView());clearTaste();clearRediscover();clearAnnual();clearArtistHub();clearGlobalSearch();clearLyrics();clearStories();clearRecovery();}
+    if(!state.isAdmin){clearPrivateScreen();clearSpending();clearWishlist();clearCalendar();clearBulkAlbum();toggleMobileMenu(false);syncMobileNavigation(archiveView());clearTaste();clearRediscover();clearAnnual();clearArtistHub();clearGlobalSearch();clearLyrics();clearStories();clearRecovery();}
     if($('storageUsagePanel'))$('storageUsagePanel').hidden=!state.isAdmin;
     classicVisibility();
   }
   async function fetchRecords() {
     rediscoverLoaded=false;renderRediscover();renderTaste();if(!state.client)return;
     // Supabase applies a per-query row cap. Paginate so large collections are not truncated.
-    const pageSize=500, records=[];
+    const pageSize=500, records=[],owner=state.session?.user?.id,admin=state.isAdmin,active=()=>state.isAdmin===admin&&state.session?.user?.id===owner;
     for(let start=0;;start+=pageSize){
       const {data,error}=await state.client.from('album_records')
         .select('id,artist,title,format,genre,origin_scope,year,label,country,edition,cover_url,published,created_at,director,cast_members,subtitle_languages,region_code,video_quality,related_artist,blog_url,external_image_url,featured_tracks')
@@ -2870,13 +2880,13 @@ window.SOUND_ARCHIVE_CONFIG = {
       records.push(...(data||[]));
       if(!data || data.length<pageSize)break;
     }
-    state.records=records;
+    if(!active())return;state.records=admin?records:records.filter(a=>a.published===true);
     state.privateData.clear();
     if(state.isAdmin){
       for(let start=0;;start+=pageSize){
         const result=await state.client.from('album_private')
           .select('album_id,shelf_code,purchase_price,purchased_on,play_count,last_consumed_on,aladin_list_price,aladin_sale_price,private_notes').order('album_id',{ascending:true}).range(start,start+pageSize-1);
-        if(result.error)throw result.error;
+        if(!active())return;if(result.error)throw result.error;
         for(const row of result.data||[])state.privateData.set(row.album_id,row);
         if(!result.data || result.data.length<pageSize)break;
       }
@@ -4115,7 +4125,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   async function signOut() {
     await state.client?.auth.signOut();
-    state.isAdmin=false;clearYoutubeRetry();clearYoutubeHistoryReview();clearSpending();clearWishlist();clearCalendar();clearBulkAlbum();clearTaste();clearRediscover();clearAnnual();clearArtistHub();clearGlobalSearch();clearLyrics();clearStories();clearRecovery();history.replaceState(null,'','#top');syncArchiveView();classicVisibility();state.monthlyCounts.clear();state.monthlyArchived.clear();state.monthlyFinalized.clear();state.monthlyLoaded=false;state.songs=[];state.songMonthlyCounts.clear();state.songArchived.clear();state.songFinalized.clear();state.songMonthlyLoaded=false;state.concertView='public';state.watchedView='public';state.watchedPrivate.clear();state.privateData.clear();state.concertPrivate.clear();
+    state.isAdmin=false;clearPrivateScreen();clearYoutubeRetry();clearYoutubeHistoryReview();clearSpending();clearWishlist();clearCalendar();clearBulkAlbum();clearTaste();clearRediscover();clearAnnual();clearArtistHub();clearGlobalSearch();clearLyrics();clearStories();clearRecovery();history.replaceState(null,'','#top');syncArchiveView();classicVisibility();state.monthlyCounts.clear();state.monthlyArchived.clear();state.monthlyFinalized.clear();state.monthlyLoaded=false;state.songs=[];state.songMonthlyCounts.clear();state.songArchived.clear();state.songFinalized.clear();state.songMonthlyLoaded=false;state.concertView='public';state.watchedView='public';state.watchedPrivate.clear();state.privateData.clear();state.concertPrivate.clear();
     state.concerts=[];state.watched=[];state.objects=[];state.objectPrivate.clear();releaseAttachmentPreviews();state.attachments.clear();renderRecentListening();
     renderConcerts();if($('storageUsagePanel'))$('storageUsagePanel').hidden=true;
     await fetchRecords();await fetchFavorites();await fetchConcerts();await fetchObjects();await fetchWatched();
