@@ -1702,17 +1702,17 @@ window.SOUND_ARCHIVE_CONFIG = {
     for(const x of rows.slice((globalSearchPage-1)*30,globalSearchPage*30)){const row=document.createElement('div'),info=document.createElement('div'),kindLabel=document.createElement('span'),title=document.createElement('span'),meta=document.createElement('p'),b=document.createElement('button');row.className='artist-hub-row global-search-result';kindLabel.className='global-kind';kindLabel.textContent=x.label;title.className='global-title';title.textContent=x.title;meta.className='global-search-meta';meta.textContent=x.meta+(admin&&x.privateRow?' · 관리자 전용 또는 비공개':'');info.append(kindLabel,title,meta);b.type='button';b.className='button button-outline button-small';b.textContent=x.type==='ARTIST'?'가수별 보기':x.type==='CONCERT'?'공연 보기':x.type==='FAV_ALBUM'||x.type==='FAV_SONG'?'유튜브 검색':x.type==='PLAY_SONG'?'기록 보기':'상세';b.addEventListener('click',()=>{if(admin&&!state.isAdmin)return;x.action();});row.append(info,b);root.append(row);}
     pager.hidden=pages<=1;$('globalSearchPage').textContent=globalSearchPage+' / '+pages;$('globalSearchPrev').disabled=globalSearchPage<=1;$('globalSearchNext').disabled=globalSearchPage>=pages;
   }
-  let annualConcertLoaded=false,annualWatchedLoaded=false,annualSelectedYear='';
-  function clearAnnual(){annualSelectedYear='';annualConcertLoaded=false;annualWatchedLoaded=false;$('annualYear').replaceChildren();$('annualContent').replaceChildren();$('annualStatus').textContent='';$('annual').hidden=true;$('annualNav').hidden=true;}
-  function annualCollect(year,records,counts,archives,archiveId,albumMode){
+  let annualConcertLoaded=false,annualWatchedLoaded=false,annualSelectedYear='',annualCompareMonth='',annualCompareKind='SONGS';
+  function clearAnnual(){annualSelectedYear='';annualCompareMonth='';annualCompareKind='SONGS';annualConcertLoaded=false;annualWatchedLoaded=false;$('annualYear').replaceChildren();$('annualContent').replaceChildren();$('annualStatus').textContent='';$('annual').hidden=true;$('annualNav').hidden=true;}
+  function annualCollect(year,records,counts,archives,archiveId,albumMode,onlyMonth=''){
     const lookup=new Map(records.map(a=>[a.id,a])),archived=new Map(),seen=new Set(),groups=new Map(),months=Array(12).fill(0),videoMonths=Array(12).fill(0);
-    for(const rows of archives.values())for(const a of rows){const month=safeText(a.month).slice(0,7),id=a[archiveId];if(id&&month.startsWith(year+'-'))archived.set(month+'|'+id,a);}
+    for(const rows of archives.values())for(const a of rows){const month=safeText(a.month).slice(0,7),id=a[archiveId];if(id&&month.startsWith(year+'-')&&(!onlyMonth||month===onlyMonth))archived.set(month+'|'+id,a);}
     let fallback=0,unknown=0;
     function add(key,count,meta,fromArchive=false){const [month,id]=key.split('|'),idx=Number(month.slice(5,7))-1,n=Number(count);if(!month.startsWith(year+'-')||!Number.isInteger(idx)||idx<0||idx>11||!Number.isSafeInteger(n)||n<=0)return;if(!meta){unknown++;return;}
       const video=albumMode&&isVideo(meta);(video?videoMonths:months)[idx]+=n;
       if(!groups.has(id))groups.set(id,{id,title:safeText(meta.title)||'제목 미상',artist:canonicalArtistName(meta.artist_name||meta.artist||'미분류'),video,count:0});groups.get(id).count+=n;if(fromArchive)fallback++;
     }
-    for(const [key,n] of counts){if(!key.startsWith(year+'-'))continue;seen.add(key);add(key,n,lookup.get(key.split('|')[1])||archived.get(key));}
+    for(const [key,n] of counts){if(!key.startsWith(year+'-')||(onlyMonth&&key.slice(0,7)!==onlyMonth))continue;seen.add(key);add(key,n,lookup.get(key.split('|')[1])||archived.get(key));}
     for(const [key,a] of archived)if(!seen.has(key))add(key,a.play_count,lookup.get(a[archiveId])||a,true);
     const sorted=[...groups.values()].sort((a,b)=>b.count-a.count||a.title.localeCompare(b.title,'ko')||a.id.localeCompare(b.id));
     return {rows:sorted.filter(x=>!x.video),videos:sorted.filter(x=>x.video),months,videoMonths,fallback,unknown};
@@ -1732,6 +1732,38 @@ window.SOUND_ARCHIVE_CONFIG = {
     finally{if(req===calendarReq)calendarLoadingMonth='';}
   }
   function moveCalendarMonth(step){const input=$('calendarMonth'),[y,m]=input.value.split('-').map(Number),d=new Date(Date.UTC(y,m-1+step,1)),next=d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0');if(next>currentSeoulMonth()||next<'1900-01')return;input.value=next;calendarSelectedDay='';renderCalendar(true);}
+  function annualArtistChanges(nowRows,previousRows){
+    function group(rows){const map=new Map();for(const row of rows){const name=canonicalArtistName(row.artist),key=collectionArtistKey(name);if(!key||key==='미분류')continue;const a=map.get(key)||{key,name,count:0};a.count+=row.count;map.set(key,a);}return [...map.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'ko')||a.key.localeCompare(b.key)).map((a,i)=>({...a,rank:i+1}));}
+    const current=group(nowRows),prior=group(previousRows),old=new Map(prior.map(a=>[a.key,a]));
+    return current.map(a=>({...a,previous:old.get(a.key)||null,change:old.has(a.key)?old.get(a.key).rank-a.rank:null}));
+  }
+  function annualFirstRecorded(rows,month,counts,archives,idField){
+    const first=new Map();function note(id,m,n){if(!id||!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)||!Number.isSafeInteger(Number(n))||Number(n)<=0)return;if(!first.has(id)||m<first.get(id))first.set(id,m);}
+    for(const [key,n] of counts){const [m,id]=key.split('|');note(id,m,n);}
+    for(const rows of archives.values())for(const a of rows)note(a[idField],safeText(a.month).slice(0,7),a.play_count);
+    return rows.filter(a=>first.get(a.id)===month);
+  }
+  function renderAnnualMonthlyCompare(root,year,current,fmt){
+    const section=document.createElement('section'),h=document.createElement('h3'),tools=document.createElement('div'),month=document.createElement('select'),kind=document.createElement('select'),status=document.createElement('p'),results=document.createElement('div');section.className='annual-block';h.textContent='월별 가수 순위 변화 · 새로 등장한 음악';tools.className='annual-tools';month.setAttribute('aria-label','비교 월');kind.setAttribute('aria-label','비교 기준');
+    const max=year===current.slice(0,4)?Number(current.slice(5,7)):12;
+    for(let i=max;i>=1;i--){const o=document.createElement('option');o.value=year+'-'+String(i).padStart(2,'0');o.textContent=i+'월';month.append(o);}
+    if(!annualCompareMonth.startsWith(year+'-')||annualCompareMonth>current)annualCompareMonth=year+'-'+String(max).padStart(2,'0');month.value=annualCompareMonth;
+    for(const [value,label] of [['SONGS','노래 재생'],['MUSIC','음반 감상']]){const o=document.createElement('option');o.value=value;o.textContent=label;kind.append(o);}kind.value=annualCompareKind;
+    tools.append(month,kind);section.append(h,tools,status,results);root.append(section);
+    function draw(){
+      results.replaceChildren();if(!state.isAdmin)return;const m=month.value,prior=previousMonth(m),song=kind.value==='SONGS';annualCompareMonth=m;annualCompareKind=kind.value;
+      if(!(song?state.songMonthlyLoaded:state.monthlyLoaded)){status.textContent='월별 기록 조회 미확인 · 순위를 표시하지 않습니다.';return;}
+      const records=song?state.songs:state.records,counts=song?state.songMonthlyCounts:state.monthlyCounts,archives=song?state.songArchived:state.monthlyArchived,idField=song?'song_id':'album_id';
+      const a=annualCollect(m.slice(0,4),records,counts,archives,idField,!song,m),b=annualCollect(prior.slice(0,4),records,counts,archives,idField,!song,prior);
+      const changes=annualArtistChanges(a.rows,b.rows),first=annualFirstRecorded(a.rows,m,counts,archives,idField);
+      status.textContent=monthLabel(m)+' / '+monthLabel(prior)+' 비교 · '+(m===current?'이번 달은 진행 중 · ':'')+'전월 확인 기록 '+b.rows.length+'개 · 보관 순위 보완 '+(a.fallback+b.fallback)+'건 · 정보 부족 제외 '+(a.unknown+b.unknown)+'건';
+      function list(title,rows,describe){const h=document.createElement('h4'),box=document.createElement('div');h.textContent=title;results.append(h,box);let limit=20;function fill(){box.replaceChildren();for(const x of rows.slice(0,limit)){const line=document.createElement('div'),label=document.createElement('span'),val=document.createElement('strong');line.className='annual-row';const pair=describe(x);label.textContent=pair[0];val.textContent=pair[1];line.append(label,val);box.append(line);}if(!rows.length)box.textContent='확인 가능한 기록 없음';if(rows.length>limit){const btn=document.createElement('button');btn.type='button';btn.className='button button-outline button-small';btn.textContent='20개 더 보기';btn.addEventListener('click',()=>{limit+=20;fill();});box.append(btn);}}fill();}
+      list('가수 순위 · 전월 대비',changes,x=>[x.rank+'위 · '+x.name+' · '+(!x.previous?(b.rows.length?'전월 확인 순위 없음':'전월 비교 미확인'):x.change>0?'▲ '+x.change+'위':x.change<0?'▼ '+Math.abs(x.change)+'위':'변동 없음'),fmt(x.count)+'회'+(x.previous?' (전월 '+fmt(x.previous.count)+'회)':'')]);
+      list('보관 기록상 처음 등장한 '+(song?'노래':'음반'),first,x=>[x.artist+' · '+x.title,fmt(x.count)+'회']);
+      const note=document.createElement('p');note.className='annual-note';note.textContent='처음 등장은 현재 보관된 월별 기록에서 해당 항목 ID가 처음 확인된 경우입니다. 실제 첫 감상이나 처음 알게 된 음악을 뜻하지 않습니다. 삭제·미기록·보존 순위 밖 자료 및 전월 미기록 때문에 순위 변화가 실제와 다를 수 있습니다. 음반과 노래는 독립 집계합니다.';results.append(note);
+    }
+    month.addEventListener('change',draw);kind.addEventListener('change',draw);draw();
+  }
   function renderAnnual(){
     const root=$('annualContent'),status=$('annualStatus'),select=$('annualYear');if(!root)return;
     $('annual').hidden=!state.isAdmin;$('annualNav').hidden=!state.isAdmin;
@@ -1759,7 +1791,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       if(!rows||!rows.length){const p=document.createElement('p');p.textContent=rows?'기록 없음':'조회 미확인';block.append(p);}
       else{const list=document.createElement('div');let limit=10;const fill=()=>{list.replaceChildren();rows.slice(0,limit).forEach((a,i)=>{const row=document.createElement('div'),info=document.createElement('span'),meta=document.createElement('small'),val=document.createElement('strong');row.className='annual-row';info.textContent=(i+1)+'. '+a.title;meta.textContent=a.artist||'';info.append(meta);val.textContent=fmt(a.count)+'회';row.append(info,val);list.append(row);});if(rows.length>limit){const b=document.createElement('button');b.type='button';b.className='button button-outline button-small';b.textContent='20개 더 보기';b.addEventListener('click',()=>{limit+=20;fill();});list.append(b);}};fill();block.append(list);}ranks.append(block);}
     const artists=rows=>{if(!rows)return null;const map=new Map();for(const a of rows){const k=collectionArtistKey(a.artist)||'미분류';if(!map.has(k))map.set(k,{title:a.artist,artist:'',count:0});map.get(k).count+=a.count;}return [...map.values()].sort((a,b)=>b.count-a.count||a.title.localeCompare(b.title,'ko'));};
-    rank('연간 음반 순위',album?.rows);rank('연간 노래 순위',song?.rows);rank('음반 기준 가수 순위',artists(album?.rows));rank('노래 기준 가수 순위',artists(song?.rows));rank('연간 소장 영상 순위',album?.videos);root.append(ranks);
+    rank('연간 음반 순위',album?.rows);rank('연간 노래 순위',song?.rows);rank('음반 기준 가수 순위',artists(album?.rows));rank('노래 기준 가수 순위',artists(song?.rows));rank('연간 소장 영상 순위',album?.videos);root.append(ranks);renderAnnualMonthlyCompare(root,y,current,fmt);
     if((album?.fallback||0)+(song?.fallback||0)+(album?.unknown||0)+(song?.unknown||0)>0){const note=document.createElement('p');note.className='annual-note';note.textContent='월별 보존 순위에서 보완한 기록 '+((album?.fallback||0)+(song?.fallback||0))+'건 · 정보 부족으로 제외된 월별 기록 '+((album?.unknown||0)+(song?.unknown||0))+'건';root.append(note);}
   }
   let discoveryToken=0,discoveryAbort=null,discoveryBusy=false,discoveryCandidates=[],discoveryRows=[],discoverySeed=null,discoveryStatus="",discoveryDate="",discoveryMode="artist",discoveryInput="",discoveryGenre="",discoveryOnlyNew=true;
