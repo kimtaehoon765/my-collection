@@ -975,7 +975,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   function renderRecentListening(){
     renderRediscover();const section=$('recentListening'),albums=$('recentAlbums'),songs=$('recentSongs');if(!section||!albums||!songs)return;
-    albums.replaceChildren();songs.replaceChildren();section.hidden=!state.isAdmin;if(!state.isAdmin)return;
+    section.hidden=!state.isAdmin;if(!state.isAdmin){albums.replaceChildren();songs.replaceChildren();return;}if(archiveView()!=='record')return;albums.replaceChildren();songs.replaceChildren();
     const byDate=(a,b)=>b.date.localeCompare(a.date)||safeText(a.title).localeCompare(safeText(b.title),'ko')||a.id.localeCompare(b.id);
     const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d);
     const recentAlbums=state.records.filter(isMusic).map(a=>({id:a.id,title:a.title,artist:a.artist,date:state.privateData.get(a.id)?.last_consumed_on,count:Number(state.privateData.get(a.id)?.play_count)||0,meta:displayFormat(a.format)})).filter(a=>validDate(a.date)&&a.count>0).sort(byDate).slice(0,6);
@@ -995,6 +995,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const list=$('quickOwnedResults'),status=$('quickOwnedStatus'),more=$('quickOwnedMore');
     list.replaceChildren();more.hidden=true;
     if(!state.isAdmin){$('quickOwnedInput').value='';status.textContent='';return;}
+    if(archiveView()!=='record')return;
     const term=$('quickOwnedInput').value.trim().toLocaleLowerCase();
     if(!term){status.textContent='검색 결과에서 바로 음반 감상 +1을 기록할 수 있습니다.';return;}
     const found=visibleData().filter(a=>isMusic(a)&&globalSearchMatches(collectionSearchFields(a),term)).sort((a,b)=>safeText(a.artist).localeCompare(safeText(b.artist),'ko')||safeText(a.title).localeCompare(safeText(b.title),'ko'));
@@ -2024,7 +2025,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   async function renderUnifiedMusicRank(){
     const req=++unifiedRankRequest,kind=state.rankKind,monthly=state.rankPeriod==='MONTHLY',month=state.rankMonth,combined=kind==='COMBINED';
-    const active=()=>req===unifiedRankRequest&&state.isAdmin&&state.rankKind===kind&&state.rankPeriod===(monthly?'MONTHLY':'ALL_TIME')&&state.rankMonth===month;
+    const active=()=>req===unifiedRankRequest&&state.isAdmin&&archiveView()==='top100'&&state.rankKind===kind&&state.rankPeriod===(monthly?'MONTHLY':'ALL_TIME')&&state.rankMonth===month;
     $('rankList').replaceChildren();unifiedRankRows=[];$('rankExport').disabled=true;$('rankEmpty').hidden=true;$('rankTasteCompare').hidden=true;$('songRankManager').hidden=true;
     $('rankSummary').textContent='순위 불러오는 중…';$('rankSummaryHelp').textContent='재생 기록만 합산 · 음반 감상 및 선호도 하트는 제외'+(combined?' · 일반 노래 감상 +1(유튜브 없이) · 가사·해설 바로 열기':'');
     if(monthly)$('rankMonthStatus').textContent=monthLabel(month)+(month===currentSeoulMonth()?' · 진행 중':' · 과거 월 기록 기준');
@@ -2057,7 +2058,8 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('top100').hidden=!state.isAdmin;
     $('top100Nav').hidden=!state.isAdmin;
     unifiedRankRequest++;unifiedRankRows=[];
-    if(!state.isAdmin){rankSongInfoRows.clear();$('rankList').replaceChildren();$('rankSummary').textContent='';$('rankTasteCompare').hidden=true;return;}
+    if(!state.isAdmin){rankHeartRows.clear();rankSongInfoRows.clear();$('rankList').replaceChildren();$('rankSummary').textContent='';$('rankTasteCompare').hidden=true;return;}
+    if(archiveView()!=='top100')return;
     if(!state.rankMonth)state.rankMonth=currentSeoulMonth();
     document.querySelectorAll('[data-rank-kind]').forEach(b=>b.classList.toggle('active',b.dataset.rankKind===state.rankKind));
     document.querySelectorAll('[data-rank-period]').forEach(b=>{
@@ -2305,8 +2307,8 @@ window.SOUND_ARCHIVE_CONFIG = {
   async function refreshSongRanks(force=false){
     if(!state.isAdmin||!state.client||activeSongWrites>0)return;
     if(songRankRefresh)return songRankRefresh;
-    if(!force&&Date.now()-lastSongRankRefresh<1500)return;
-    songRankRefresh=(async()=>{await fetchSongs();await fetchMonthlySongRankings();lastSongRankRefresh=Date.now();})();
+    if(!force&&tasteSongsLoaded&&state.songMonthlyLoaded&&Date.now()-lastSongRankRefresh<15000)return;
+    songRankRefresh=(async()=>{await fetchSongs();await fetchMonthlySongRankings();if(tasteSongsLoaded&&state.songMonthlyLoaded)lastSongRankRefresh=Date.now();})();
     try{await songRankRefresh;}finally{songRankRefresh=null;}
   }
   function rememberRankView(){
@@ -2629,7 +2631,12 @@ window.SOUND_ARCHIVE_CONFIG = {
         await fetchConcerts();
         await fetchObjects();
         await fetchWatched();
-        state.client.auth.onAuthStateChange(async () => {await refreshAuth();await fetchRecords();await fetchMonthlyRankings();await fetchSongs();await fetchMonthlySongRankings();await fetchFavorites();await fetchConcerts();await fetchObjects();await fetchWatched();await refreshStorageUsage();});
+        if(tasteSongsLoaded&&state.songMonthlyLoaded)lastSongRankRefresh=Date.now();
+        // Initial session has already been loaded. Defer other auth work outside the auth callback.
+        state.client.auth.onAuthStateChange((event,session) => {
+          if(event==='INITIAL_SESSION'&&(session?.user?.id||null)===(state.session?.user?.id||null))return;
+          setTimeout(async()=>{try{await refreshAuth();await fetchRecords();await fetchMonthlyRankings();await fetchSongs();await fetchMonthlySongRankings();await fetchFavorites();await fetchConcerts();await fetchObjects();await fetchWatched();await refreshStorageUsage();if(tasteSongsLoaded&&state.songMonthlyLoaded)lastSongRankRefresh=Date.now();}catch(e){console.error('Auth refresh:',e);toast('계정 변경 후 데이터 조회 실패 · 새로고침해 주세요.');}},0);
+        });
       } catch(e) {
         console.error('Connection failure:',e);
         toast('데이터베이스 연결을 확인해 주세요.');
@@ -4803,8 +4810,9 @@ window.SOUND_ARCHIVE_CONFIG = {
     document.querySelectorAll('[data-rank-period]').forEach(btn=>btn.addEventListener('click',()=>{if(!state.isAdmin)return;state.rankPeriod=btn.dataset.rankPeriod;state.rankMonth=currentSeoulMonth();state.rankGenre='ALL';rememberRankView();renderTop100();}));
     $('rankMonth').addEventListener('change',e=>{if(!state.isAdmin)return;const v=e.target.value;if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(v)||v>currentSeoulMonth())return;state.rankMonth=v;state.rankGenre='ALL';renderTop100();});
     restoreRankView();
-    window.addEventListener('pageshow',()=>{if(!document.hidden)refreshSongRanks();});
-    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSongRanks();});
+    const refreshVisibleSongData=()=>{if(!document.hidden&&state.isAdmin&&['record','top100','artists','search','calendar','annual','taste'].includes(archiveView()))void refreshSongRanks();};
+    window.addEventListener('pageshow',refreshVisibleSongData);
+    document.addEventListener('visibilitychange',refreshVisibleSongData);
     $('rankRefresh').addEventListener('click',async()=>{if(!state.isAdmin)return;const b=$('rankRefresh');b.disabled=true;try{if(state.rankKind==='SONGS'||state.rankKind==='COMBINED'){await refreshSongRanks(true);}else if(state.rankKind==='CLASSICAL'){await classicLoad();}else{await fetchRecords();await fetchMonthlyRankings();}renderTop100();}finally{b.disabled=false;}});
     $('rankExport').addEventListener('click',exportRankingCSV);
     $('newTrackedSong').addEventListener('click',()=>openSongEditor());
