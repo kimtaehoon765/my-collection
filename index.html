@@ -1093,7 +1093,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     return (Array.isArray(data?.['release-groups'])?data['release-groups']:[]).filter(a=>['Album','EP','Single'].includes(a['primary-type'])).map(a=>({title:String(a.title||'').trim(),artist:(a['artist-credit']||[]).map(x=>String(x.name||x.artist?.name||'')+String(x.joinphrase||'')).join('').trim(),year:/^\d{4}/.test(a['first-release-date']||'')?Number(a['first-release-date'].slice(0,4)):null,source:'MusicBrainz',id:a.id})).filter(a=>a.title&&a.artist&&a.title.length<=250&&a.artist.length<=200);
   }
   function parseAlbumTracks(data){
-    return (Array.isArray(data?.media)?data.media:[]).flatMap((m,i)=>(Array.isArray(m.tracks)?m.tracks:[]).map((t,j)=>({title:String(t.title||t.recording?.title||'').trim(),number:String(t.number||t.position||j+1),disc:m.position||i+1}))).filter(t=>t.title&&t.title.length<=250);
+    return (Array.isArray(data?.media)?data.media:[]).flatMap((m,i)=>(Array.isArray(m.tracks)?m.tracks:[]).map((t,j)=>({title:String(t.title||t.recording?.title||'').trim(),number:String(t.number||t.position||j+1),disc:m.position||i+1,recordingId:t.recording?.id||null}))).filter(t=>t.title&&t.title.length<=250);
   }
   function lookupArtistKey(s){const k=normalizeAlbumLookup(canonicalArtistName(s));return k.startsWith('the')&&k.length>3?k.slice(3):k;}
   function lookupTitleKey(artist,title){const t=normalizeAlbumLookup(title);return lookupArtistKey(artist)==='beatles'&&['whitealbum','thewhitealbum','thebeatles','beatles'].includes(t)?'whitealbum':t;}
@@ -1106,6 +1106,20 @@ window.SOUND_ARCHIVE_CONFIG = {
     const status=dialog.querySelector('[data-lookup-status]'),results=dialog.querySelector('[data-lookup-results]'),filter=dialog.querySelector('[data-lookup-filter]'),external=dialog.querySelector('[data-lookup-external]');
     let active=null,rows=[],request=0,controller=null;const cache=new Map();
     let selectedAlbum=null,trackRows=[],editionRows=[],selectedEdition=null,completeTracks=false,batchBusy=false,trackSort='disc';
+    let popularity=new Map(),popStatus='',popBusy=false,popRun=0;const popCache=new Map();
+    function resetPopularity(){++popRun;popularity=new Map();popStatus='';popBusy=false;}
+    function parsePopularity(data,ids){if(!Array.isArray(data))throw Error('인기 정보 응답 형식 미확인');const allowed=new Set(ids),out=new Map();for(const x of data){if(!x||!allowed.has(x.recording_mbid)||!Number.isSafeInteger(x.total_listen_count)||x.total_listen_count<0)continue;out.set(x.recording_mbid,{count:x.total_listen_count,users:Number.isSafeInteger(x.total_user_count)&&x.total_user_count>=0?x.total_user_count:null});}return out;}
+    async function loadPopularity(){
+      if(!state.isAdmin||!dialog.open||popBusy||!selectedAlbum||active?.bulk)return;
+      const ids=[...new Set(trackRows.map(t=>t.recordingId).filter(uuid))];if(!ids.length){popStatus='MusicBrainz 녹음 ID 없음 · 인기 정보 미확인';showTracks();return;}
+      const token=++popRun,album=selectedAlbum,edition=selectedEdition;popBusy=true;popStatus='ListenBrainz 재생 통계 조회 중…';showTracks();
+      try{const next=new Map();for(let i=0;i<ids.length;i+=100){if(token!==popRun||!dialog.open||!state.isAdmin)return;const chunk=ids.slice(i,i+100),missing=chunk.filter(id=>!popCache.has(id));if(missing.length){const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);try{const res=await fetch('https://api.listenbrainz.org/1/popularity/recording',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({recording_mbids:missing}),signal:ctrl.signal});if(!res.ok)throw Error('HTTP '+res.status);const data=parsePopularity(await res.json(),missing);for(const id of missing)popCache.set(id,data.get(id)||null);}finally{clearTimeout(timer);}}for(const id of chunk){const data=popCache.get(id);if(data)next.set(id,data);}}
+        if(token!==popRun||!dialog.open||!state.isAdmin||selectedAlbum!==album||selectedEdition!==edition)return;popularity=next;popStatus='ListenBrainz · '+next.size+'/'+ids.length+'개 녹음 통계 확인 · '+new Date().toLocaleDateString('ko-KR');trackSort='popular';
+      }catch(e){if(token===popRun)popStatus='외부 인기 통계 조회 실패 · 미확인 (다시 조회 가능)';}
+      finally{if(token===popRun){popBusy=false;if(dialog.open&&state.isAdmin)showTracks();}}
+    }
+    function preparePopularFavorite(album,t,p){if(!state.isAdmin||!p||!uuid(t.recordingId))return;const artist=canonicalArtistName(album.artist),exists=(state.favorites.SONGS||[]).some(f=>songIdentity(f)===songIdentity({artist_name:artist,title:t.title}));if(exists){toast('이미 좋아하는 노래에 등록되어 있습니다. 기존 기록은 변경하지 않습니다.');return;}dialog.close();openFavoriteEditor('SONGS');$('favoriteName').value=artist;$('favoriteSongTitle').value=t.title;$('favoriteSongAlbum').value=album.title;$('favoriteGenre').value=album.genre||'';$('favoriteScope').value=cleanOrigin(album.origin_scope);$('favoritePublished').checked=false;$('favoriteNote').value='ListenBrainz 녹음별 누적 재생 '+p.count+'회'+(p.users===null?'':' · 청취자 '+p.users+'명')+' · '+new Date().toLocaleDateString('ko-KR')+' 조회\nhttps://musicbrainz.org/recording/'+t.recordingId+'\n공식 차트 순위 아님';}
+
     const header=dialog.querySelector('.album-lookup-header strong');
     const uuid=id=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id||'');
     async function mbGet(path,params,token){
@@ -1176,16 +1190,18 @@ window.SOUND_ARCHIVE_CONFIG = {
       const q=normalizeAlbumLookup(filter.value);
       if(!selectedAlbum)return;
       const annotated=trackRows.map(t=>({t,e:trackEvidence(selectedAlbum,t)}));
-      if(!active?.bulk){const note=document.createElement('p');note.textContent='대표곡·차트: 기존 등록 자료만 표시 (자료가 없으면 미확인). 개인 감상 횟수는 가수·곡별 누적 기록이며 대중 인기 순위가 아닙니다.';results.append(note);
-        const sort=document.createElement('select');sort.setAttribute('aria-label','수록곡 정렬');for(const [v,label] of [['disc','수록 순서'],['featured','등록 대표곡·차트곡 우선'],['plays','내 감상 횟수순']]){const opt=document.createElement('option');opt.value=v;opt.textContent=label;sort.append(opt);}sort.value=trackSort;sort.addEventListener('change',()=>{trackSort=sort.value;showTracks();});results.append(sort);
+      if(!active?.bulk){const note=document.createElement('p');note.textContent='대표곡·공식 차트: 기존 등록 자료. ListenBrainz: 서비스 이용자의 녹음별 누적 재생 통계 (공식 차트가 아님). 내 감상: 개인 기록.';results.append(note);
+        const popTools=document.createElement('div');popTools.className='album-track-tools';const popButton=document.createElement('button');popButton.type='button';popButton.textContent=popBusy?'인기곡 조회 중…':'외부 인기곡 조회';popButton.disabled=popBusy||!trackRows.some(t=>uuid(t.recordingId));popButton.addEventListener('click',loadPopularity);popTools.append(popButton);const chartLink=document.createElement('a');chartLink.className='button button-small';chartLink.href='https://www.google.com/search?'+new URLSearchParams({q:selectedAlbum.artist+' '+selectedAlbum.title+' (site:billboard.com OR site:officialcharts.com)'});chartLink.target='_blank';chartLink.rel='noopener noreferrer';chartLink.textContent='공식 차트 자료 검색';popTools.append(chartLink);results.append(popTools);const popNote=document.createElement('p');popNote.textContent=popStatus||(!trackRows.some(t=>uuid(t.recordingId))?'녹음 ID가 확인된 MusicBrainz 판본에서만 외부 인기 통계 조회 가능':'외부 통계는 직접 조회할 수 있습니다.');results.append(popNote);
+        const sort=document.createElement('select');sort.setAttribute('aria-label','수록곡 정렬');for(const [v,label] of [['disc','수록 순서'],['featured','등록 대표곡·차트곡 우선'],['plays','내 감상 횟수순'],['popular','ListenBrainz 인기순']]){const opt=document.createElement('option');opt.value=v;opt.textContent=label;sort.append(opt);}sort.value=trackSort;sort.addEventListener('change',()=>{trackSort=sort.value;showTracks();});results.append(sort);
         if(trackSort==='featured')annotated.sort((a,b)=>Number(!!(b.e.kinds.length||b.e.charts.length))-Number(!!(a.e.kinds.length||a.e.charts.length)));
         if(trackSort==='plays')annotated.sort((a,b)=>(b.e.plays??-1)-(a.e.plays??-1));
+        if(trackSort==='popular')annotated.sort((a,b)=>(popularity.get(b.t.recordingId)?.count??-1)-(popularity.get(a.t.recordingId)?.count??-1));
       }
       for(const {t,e} of annotated.filter(({t})=>!q||normalizeAlbumLookup(t.title).includes(q))){
         const row=document.createElement('div');row.className='album-track-row';row.style.flexWrap='wrap';const info=document.createElement('div');info.style.flex='1 1 180px';const label=document.createElement('div');label.textContent=(t.number?(t.disc>1?'Disc '+t.disc+' · ':'')+t.number+'. ':'')+t.title;info.append(label);
-        if(!active?.bulk){const meta=document.createElement('small');meta.textContent=[...e.kinds,e.plays===null?'내 감상 미확인':'내 감상 '+e.plays+'회'].join(' · ');info.append(meta);if(e.charts.length){const chart=document.createElement('div');chart.innerHTML=chartMarkup({charts:e.charts});info.append(chart);}}row.append(info);
+        if(!active?.bulk){const meta=document.createElement('small');meta.textContent=[...e.kinds,e.plays===null?'내 감상 미확인':'내 감상 '+e.plays+'회'].join(' · ');info.append(meta);if(e.charts.length){const chart=document.createElement('div');chart.innerHTML=chartMarkup({charts:e.charts});info.append(chart);}const p=popularity.get(t.recordingId);if(p){const externalMeta=document.createElement('small');externalMeta.style.display='block';externalMeta.textContent='ListenBrainz '+p.count.toLocaleString('ko-KR')+'회'+(p.users===null?'':' · 청취자 '+p.users.toLocaleString('ko-KR')+'명');info.append(externalMeta);const source=document.createElement('a');source.href='https://musicbrainz.org/recording/'+t.recordingId;source.target='_blank';source.rel='noopener noreferrer';source.textContent='녹음 출처';info.append(source);}}row.append(info);
         if(active?.bulk){/* review only */}else if(active?.track){const b=document.createElement('button');b.type='button';b.textContent='선택';b.addEventListener('click',()=>pickTrack(t));row.append(b);}
-        else {const a=selectedAlbum,base={artist_name:canonicalArtistName(a.artist),title:t.title,album_title:a.title,genre:a.genre||null,origin_scope:cleanOrigin(a.origin_scope)};const actions=document.createElement('div');actions.className='album-track-tools';const b=document.createElement('button');b.type='button';b.textContent='♡ 선호 +1';b.addEventListener('click',()=>addSongHeart(base,b));const play=document.createElement('button');play.type='button';play.textContent='감상 +1';play.addEventListener('click',async()=>{if(play.disabled)return;play.disabled=true;try{await countCollectionSong(base);}finally{play.disabled=false;if(dialog.open&&selectedAlbum===a)showTracks();}});const link=document.createElement('a');link.href=youtubeSongURL(a.artist,t.title);link.target='_blank';link.rel='noopener noreferrer';link.className='button button-small';link.textContent='▶ 유튜브';actions.append(b,play,link);row.append(actions);}
+        else {const a=selectedAlbum,base={artist_name:canonicalArtistName(a.artist),title:t.title,album_title:a.title,genre:a.genre||null,origin_scope:cleanOrigin(a.origin_scope)};const actions=document.createElement('div');actions.className='album-track-tools';const b=document.createElement('button');b.type='button';b.textContent='♡ 선호 +1';b.addEventListener('click',()=>addSongHeart(base,b));const play=document.createElement('button');play.type='button';play.textContent='감상 +1';play.addEventListener('click',async()=>{if(play.disabled)return;play.disabled=true;try{await countCollectionSong(base);}finally{play.disabled=false;if(dialog.open&&selectedAlbum===a)showTracks();}});const link=document.createElement('a');link.href=youtubeSongURL(a.artist,t.title);link.target='_blank';link.rel='noopener noreferrer';link.className='button button-small';link.textContent='▶ 유튜브';actions.append(b,play,link);const p=popularity.get(t.recordingId);if(p){const register=document.createElement('button');register.type='button';register.textContent='인기곡 등록';register.addEventListener('click',()=>preparePopularFavorite(a,t,p));actions.append(register);}row.append(actions);}
         results.append(row);
       }
     }
@@ -1194,7 +1210,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       return rec?featuredTracks(rec).map(t=>({title:t.title,number:'',disc:1})):[];
     }
     async function loadEdition(id){
-      if(!uuid(id)||!selectedAlbum)return;const token=++request;controller?.abort();selectedEdition=id;completeTracks=false;
+      if(!uuid(id)||!selectedAlbum)return;const token=++request;controller?.abort();resetPopularity();selectedEdition=id;completeTracks=false;
       status.textContent='수록곡을 불러오는 중…';trackRows=localTracks(selectedAlbum);showTracks();
       try{const data=await mbGet('release/'+id,{inc:'recordings'},token);if(token!==request||!dialog.open)return;const tracks=parseAlbumTracks(data);if(tracks.length){trackRows=tracks;completeTracks=Array.isArray(data.media)&&data.media.length>0&&data.media.every(m=>Array.isArray(m.tracks)&&Number.isInteger(m['track-count'])&&m['track-count']===m.tracks.length)&&tracks.length===data.media.reduce((n,m)=>n+m['track-count'],0);status.textContent=tracks.length+'곡 · 선택한 판본의 수록곡 (MusicBrainz)'+(active?.bulk&&!completeTracks?' · 전체 목록 미확인':'');}else status.textContent=trackRows.length?'전체 수록곡 미확인 · 등록된 대표곡만 표시':'수록곡 자료가 없습니다. 직접 입력하세요.';showTracks();}
       catch(e){if(token!==request||!dialog.open)return;status.textContent=trackRows.length?'외부 연결 실패 · 등록된 대표곡만 표시':'수록곡을 불러오지 못했습니다. 직접 입력하세요.';showTracks();}
@@ -1207,7 +1223,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       status.textContent=tracks.length+'곡 · Apple Music 디지털 판본'+(completeTracks?' · 실제 CD/LP와 비교하세요':' · 전체 목록 미확인');showTracks();
     }
     async function chooseAlbum(row){
-      if(!active||!state.isAdmin)return;setAlbum(row);selectedAlbum=row;trackSort='disc';completeTracks=false;trackRows=localTracks(row);editionRows=[];selectedEdition=null;filter.value='';filter.placeholder='수록곡 제목 찾기';header.textContent=row.title+' · 수록곡';
+      if(!active||!state.isAdmin)return;setAlbum(row);selectedAlbum=row;resetPopularity();trackSort='disc';completeTracks=false;trackRows=localTracks(row);editionRows=[];selectedEdition=null;filter.value='';filter.placeholder='수록곡 제목 찾기';header.textContent=row.title+' · 수록곡';
       aladin.href=aladinAlbumURL(row.artist,row.title);status.textContent='수록곡 판본 검색 중…';showTracks();const token=++request;controller?.abort();
       try{
         if(row.appleId){await appleTracks(row,token);return;}
@@ -1261,7 +1277,7 @@ window.SOUND_ARCHIVE_CONFIG = {
         showRows();status.textContent=rows.length?rows.length+'개 후보 · 음반 및 판본을 확인하세요.':'검색 결과 없음 · 알라딘 음반 검색을 이용하세요.';
       }catch(e){if(token!==request||!dialog.open)return;status.textContent='외부 검색을 불러오지 못했습니다. 알라딘 음반 검색을 이용하세요.';}
     }
-    filter.addEventListener('input',()=>selectedAlbum?showTracks():showRows());dialog.querySelector('[data-close-lookup]').addEventListener('click',()=>dialog.close());dialog.addEventListener('cancel',ev=>{if(batchBusy)ev.preventDefault();});dialog.addEventListener('close',()=>{++request;controller?.abort();active=null;completeTracks=false;});
+    filter.addEventListener('input',()=>selectedAlbum?showTracks():showRows());dialog.querySelector('[data-close-lookup]').addEventListener('click',()=>dialog.close());dialog.addEventListener('cancel',ev=>{if(batchBusy)ev.preventDefault();});dialog.addEventListener('close',()=>{++request;controller?.abort();resetPopularity();active=null;completeTracks=false;});
     window.openAlbumTrackBatch=(album,includeAlbum)=>{
       if(!state.isAdmin||batchBusy||dialog.open)return;
       active={bulk:true,includeAlbum};selectedAlbum=null;rows=[];completeTracks=false;
