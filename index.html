@@ -1090,7 +1090,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     return [...records.map(a=>({artist:a.artist,title:a.title,year:a.year,genre:a.genre,source:'소장 음반'})),...favorites.map(a=>({artist:a.artist_name,title:a.title,year:a.release_year,genre:a.genre,source:'좋아하는 음반'}))].filter(a=>normalizeAlbumLookup(a.artist)===k);
   }
   function parseAlbumLookup(data){
-    return (Array.isArray(data?.['release-groups'])?data['release-groups']:[]).filter(a=>a['primary-type']==='Album'||a['primary-type']==='EP').map(a=>({title:String(a.title||'').trim(),artist:(a['artist-credit']||[]).map(x=>String(x.name||x.artist?.name||'')+String(x.joinphrase||'')).join('').trim(),year:/^\d{4}/.test(a['first-release-date']||'')?Number(a['first-release-date'].slice(0,4)):null,source:'MusicBrainz',id:a.id})).filter(a=>a.title&&a.artist&&a.title.length<=250&&a.artist.length<=200);
+    return (Array.isArray(data?.['release-groups'])?data['release-groups']:[]).filter(a=>['Album','EP','Single'].includes(a['primary-type'])).map(a=>({title:String(a.title||'').trim(),artist:(a['artist-credit']||[]).map(x=>String(x.name||x.artist?.name||'')+String(x.joinphrase||'')).join('').trim(),year:/^\d{4}/.test(a['first-release-date']||'')?Number(a['first-release-date'].slice(0,4)):null,source:'MusicBrainz',id:a.id})).filter(a=>a.title&&a.artist&&a.title.length<=250&&a.artist.length<=200);
   }
   function parseAlbumTracks(data){
     return (Array.isArray(data?.media)?data.media:[]).flatMap((m,i)=>(Array.isArray(m.tracks)?m.tracks:[]).map((t,j)=>({title:String(t.title||t.recording?.title||'').trim(),number:String(t.number||t.position||j+1),disc:m.position||i+1}))).filter(t=>t.title&&t.title.length<=250);
@@ -1105,7 +1105,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     document.body.appendChild(dialog);
     const status=dialog.querySelector('[data-lookup-status]'),results=dialog.querySelector('[data-lookup-results]'),filter=dialog.querySelector('[data-lookup-filter]'),external=dialog.querySelector('[data-lookup-external]');
     let active=null,rows=[],request=0,controller=null;const cache=new Map();
-    let selectedAlbum=null,trackRows=[],editionRows=[],selectedEdition=null,completeTracks=false,batchBusy=false;
+    let selectedAlbum=null,trackRows=[],editionRows=[],selectedEdition=null,completeTracks=false,batchBusy=false,trackSort='disc';
     const header=dialog.querySelector('.album-lookup-header strong');
     const uuid=id=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id||'');
     async function mbGet(path,params,token){
@@ -1131,11 +1131,18 @@ window.SOUND_ARCHIVE_CONFIG = {
       const field=$(active.track);field.value=t.title;field.dataset.lookupAlbum=selectedAlbum.title;field.dataset.lookupArtist=$(active.artist).value.trim();field.dataset.lookupTrack=t.title;
       field.dispatchEvent(new Event('input',{bubbles:true}));dialog.close();
     }
+    function trackEvidence(album,track){
+      const artistKey=lookupArtistKey(album.artist),titleKey=lookupTitleKey(album.artist,album.title),songKey=normalizeAlbumLookup(track.title);
+      const featured=state.records.filter(a=>isMusic(a)&&lookupArtistKey(a.artist)===artistKey&&lookupTitleKey(a.artist,a.title)===titleKey).flatMap(featuredTracks).filter(t=>normalizeAlbumLookup(t.title)===songKey);
+      const charts=new Map();for(const t of featured)for(const c of (Array.isArray(t.charts)?t.charts:[])){if(typeof c.name==='string'&&Number.isInteger(c.peak)&&c.peak>0)charts.set(c.name+'|'+c.peak+'|'+(c.source||''),c);}
+      const matching=state.songs.filter(t=>lookupArtistKey(t.artist_name)===artistKey&&normalizeAlbumLookup(t.title)===songKey);
+      return {kinds:[...new Set(featured.map(t=>t.kind||'등록 대표곡'))],charts:[...charts.values()],plays:state.isAdmin&&tasteSongsLoaded&&matching.length<=1?(matching.length?Number(matching[0].total_plays)||0:0):null};
+    }
     function showTracks(){
       results.replaceChildren();
       const controls=document.createElement('div');controls.className='album-track-tools';
-      const back=document.createElement('button');back.type='button';back.textContent='← 음반 목록';back.addEventListener('click',()=>{++request;controller?.abort();selectedAlbum=null;header.textContent='가수별 음반 검색';filter.value='';filter.placeholder='결과에서 음반 제목 찾기';status.textContent=rows.length+'개 음반 후보';showRows();});if(!active?.bulk)controls.append(back);
-      const done=document.createElement('button');done.type='button';done.textContent=active?.bulk?'취소':active?.track?'곡 선택 없이 닫기':'음반만 선택';done.disabled=batchBusy;done.addEventListener('click',()=>dialog.close());controls.append(done);
+      const back=document.createElement('button');back.type='button';back.textContent='← 음반 목록';back.addEventListener('click',()=>{++request;controller?.abort();selectedAlbum=null;header.textContent='가수별 음반 검색';filter.value='';filter.placeholder='결과에서 음반 제목 찾기';status.textContent=rows.length+'개 음반 후보';showRows();});if(!active?.bulk&&!active?.browse)controls.append(back);
+      const done=document.createElement('button');done.type='button';done.textContent=active?.bulk?'취소':active?.browse?'닫기':active?.track?'곡 선택 없이 닫기':'음반만 선택';done.disabled=batchBusy;done.addEventListener('click',()=>dialog.close());controls.append(done);
       if(editionRows.length){
         const select=document.createElement('select');select.setAttribute('aria-label','음반 판본 선택');
         for(const ed of editionRows){const opt=document.createElement('option');opt.value=ed.id;opt.textContent=[ed.date||'연도 미상',ed.country,ed['disambiguation'],ed.media?.map(m=>m.format).filter(Boolean).join('/')].filter(Boolean).join(' · ');select.append(opt);}
@@ -1167,10 +1174,18 @@ window.SOUND_ARCHIVE_CONFIG = {
         if(batchBusy)controls.querySelectorAll('button,select').forEach(b=>b.disabled=true);
       }
       const q=normalizeAlbumLookup(filter.value);
-      for(const t of trackRows.filter(t=>!q||normalizeAlbumLookup(t.title).includes(q))){
-        const row=document.createElement('div');row.className='album-track-row';const label=document.createElement('span');label.textContent=(t.number?(t.disc>1?'Disc '+t.disc+' · ':'')+t.number+'. ':'')+t.title;row.append(label);
+      if(!selectedAlbum)return;
+      const annotated=trackRows.map(t=>({t,e:trackEvidence(selectedAlbum,t)}));
+      if(!active?.bulk){const note=document.createElement('p');note.textContent='대표곡·차트: 기존 등록 자료만 표시 (자료가 없으면 미확인). 개인 감상 횟수는 가수·곡별 누적 기록이며 대중 인기 순위가 아닙니다.';results.append(note);
+        const sort=document.createElement('select');sort.setAttribute('aria-label','수록곡 정렬');for(const [v,label] of [['disc','수록 순서'],['featured','등록 대표곡·차트곡 우선'],['plays','내 감상 횟수순']]){const opt=document.createElement('option');opt.value=v;opt.textContent=label;sort.append(opt);}sort.value=trackSort;sort.addEventListener('change',()=>{trackSort=sort.value;showTracks();});results.append(sort);
+        if(trackSort==='featured')annotated.sort((a,b)=>Number(!!(b.e.kinds.length||b.e.charts.length))-Number(!!(a.e.kinds.length||a.e.charts.length)));
+        if(trackSort==='plays')annotated.sort((a,b)=>(b.e.plays??-1)-(a.e.plays??-1));
+      }
+      for(const {t,e} of annotated.filter(({t})=>!q||normalizeAlbumLookup(t.title).includes(q))){
+        const row=document.createElement('div');row.className='album-track-row';row.style.flexWrap='wrap';const info=document.createElement('div');info.style.flex='1 1 180px';const label=document.createElement('div');label.textContent=(t.number?(t.disc>1?'Disc '+t.disc+' · ':'')+t.number+'. ':'')+t.title;info.append(label);
+        if(!active?.bulk){const meta=document.createElement('small');meta.textContent=[...e.kinds,e.plays===null?'내 감상 미확인':'내 감상 '+e.plays+'회'].join(' · ');info.append(meta);if(e.charts.length){const chart=document.createElement('div');chart.innerHTML=chartMarkup({charts:e.charts});info.append(chart);}}row.append(info);
         if(active?.bulk){/* review only */}else if(active?.track){const b=document.createElement('button');b.type='button';b.textContent='선택';b.addEventListener('click',()=>pickTrack(t));row.append(b);}
-        else {const b=document.createElement('button');b.type='button';b.textContent='♡ 노래 +1';b.addEventListener('click',async()=>{if(!selectedAlbum||!state.isAdmin)return;const a=selectedAlbum;await addSongHeart({artist_name:a.artist,title:t.title,album_title:a.title,genre:a.genre||null,origin_scope:cleanOrigin(undefined)},b);});row.append(b);}
+        else {const a=selectedAlbum,base={artist_name:canonicalArtistName(a.artist),title:t.title,album_title:a.title,genre:a.genre||null,origin_scope:cleanOrigin(a.origin_scope)};const actions=document.createElement('div');actions.className='album-track-tools';const b=document.createElement('button');b.type='button';b.textContent='♡ 선호 +1';b.addEventListener('click',()=>addSongHeart(base,b));const play=document.createElement('button');play.type='button';play.textContent='감상 +1';play.addEventListener('click',async()=>{if(play.disabled)return;play.disabled=true;try{await countCollectionSong(base);}finally{play.disabled=false;if(dialog.open&&selectedAlbum===a)showTracks();}});const link=document.createElement('a');link.href=youtubeSongURL(a.artist,t.title);link.target='_blank';link.rel='noopener noreferrer';link.className='button button-small';link.textContent='▶ 유튜브';actions.append(b,play,link);row.append(actions);}
         results.append(row);
       }
     }
@@ -1192,7 +1207,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       status.textContent=tracks.length+'곡 · Apple Music 디지털 판본'+(completeTracks?' · 실제 CD/LP와 비교하세요':' · 전체 목록 미확인');showTracks();
     }
     async function chooseAlbum(row){
-      if(!active||!state.isAdmin)return;setAlbum(row);selectedAlbum=row;completeTracks=false;trackRows=localTracks(row);editionRows=[];selectedEdition=null;filter.value='';filter.placeholder='수록곡 제목 찾기';header.textContent=row.title+' · 수록곡';
+      if(!active||!state.isAdmin)return;setAlbum(row);selectedAlbum=row;trackSort='disc';completeTracks=false;trackRows=localTracks(row);editionRows=[];selectedEdition=null;filter.value='';filter.placeholder='수록곡 제목 찾기';header.textContent=row.title+' · 수록곡';
       aladin.href=aladinAlbumURL(row.artist,row.title);status.textContent='수록곡 판본 검색 중…';showTracks();const token=++request;controller?.abort();
       try{
         if(row.appleId){await appleTracks(row,token);return;}
@@ -1227,7 +1242,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const title=spec.title?$(spec.title).value.trim():'';aladin.href=aladinAlbumURL(artist,title);
       const local=albumLookupLocal(artist,state.records.filter(isMusic),state.favorites.ALBUMS||[]);
       rows=local;showRows();status.textContent='음반을 검색 중입니다…';
-      const artistQuery=artist.replace(/[\\"]/g,'\\$&');const query='artist:"'+artistQuery+'" AND (primarytype:album OR primarytype:ep)';
+      const artistQuery=artist.replace(/[\\"]/g,'\\$&');const query='artist:"'+artistQuery+'" AND (primarytype:album OR primarytype:ep OR primarytype:single)';
       external.href='https://musicbrainz.org/search?'+new URLSearchParams({query,type:'release_group',method:'advanced'}).toString();
       if(!dialog.open)dialog.showModal();
       try{
@@ -1250,6 +1265,12 @@ window.SOUND_ARCHIVE_CONFIG = {
     window.openAlbumTrackBatch=(album,includeAlbum)=>{
       if(!state.isAdmin||batchBusy||dialog.open)return;
       active={bulk:true,includeAlbum};selectedAlbum=null;rows=[];completeTracks=false;
+      external.href='https://musicbrainz.org/search?'+new URLSearchParams({query:album.artist+' '+album.title,type:'release_group',method:'advanced'}).toString();
+      aladin.href=aladinAlbumURL(album.artist,album.title);dialog.showModal();chooseAlbum(album);
+    };
+    window.openAlbumTrackBrowse=album=>{
+      if(!state.isAdmin||batchBusy||dialog.open)return;
+      active={browse:true};selectedAlbum=null;rows=[];completeTracks=false;
       external.href='https://musicbrainz.org/search?'+new URLSearchParams({query:album.artist+' '+album.title,type:'release_group',method:'advanced'}).toString();
       aladin.href=aladinAlbumURL(album.artist,album.title);dialog.showModal();chooseAlbum(album);
     };
@@ -1580,7 +1601,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('discStatus').textContent=discArtist.name+' · 외부 목록 '+discGroups.length+'/'+(discTotal??'?')+'개 · '+(rediscoverLoaded?'제목 일치 '+counts.MATCH+' · 확인 필요 '+counts.REVIEW+' · 미등록 후보 '+counts.NONE:'소장 자료 조회 미확인')+' · '+(discTotal!==null&&discOffset>=discTotal?'외부 목록 조회 완료':'일부 조회');
     const filtered=rows.filter(a=>(type==='ALL'||(type==='OTHER'?!['Album','EP','Single'].includes(a.type):a.type===type))&&(owned==='ALL'||rediscoverLoaded&&owned===a.status)).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.title.localeCompare(b.title,'ko'));
     function button(label,fn){const b=document.createElement('button');b.type='button';b.className='button button-outline button-small';b.textContent=label;b.addEventListener('click',fn);return b;}
-    for(const a of filtered.slice(0,discDisplayLimit)){const row=document.createElement('div'),info=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('small'),actions=document.createElement('div');row.className='artist-hub-row';actions.className='artist-hub-actions';title.textContent=a.title;meta.textContent=[a.date||'발매일 미상',({Album:'앨범',EP:'EP',Single:'싱글'})[a.type]||a.type,...a.secondary,rediscoverLoaded?({MATCH:'소장 제목 일치',REVIEW:'유사 제목 확인 필요',NONE:'미등록 후보'})[a.status]:'소장 조회 미확인'].join(' · ');info.append(title,meta);const source=document.createElement('a');source.className='button button-outline button-small';source.href='https://musicbrainz.org/release-group/'+a.id;source.target='_blank';source.rel='noopener noreferrer';source.textContent='발매 정보';actions.append(source);const shop=document.createElement('a');shop.className='button button-outline button-small';shop.href=aladinAlbumURL(discArtist.name,a.title);shop.target='_blank';shop.rel='noopener noreferrer';shop.textContent='알라딘 검색';actions.append(shop);
+    for(const a of filtered.slice(0,discDisplayLimit)){const row=document.createElement('div'),info=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('small'),actions=document.createElement('div');row.className='artist-hub-row';actions.className='artist-hub-actions';title.textContent=a.title;meta.textContent=[a.date||'발매일 미상',({Album:'앨범',EP:'EP',Single:'싱글'})[a.type]||a.type,...a.secondary,rediscoverLoaded?({MATCH:'소장 제목 일치',REVIEW:'유사 제목 확인 필요',NONE:'미등록 후보'})[a.status]:'소장 조회 미확인'].join(' · ');info.append(title,meta);const source=document.createElement('a');source.className='button button-outline button-small';source.href='https://musicbrainz.org/release-group/'+a.id;source.target='_blank';source.rel='noopener noreferrer';source.textContent='발매 정보';actions.append(source);const shop=document.createElement('a');shop.className='button button-outline button-small';shop.href=aladinAlbumURL(discArtist.name,a.title);shop.target='_blank';shop.rel='noopener noreferrer';shop.textContent='알라딘 검색';actions.append(shop);actions.append(button('전체 수록곡 · 대표곡',()=>window.openAlbumTrackBrowse?.({id:a.id,artist:discArtist.name,title:a.title,year:Number((a.date||'').slice(0,4))||null})));
     if(rediscoverLoaded){for(const x of a.matches.slice(0,3))actions.append(button('소장 '+displayFormat(x.format),()=>openDetail(x.id)));if(a.status!=='MATCH')actions.append(button('위시리스트 입력',()=>discWish(a)));}row.append(info,actions);root.append(row);}
     if(!filtered.length)root.textContent='현재 조회한 목록에서 해당 조건의 결과가 없습니다.';if(filtered.length>discDisplayLimit)root.append(button('30개 더 보기',()=>{discDisplayLimit+=30;renderDiscography();}));}
   let globalSearchPage=1;
@@ -2396,13 +2417,14 @@ window.SOUND_ARCHIVE_CONFIG = {
     }).slice(0,8);
     const count=Number(priv?.play_count)||0;
     const lastDate=priv?.last_consumed_on||'';
-    const playPanel=state.isAdmin?`<div class="play-panel"><div class="play-panel-head"><div><span class="play-label">나의 ${video?'시청':'감상'} 기록 · 관리자 전용</span><div><strong id="detailPlayCount">${count.toLocaleString('ko-KR')}</strong><span> 회</span></div><small id="detailLastPlayed">마지막 ${video?'시청':'감상'}일: ${escaped(lastDate||'미기록')}</small></div><button type="button" id="recordPlayButton" class="button button-accent button-small">오늘 ${video?'시청':'음반 감상'} +1</button></div>${video?'':'<div class="album-track-tools"><button type="button" id="recordAllTracksButton" class="button button-small">전체 수록곡 +1</button><button type="button" id="recordAlbumTracksButton" class="button button-accent button-small">음반 및 전체 수록곡 +1</button></div><p>전체 수록곡은 판본별 목록 확인 후 기록합니다. 음반과 곡별 횟수는 독립적으로 집계됩니다.</p>'}<p>잘못 입력한 횟수는 ‘소장품 수정’ 또는 노래 관리에서 정정할 수 있습니다.</p></div>`:'';
+    const playPanel=state.isAdmin?`<div class="play-panel"><div class="play-panel-head"><div><span class="play-label">나의 ${video?'시청':'감상'} 기록 · 관리자 전용</span><div><strong id="detailPlayCount">${count.toLocaleString('ko-KR')}</strong><span> 회</span></div><small id="detailLastPlayed">마지막 ${video?'시청':'감상'}일: ${escaped(lastDate||'미기록')}</small></div><button type="button" id="recordPlayButton" class="button button-accent button-small">오늘 ${video?'시청':'음반 감상'} +1</button></div>${video?'':'<div class="album-track-tools"><button type="button" id="browseAllTracksButton" class="button button-small">전체 수록곡 · 대표곡 보기</button><button type="button" id="recordAllTracksButton" class="button button-small">전체 수록곡 +1</button><button type="button" id="recordAlbumTracksButton" class="button button-accent button-small">음반 및 전체 수록곡 +1</button></div><p>전체 수록곡은 판본별 목록 확인 후 기록합니다. 음반과 곡별 횟수는 독립적으로 집계됩니다.</p>'}<p>잘못 입력한 횟수는 ‘소장품 수정’ 또는 노래 관리에서 정정할 수 있습니다.</p></div>`:'';
     const relatedMarkup=related.length?`<div class="related-items"><h3>${video?'관련 음악 컬렉션':'함께 소장한 공연 영상'}</h3><div class="related-list">${related.map(b=>`<button type="button" data-related-id="${escaped(b.id)}">${escaped(b.title)} <span>${escaped(displayFormat(b.format))}</span></button>`).join('')}</div></div>`:'';
     $('detailContent').dataset.heartAlbumId=id;
     $('detailContent').innerHTML=`<div class="detail-layout ${video?'detail-video':''} ${collectionCoverURL(a)?'':'detail-no-cover'}">${coverMarkup(a,true)}<div class="detail-content"><div class="eyebrow dark">${video?'SCREEN COLLECTION':'SOUND COLLECTION'} · ${escaped(displayFormat(a.format))}</div><h2 id="detailTitle">${escaped(a.title)}</h2>${state.isAdmin&&!video?albumHeartButton(a,'data-owned-album-heart'):''}<p class="detail-artist">${escaped(video?(a.director?'감독 · '+a.director:(a.artist||'')):a.artist)}</p><dl class="detail-data">${rows.filter(([k,v])=>v!==null&&v!==undefined&&v!=='').map(([k,v])=>`<div><dt>${escaped(k)}</dt><dd>${escaped(v)}</dd></div>`).join('')}</dl>${blogLinkMarkup(a)}${video?'':featuredMarkup(a)}${playPanel}${relatedMarkup}${state.isAdmin?'<button type="button" id="editFromDetail" class="button button-accent detail-action">소장품 수정</button>':''}</div></div>`;
     openModal('detailModal');
     $('editFromDetail')?.addEventListener('click',()=>{closeModal('detailModal');openEditor(id)});
     if($('recordPlayButton')){$('recordPlayButton').dataset.albumId=id;$('recordPlayButton').disabled=quickAlbumWrites.has(id);$('recordPlayButton').addEventListener('click',()=>recordPlay(id));}
+    $('browseAllTracksButton')?.addEventListener('click',()=>window.openAlbumTrackBrowse?.({...a,id:undefined}));
     $('recordAllTracksButton')?.addEventListener('click',()=>window.openAlbumTrackBatch?.(a,false));
     $('recordAlbumTracksButton')?.addEventListener('click',()=>window.openAlbumTrackBatch?.(a,true));
     $('detailContent').querySelectorAll('[data-owned-album-minus]').forEach(b=>b.addEventListener('click',()=>decreaseHeart('ALBUMS',favoriteAlbumRow(a),b)));
