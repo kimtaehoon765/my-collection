@@ -2345,7 +2345,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       if(!error&&data===true) state.isAdmin=true;
     }
     if(!state.isAdmin){state.concertView='public';state.watchedView='public';}
-    if(!state.isAdmin){clearLyrics();clearStories();clearRecovery();}
+    if(!state.isAdmin){clearArtistHub();clearGlobalSearch();clearLyrics();clearStories();clearRecovery();}
     if($('storageUsagePanel'))$('storageUsagePanel').hidden=!state.isAdmin;
     classicVisibility();
   }
