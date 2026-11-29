@@ -1899,7 +1899,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       ['레이블·배급사',a.label],['발매국',a.country],['판본',a.edition]
     ] : [['매체',a.format],['국내·국외',originText(a.origin_scope)],['발매 연도',a.year],['장르',a.genre],['아티스트',a.artist],
       ['레이블',a.label],['발매국',a.country],['판본',a.edition]];
-    if(state.isAdmin) {rows.push(['보관 위치 (비공개)',priv?.shelf_code]);rows.push(['실제 구입가 (비공개)',priceText(priv?.purchase_price)],['알라딘 정가 (비공개)',priceText(priv?.aladin_list_price)],['알라딘 판매가 · 참고 (비공개)',priceText(priv?.aladin_sale_price)]);}
+    if(state.isAdmin) {rows.push(['보관 위치 (비공개)',priv?.shelf_code]);rows.push(['실제 구입가 (비공개)',priceText(priv?.purchase_price)],['알라딘 정가 (비공개)',priceText(priv?.aladin_list_price)],['알라딘 판매가 · 참고 (비공개)',priceText(priv?.aladin_sale_price)],['구매 내역 메모 (비공개)',priv?.private_notes]);}
     const related=visibleData().filter(b=>{
       if(b.id===a.id || isVideo(b)===video)return false;
       const movieArtist=safeText(video?(a.related_artist||a.artist):(b.related_artist||b.artist)).trim().toLocaleLowerCase();
@@ -2126,7 +2126,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     if(state.isAdmin){
       for(let start=0;;start+=pageSize){
         const result=await state.client.from('album_private')
-          .select('album_id,shelf_code,purchase_price,play_count,last_consumed_on,aladin_list_price,aladin_sale_price').order('album_id',{ascending:true}).range(start,start+pageSize-1);
+          .select('album_id,shelf_code,purchase_price,play_count,last_consumed_on,aladin_list_price,aladin_sale_price,private_notes').order('album_id',{ascending:true}).range(start,start+pageSize-1);
         if(result.error)throw result.error;
         for(const row of result.data||[])state.privateData.set(row.album_id,row);
         if(!result.data || result.data.length<pageSize)break;
