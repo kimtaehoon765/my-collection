@@ -1077,8 +1077,8 @@ window.SOUND_ARCHIVE_CONFIG = {
       hint.textContent=raw?'가수명-노래 제목 형식으로 입력하세요. 직접 입력하려면 위 붙여넣기 칸을 비우세요.':'제목을 붙여넣으면 가수명과 곡 제목이 자동 입력됩니다.';
       updateQuickSongButtons();return null;
     }
-    $('quickSongArtist').value=parsed.artist;$('quickSongTitle').value=parsed.title;delete $('quickSongTitle').dataset.lookupAlbum;
-    hint.textContent=likelyClassical(parsed.artist,parsed.title)?'클래식으로 추정됩니다. 등록 버튼을 누르면 작곡가·연주자를 확인하는 클래식 입력창으로 이동합니다.':'가수: '+parsed.artist+' / 곡: '+parsed.title+' · 확인 후 등록하세요.';
+    $('quickSongArtist').value=canonicalArtistName(parsed.artist);$('quickSongTitle').value=parsed.title;delete $('quickSongTitle').dataset.lookupAlbum;
+    hint.textContent=likelyClassical(parsed.artist,parsed.title)?'클래식으로 추정됩니다. 등록 버튼을 누르면 작곡가·연주자를 확인하는 클래식 입력창으로 이동합니다.':'가수: '+canonicalArtistName(parsed.artist)+' / 곡: '+parsed.title+' · 확인 후 등록하세요.';
     updateQuickSongButtons();return parsed;
   }
   async function saveYoutubeSongPaste(){
@@ -1103,16 +1103,16 @@ window.SOUND_ARCHIVE_CONFIG = {
     const raw=$('quickSongPaste').value.trim();
     if(raw&&!parseYoutubeSongTitle(raw)){previewYoutubeSongPaste();return;}
     const form=$('quickSongForm');if(!form.reportValidity())return;
-    const artist=$('quickSongArtist').value.trim(),title=$('quickSongTitle').value.trim();
+    const artist=canonicalArtistName($('quickSongArtist').value),title=$('quickSongTitle').value.trim();
     const status=$('quickSongStatus');if(!artist){status.textContent='가수명을 입력하세요.';return;}
     if(!title){if(mode==='count'){status.textContent='횟수를 기록하려면 곡 제목도 입력하세요.';return;}window.location.assign(youtubeSongURL(artist,'').trim());return;}
     if(mode!=='search'&&likelyClassical(artist,title)){
       classicTransfer();$('classicStatus').textContent='클래식으로 추정되어 이동했습니다. 작곡가·연주자를 확인한 후 등록하세요.';return;
     }
     const norm=s=>safeText(s).trim().toLocaleLowerCase();
-    const known=state.songs.find(s=>norm(s.artist_name)===norm(artist)&&norm(s.title)===norm(title));
-    const album=state.records.find(a=>isMusic(a)&&norm(a.artist)===norm(artist)&&featuredTracks(a).some(t=>norm(t.title)===norm(title)));
-    const fav=state.favorites.SONGS.find(s=>norm(s.artist_name)===norm(artist)&&norm(s.title)===norm(title));
+    const known=state.songs.find(s=>collectionArtistKey(s.artist_name)===collectionArtistKey(artist)&&norm(s.title)===norm(title));
+    const album=state.records.find(a=>isMusic(a)&&collectionArtistKey(a.artist)===collectionArtistKey(artist)&&featuredTracks(a).some(t=>norm(t.title)===norm(title)));
+    const fav=state.favorites.SONGS.find(s=>collectionArtistKey(s.artist_name)===collectionArtistKey(artist)&&norm(s.title)===norm(title));
     const artistName=known?.artist_name||album?.artist||fav?.artist_name||artist;
     const base={artist_name:artistName,title:known?.title||featuredTracks(album||{}).find(t=>norm(t.title)===norm(title))?.title||fav?.title||title,album_title:known?.album_title||album?.title||fav?.album_title||selectedLookupAlbum($('quickSongTitle'),artist,title)||null,genre:known?.genre||album?.genre||fav?.genre||null,origin_scope:cleanOrigin(known?.origin_scope||album?.origin_scope||fav?.origin_scope)};
     const url=youtubeSongURL(base.artist_name,base.title);
@@ -1151,7 +1151,9 @@ window.SOUND_ARCHIVE_CONFIG = {
   let artistHeartScores=new Map();
   const artistHeartPending=new Set();
   const artistHeartScore=f=>Number(artistHeartScores.get(f?.id))||0;
-  const artistHeartKey=a=>safeText(a.name||a.artist_name).trim().toLocaleLowerCase();
+  function canonicalArtistName(name){const s=String(name??'').trim();return ['redvelvet','레드벨벳'].includes(s.normalize('NFKC').replace(/\s/g,'').toLowerCase())?'레드벨벳':s;}
+  const collectionArtistKey=name=>canonicalArtistName(name).toLocaleLowerCase();
+  const artistHeartKey=a=>collectionArtistKey(a.name||a.artist_name);
   const artistHeartRow=a=>state.favorites.ARTISTS.find(f=>artistHeartKey(f)===artistHeartKey(a));
   function artistHeartMarkup(a,attr){
     const f=artistHeartRow(a),n=artistHeartScore(f);
@@ -1159,7 +1161,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   async function changeArtistHeart(a,button,delta){
     if(!state.isAdmin||!state.client||!a||button.disabled)return;
-    const key=artistHeartKey(a),name=safeText(a.name||a.artist_name).trim(),f=artistHeartRow(a);
+    const key=artistHeartKey(a),name=canonicalArtistName(a.name||a.artist_name),f=artistHeartRow(a);
     if(!name||artistHeartPending.has(key)||(delta<0&&!f))return;
     artistHeartPending.add(key);button.disabled=true;const old=button.textContent;button.textContent='저장 중…';
     try{
@@ -1588,7 +1590,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     renderTop100();
   }
   // SONG TRACKER: independent of the public favorite-songs list and physical media.
-  const songIdentity=x=>`${safeText(x.artist_name).trim().toLocaleLowerCase()}┃${safeText(x.title).trim().toLocaleLowerCase()}`;
+  const songIdentity=x=>`${collectionArtistKey(x.artist_name)}┃${safeText(x.title).trim().toLocaleLowerCase()}`;
   const songRankPending=new Set();
   async function changeSongRankExcluded(id,excluded,b){
     if(!state.isAdmin||!state.client||songRankPending.has(id))return;
@@ -1738,7 +1740,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const button=$('songForm').querySelector('[type="submit"]');button.disabled=true;
     $('songSaveError').textContent='';
     try{
-      const artist_name=$('songArtist').value.trim(), title=$('songTitle').value.trim();
+      const artist_name=canonicalArtistName($('songArtist').value), title=$('songTitle').value.trim();
       const count=Number($('songLifetime').value);
       if(!artist_name||!title)throw Error('가수와 곡명을 입력해 주세요.');
       if(!Number.isInteger(count)||count<0||count>10000000)throw Error('누적 횟수는 0~10,000,000 사이 정수여야 합니다.');
@@ -2147,7 +2149,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   async function quickAddFavorite(ev){
     ev.preventDefault();if(!state.isAdmin||!state.client)return;
-    const type=state.favoriteTab, name=$('quickFavoriteName').value.trim()||$('favoritesSearch').value.trim(),title=$('quickFavoriteTitle').value.trim();
+    const type=state.favoriteTab, name=canonicalArtistName($('quickFavoriteName').value.trim()||$('favoritesSearch').value.trim()),title=$('quickFavoriteTitle').value.trim();
     const status=$('quickFavoriteStatus'),button=$('quickFavoriteAdd');if(button.disabled)return;
     if(!name||(type!=='ARTISTS'&&!title)){status.textContent=type==='ARTISTS'?'가수 이름을 입력하세요.':'가수명과 '+favoriteKindLabel(type)+' 제목을 입력하세요.';return;}
     button.disabled=true;status.textContent='등록 중…';
@@ -2301,7 +2303,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const button=$('favoriteForm').querySelector('[type="submit"]');button.disabled=true;
     $('favoriteError').textContent='';
     try{
-      const type=$('favoriteType').value, name=$('favoriteName').value.trim(),title=$('favoriteSongTitle').value.trim();
+      const type=$('favoriteType').value, name=canonicalArtistName($('favoriteName').value),title=$('favoriteSongTitle').value.trim();
       const order=Number($('favoriteOrder').value||1000);
       if(!name || (type!=='ARTISTS'&&!title))throw Error('가수명과 '+favoriteKindLabel(type)+' 제목을 확인하세요.');
       if(!Number.isInteger(order)||order<1||order>999999)throw Error('표시 순서는 1~999999 사이의 정수를 입력하세요.');
