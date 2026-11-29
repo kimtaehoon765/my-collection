@@ -419,7 +419,7 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
     <section id="record" class="collection-section" hidden aria-label="관리자 전용 음악 감상 등록"><div class="container">
       <div class="section-heading"><div><div class="eyebrow dark">QUICK LISTENING LOG</div><h2>음악 감상 등록</h2><p>노래와 소장 음반의 감상 기록을 바로 추가하세요.</p></div><span class="top100-private-mark">관리자 전용</span></div>
               <section id="quickSongSearch" hidden aria-labelledby="quickSongHeading" style="margin:8px 0 14px;padding:12px;border:1px solid var(--line);border-radius:8px">
-          <h3 id="quickSongHeading" style="font-size:15px;margin:0 0 8px">♪ 유튜브 음악 검색 · 노래 TOP 100</h3>
+          <h3 id="quickSongHeading" style="font-size:15px;margin:0 0 8px">♪ 유튜브 음악 검색 · TOP 100 · 좋아하는 노래</h3>
           <form id="quickSongForm" class="stack-form">
             <div class="youtube-title-paste"><label for="quickSongPaste">유튜브 제목 그대로 붙여넣기</label><div><input id="quickSongPaste" type="text" maxlength="700" autocomplete="off" placeholder="가수명 - 노래 제목"><button type="button" id="quickSongPasteCount" class="button button-accent button-small" disabled>등록하고 재생 +1</button><button type="button" id="quickSongClassical" class="button button-outline button-small">클래식으로 등록</button></div><small id="quickSongPasteHint" role="status">제목을 붙여넣으면 가수명과 곡 제목이 자동 입력됩니다.</small></div>
             <div style="display:flex;flex-wrap:wrap;gap:8px">
@@ -432,7 +432,8 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
               <button type="button" id="quickSongOnly" class="button button-outline button-small">검색만</button>
               <button type="button" id="quickSongCountOnly" class="button button-outline button-small">기록만 +1</button>
             </div>
-            <small>가수명만 입력하면 유튜브에서 해당 가수를 검색합니다(횟수 기록 없음). 곡 제목도 입력하면 재생 +1을 기록할 수 있습니다. 유튜브 실제 재생은 감지하지 않습니다.</small>
+            <label style="display:flex;align-items:center;gap:8px"><input id="quickSongAddFavorite" type="checkbox" checked> 좋아하는 노래에도 추가 (새 곡은 비공개로 저장)</label>
+            <small>체크하면 재생 +1과 좋아하는 노래 등록을 함께 처리합니다. 이미 있는 노래는 중복 등록하지 않으며 선호도 하트 점수는 그대로 유지합니다. 검색만 선택하면 어느 목록에도 저장하지 않습니다. 클래식은 별도로 기록합니다.</small>
             <p id="quickSongStatus" role="status" style="margin:0;font-size:12px"></p>
           </form>
         </section>
@@ -1201,6 +1202,24 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('quickSongCountOnly').disabled=blocked||!hasTitle;
     $('quickSongPasteCount').disabled=quickSongBusy||!valid;
   }
+  async function ensureFavoriteFromListening(base){
+    if(!state.isAdmin||!state.client)throw Error('관리자 로그인이 필요합니다.');
+    const key=songIdentity(base);
+    const existing=state.favorites.SONGS.find(f=>songIdentity(f)===key);
+    if(existing)return {favorite:existing,added:false};
+    const row={artist_name:base.artist_name,title:base.title,album_title:base.album_title||null,genre:base.genre||null,origin_scope:cleanOrigin(base.origin_scope),published:false};
+    const {data,error}=await state.client.from('favorite_songs').insert(row).select('id,artist_name,title,album_title,genre,origin_scope,published,sort_order').single();
+    if(error){
+      if(error.code==='23505'){
+        await fetchFavorites();
+        const match=state.favorites.SONGS.find(f=>songIdentity(f)===key);
+        if(match)return {favorite:match,added:false};
+      }
+      throw error;
+    }
+    if(state.isAdmin&&!state.favorites.SONGS.some(f=>f.id===data.id))state.favorites.SONGS.push(data);
+    return {favorite:data,added:true};
+  }
   async function quickSongAction(mode){
     if(!state.isAdmin||!state.client||quickSongBusy)return;
     const raw=$('quickSongPaste').value.trim();
@@ -1223,13 +1242,19 @@ window.SOUND_ARCHIVE_CONFIG = {
     if(songPlayInFlight.has(songIdentity(base)))return;
     quickSongBusy=true;
     const controls=[...form.querySelectorAll('button,input')];const oldDisabled=controls.map(b=>b.disabled);controls.forEach(b=>b.disabled=true);
+    const addFavorite=$('quickSongAddFavorite').checked;
     status.textContent='기록 저장 중…';
+    let favoriteResult=null;
     try{
+      if(addFavorite){
+        try{favoriteResult=await ensureFavoriteFromListening(base);base.favorite_song_id=favoriteResult.favorite.id;renderFavorites();}
+        catch(e){status.textContent='좋아하는 노래 저장 실패 · 재생 횟수는 추가하지 않았습니다: '+(e.message||'다시 시도해 주세요.');return false;}
+      }
       const saved=await countCollectionSong(base);
-      status.textContent=saved?'곡별 재생 +1 저장 완료':'저장하지 못했습니다. 화면에 표시된 오류를 확인해 주세요. 검색만 버튼은 별도로 이용할 수 있습니다.';
+      status.textContent=saved?'곡별 재생 +1 저장 완료'+(favoriteResult?(favoriteResult.added?' · 좋아하는 노래 추가 완료':' · 좋아하는 노래에 이미 등록됨'):''): (favoriteResult?'좋아하는 노래는 저장되어 있습니다. 재생 +1은 저장하지 못했습니다.':'재생 +1 저장 실패. 화면에 표시된 오류를 확인해 주세요.');
       if(saved&&raw){
         $('quickSongPaste').value='';$('quickSongArtist').value='';$('quickSongTitle').value='';delete $('quickSongTitle').dataset.lookupAlbum;
-        $('quickSongPasteHint').textContent='등록 및 재생 +1 완료. 다음 제목을 붙여넣으세요.';
+        $('quickSongPasteHint').textContent='등록 및 재생 +1 완료'+(favoriteResult?' · 좋아하는 노래 등록 확인':'')+'. 다음 제목을 붙여넣으세요.';
       }
       if(saved&&mode==='both')window.location.assign(url);
       return saved;
@@ -1727,6 +1752,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       <div class="song-tracker-description"><strong><a data-tracker-listen="${escaped(x.id)}" href="${escaped(youtubeSongURL(x.artist_name,x.title))}" target="_blank" rel="noopener noreferrer">${escaped(x.title)}</a></strong><small>${escaped(x.artist_name)} · ${escaped(x.album_title||'수록앨범 미입력')} ${!x.is_active?'· 기록 중단':''}${x.rank_excluded_from?' · TOP 100 제외':''}</small></div>
       <span class="song-tracker-count">${Number(x.total_plays||0).toLocaleString('ko-KR')}회</span>
       ${artistHeartMarkup(x,'data-tracker-artist-heart')}
+      <button type="button" class="song-track-edit" data-tracker-favorite="${escaped(x.id)}" ${rankFavoriteRow(x)?'disabled':''}>${rankFavoriteRow(x)?'좋아하는 노래 등록됨':'♡ 좋아하는 노래 추가'}</button>
       <button type="button" class="song-track-edit" data-song-edit="${escaped(x.id)}">수정</button>
       <button type="button" class="song-track-edit rank-song-remove" data-tracker-rank-toggle="${escaped(x.id)}">${x.rank_excluded_from?'순위 복원':'순위 제거'}</button>
       <button type="button" class="song-track-add" data-song-add="${escaped(x.id)}" ${x.is_active?'':'disabled'}>재생 +1</button>
@@ -1736,6 +1762,12 @@ window.SOUND_ARCHIVE_CONFIG = {
     root.querySelectorAll('[data-tracker-artist-heart]').forEach(b=>b.addEventListener('click',()=>changeArtistHeart(state.songs.find(x=>x.id===b.dataset.trackerArtistHeart),b,1)));
     root.querySelectorAll('[data-tracker-artist-minus]').forEach(b=>b.addEventListener('click',()=>changeArtistHeart(state.songs.find(x=>x.id===b.dataset.trackerArtistMinus),b,-1)));
     root.querySelectorAll('[data-tracker-rank-toggle]').forEach(b=>b.addEventListener('click',()=>{const s=state.songs.find(x=>x.id===b.dataset.trackerRankToggle);if(s)changeSongRankExcluded(s.id,!s.rank_excluded_from,b);}));
+    root.querySelectorAll('[data-tracker-favorite]').forEach(b=>b.addEventListener('click',async()=>{
+      const song=state.songs.find(x=>x.id===b.dataset.trackerFavorite);if(!song||!state.isAdmin||b.disabled)return;
+      b.disabled=true;
+      try{const result=await ensureFavoriteFromListening(song);renderFavorites();renderTop100();toast(result.added?'좋아하는 노래에 추가했습니다. 기존 재생 횟수는 유지됩니다.':'이미 좋아하는 노래에 등록되어 있습니다.');}
+      catch(e){b.disabled=false;toast('좋아하는 노래 등록 실패: '+e.message);}
+    }));
     root.querySelectorAll('[data-song-edit]').forEach(b=>b.addEventListener('click',()=>openSongEditor(b.dataset.songEdit)));
     root.querySelectorAll('[data-song-add]').forEach(b=>b.addEventListener('click',()=>recordSongPlay(b.dataset.songAdd,b)));
   }
