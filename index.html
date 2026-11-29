@@ -375,6 +375,9 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
 .rank-song-info{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;flex:0 0 auto}.rank-song-info button{white-space:nowrap;min-height:30px;border:1px solid #9aa99d;color:#304c37;background:#f3f7f2;border-radius:5px;padding:5px 8px;font-size:11px;cursor:pointer}.rank-song-info button:disabled{opacity:.5}
 @media(max-width:650px){.top100-song-row .rank-song-info{margin-left:auto;gap:4px}.rank-song-info button{min-height:32px;padding:5px 7px}}
 </style>
+<style>
+.lyrics-lookup{border:1px solid var(--line);border-radius:7px;padding:12px}.lyrics-lookup-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#lyricsLookupStatus{font-size:12px;line-height:1.6;margin:8px 0}#lyricsCandidates{display:grid;gap:5px}.lyrics-candidate{border:1px solid var(--line);border-radius:5px;background:#fff;padding:9px;text-align:left;color:var(--ink);font-size:13px;overflow-wrap:anywhere}.lyrics-candidate:hover{background:#eff3ec}.lyrics-lookup small{display:block;margin-top:8px;line-height:1.6}
+</style>
 </head>
 <body>
 <div class="preview-note" role="note">실제 소장품 목록과 개인 기록을 관리하는 취향수집록입니다. 공개 항목만 방문자에게 표시됩니다.</div>
@@ -614,7 +617,7 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
   <div id="loginModal" class="modal-backdrop" hidden><section class="modal login-modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle"><button class="modal-close" data-close="loginModal" aria-label="닫기" type="button">×</button><div class="eyebrow dark">OWNER ACCESS</div><h2 id="loginTitle">관리자 로그인</h2><p>등록과 수정은 승인된 관리자만 할 수 있습니다.</p><form id="loginForm" class="stack-form"><label>이메일<input id="loginEmail" type="email" required autocomplete="username" placeholder="email@example.com"></label><label>비밀번호<input id="loginPassword" type="password" required autocomplete="current-password" placeholder="비밀번호"></label><p id="loginError" class="form-message" role="alert"></p><button class="button button-accent" type="submit">로그인</button></form><p class="login-helper" id="loginHelper">무료 Supabase 프로젝트 연결 후 사용할 수 있습니다.</p></section></div>
   <div id="editorModal" class="modal-backdrop" hidden><section class="modal editor-modal" role="dialog" aria-modal="true" aria-labelledby="editorTitle"><button class="modal-close" data-close="editorModal" aria-label="닫기" type="button">×</button><div class="eyebrow dark">COLLECTION MANAGER</div><h2 id="editorTitle">소장품 추가</h2><form id="albumForm" class="stack-form"><input id="editId" type="hidden"><div class="form-grid"><label>매체 *<select id="editFormat"><option value="LP">LP</option><option value="CD">CD</option><option value="CASSETTE">카세트테이프</option><option value="DVD">DVD</option><option value="BLURAY">블루레이</option></select></label><label>작품 제목 *<input id="editAlbumTitle" required maxlength="250" placeholder="앨범 또는 영화 제목"></label><label id="artistField">아티스트 *<input id="editArtist" maxlength="200" placeholder="음악 아티스트"></label><label>국내·국외 구분<select id="editScope"><option value="UNCLASSIFIED">미분류 (나중에 확인)</option><option value="KR">국내</option><option value="GLOBAL">국외</option></select><small>아티스트 활동 기반 / 영화 제작국 기준. 발매국과 다릅니다.</small></label><label>장르<input id="editGenre" maxlength="100" placeholder="예: 프로그레시브 록, SF"></label><label>연도 (앨범 발매·영화 개봉)<input id="editYear" type="number" min="1888" max="2100"></label><label>레이블<input id="editLabel" maxlength="150"></label><label>판본 발매국<input id="editCountry" maxlength="80"></label><label>판본 설명<input id="editEdition" maxlength="250" placeholder="예: 초반, 감독판, 박스세트"></label><label class="video-only" hidden>감독<input id="editDirector" maxlength="200"></label><label class="video-only" hidden>주요 배우·출연자<input id="editCast" maxlength="400"></label><label class="video-only" hidden>자막 언어<input id="editSubtitles" maxlength="150" placeholder="예: 한국어, 영어"></label><label class="video-only" hidden>지역코드<input id="editRegion" maxlength="40" placeholder="예: ALL, A, 3"></label><label class="video-only" hidden>영상 화질<input id="editQuality" maxlength="60" placeholder="예: 1080p, 4K UHD"></label><label class="video-only" hidden>연결할 음악 아티스트<input id="editRelatedArtist" maxlength="200" placeholder="공연 영상이면 예: Pink Floyd"></label><label>보관 위치 (비공개)<input id="editShelf" maxlength="120" placeholder="예: LP-A-03"></label><label>실제 구입가 (비공개)<input id="editPrice" type="number" min="0" step="1"></label><label>알라딘 정가 (비공개)<input id="editListPrice" type="number" min="0" max="2147483647" step="1"></label><label>알라딘 판매가 · 참고 (비공개)<input id="editSalePrice" type="number" min="0" max="2147483647" step="1"></label><label>감상·시청 횟수 (비공개)<input id="editPlayCount" type="number" min="0" max="10000000" step="1" value="0"><small>LP·CD·카세트는 재생한 횟수, DVD·블루레이는 시청한 횟수입니다.</small></label><label>마지막 감상·시청일 (비공개)<input id="editLastPlayed" type="date"><small>‘오늘 감상 +1’ 버튼을 누르면 자동 기록됩니다.</small></label></div><label>네이버 블로그 게시글 주소<input id="editBlogURL" type="url" maxlength="2048" placeholder="https://blog.naver.com/아이디/글번호"><small>공개 자료는 방문자에게 원문 링크가 표시됩니다.</small></label><label>블로그 대표 사진 주소 (선택)<input id="editExternalImage" type="url" maxlength="2048" placeholder="https://...pstatic.net/..."><small>공개 사진만 연결하세요. 게시글 주소만으로 사진을 자동으로 가져오지는 않습니다. 외부 이미지 차단 시 원문에서 확인할 수 있습니다.</small></label><label>표지 사진<input id="editCover" type="file" accept="image/jpeg,image/png,image/webp"><small>JPG · PNG · WEBP 원본 최대 20MB. 900픽셀로 줄이고 자동 압축하며 동일한 표지는 재사용합니다.</small><small id="editCoverStatus" aria-live="polite"></small></label><label class="checkbox-label"><input id="editPublished" type="checkbox" checked> 방문자에게 공개</label><p id="editorError" class="form-message" role="alert"></p><div class="form-actions"><button class="button button-accent" type="submit">저장하기</button><button id="deleteButton" class="button button-danger" type="button" hidden>음반 삭제</button></div></form></section></div>
   <div id="storyModal" class="modal-backdrop" hidden><section class="modal editor-modal" role="dialog" aria-modal="true" aria-labelledby="storyHeading"><button class="modal-close" data-close="storyModal" aria-label="닫기" type="button">×</button><div class="eyebrow dark">SONG STORIES</div><h2 id="storyHeading">노래 이야기</h2><p id="storySongName"></p><div id="storyRead"></div><form id="storyForm" class="stack-form" hidden><details open><summary>가사 해설</summary><label>가사 해설<textarea id="story_interpretation" rows="5" maxlength="20000" placeholder="비유·상징·주제 / 작사가가 밝힌 의미와 해석 구분"></textarea></label></details><details open><summary>노래의 탄생 배경</summary><label>노래의 탄생 배경<textarea id="story_background" rows="5" maxlength="20000" placeholder="작곡 계기·실제 사건·시대적 배경"></textarea></label></details><details ><summary>음악적 특징</summary><label>음악적 특징<textarea id="story_music_features" rows="5" maxlength="10000" placeholder="장르·악기·편곡·보컬"></textarea></label></details><details ><summary>발매 및 제작 정보</summary><label>발매 및 제작 정보<textarea id="story_release_info" rows="5" maxlength="10000" placeholder="발매일·수록 음반·작사·작곡가"></textarea></label></details><details ><summary>관련 이야기</summary><label>관련 이야기<textarea id="story_anecdotes" rows="5" maxlength="20000" placeholder="인터뷰·녹음 일화"></textarea></label></details><details ><summary>차트 기록</summary><label>차트 기록<textarea id="story_chart_info" rows="5" maxlength="10000" placeholder="차트명·순위·기록 날짜"></textarea></label></details><details ><summary>나의 감상평</summary><label>나의 감상평<textarea id="story_personal_review" rows="5" maxlength="20000" placeholder="개인적인 감상과 추억"></textarea></label></details><details ><summary>참고 자료</summary><label>참고 자료<textarea id="story_sources" rows="5" maxlength="20000" placeholder="출처 제목·날짜·URL / 확인되지 않은 내용 표시"></textarea></label></details><label><input type="checkbox" id="storyPublished"> 해설·배경 및 위에 작성한 내용 공개</label><small>기본값은 비공개입니다. 공개 전 출처와 사실을 확인하고, 가사 전문이나 번역은 여기에 넣지 마세요. 개인 감상평을 포함한 이 양식 전체가 함께 공개됩니다.</small><div class="form-actions"><button type="submit" class="button button-accent">노래 이야기 저장</button><button type="button" id="storyDelete" class="button button-outline">이야기 삭제</button></div></form><p id="storyStatus" role="status"></p></section></div>
-  <div id="lyricsModal" class="modal-backdrop" hidden><section class="modal editor-modal" role="dialog" aria-modal="true" aria-labelledby="lyricsHeading"><button class="modal-close" data-close="lyricsModal" aria-label="닫기" type="button">×</button><div class="eyebrow dark">PRIVATE LYRICS · 관리자 전용</div><h2 id="lyricsHeading">가사</h2><p id="lyricsSongName"></p><form id="lyricsForm" class="stack-form"><details open><summary>원문 가사</summary><label>원문 가사<textarea id="lyricsOriginal" rows="10" maxlength="40000" placeholder="직접 입력 또는 붙여넣기"></textarea></label></details><details open><summary>한국어 번역</summary><label>한국어 번역<textarea id="lyricsTranslation" rows="10" maxlength="40000" placeholder="직접 입력 또는 붙여넣기"></textarea></label></details><label>가사 출처 링크 (선택 · HTTPS)<input id="lyricsSource" type="url" maxlength="2048" placeholder="https://..."></label><a id="lyricsSourceOpen" target="_blank" rel="noopener noreferrer" hidden>저장한 가사 출처 열기 ↗</a><small>원문·번역·출처는 관리자 전용입니다. 공개 목록이나 공개 CSV에는 포함되지 않습니다.</small><p id="lyricsStatus" role="status"></p><div class="form-actions"><button type="submit" class="button button-accent">가사 저장</button><button type="button" id="lyricsDelete" class="button button-outline">가사 삭제</button></div></form></section></div>
+  <div id="lyricsModal" class="modal-backdrop" hidden><section class="modal editor-modal" role="dialog" aria-modal="true" aria-labelledby="lyricsHeading"><button class="modal-close" data-close="lyricsModal" aria-label="닫기" type="button">×</button><div class="eyebrow dark">PRIVATE LYRICS · 관리자 전용</div><h2 id="lyricsHeading">가사</h2><p id="lyricsSongName"></p><form id="lyricsForm" class="stack-form"><div class="lyrics-lookup"><div class="lyrics-lookup-actions"><button type="button" id="lyricsLookup" class="button button-accent button-small" disabled>가사 불러오기</button><a id="lyricsWebSearch" class="button button-outline button-small" target="_blank" rel="noopener noreferrer">가사 웹 검색</a></div><p id="lyricsLookupStatus" role="status">가수명과 곡 제목으로 LRCLIB를 검색합니다.</p><div id="lyricsCandidates"></div><small>이용 권한이 있는 가사만 개인 보관하세요. 검색 결과에서 곡을 선택하면 입력란에 채워집니다. 확인 후 아래 가사 저장 버튼을 누르면 보관됩니다.</small></div><details open><summary>원문 가사</summary><label>원문 가사<textarea id="lyricsOriginal" rows="10" maxlength="40000" placeholder="직접 입력 또는 붙여넣기"></textarea></label></details><details open><summary>한국어 번역</summary><label>한국어 번역<textarea id="lyricsTranslation" rows="10" maxlength="40000" placeholder="직접 입력 또는 붙여넣기"></textarea></label></details><label>가사 출처 링크 (선택 · HTTPS)<input id="lyricsSource" type="url" maxlength="2048" placeholder="https://..."></label><a id="lyricsSourceOpen" target="_blank" rel="noopener noreferrer" hidden>저장한 가사 출처 열기 ↗</a><small>원문·번역·출처는 관리자 전용입니다. 공개 목록이나 공개 CSV에는 포함되지 않습니다.</small><p id="lyricsStatus" role="status"></p><div class="form-actions"><button type="submit" class="button button-accent">가사 저장</button><button type="button" id="lyricsDelete" class="button button-outline">가사 삭제</button></div></form></section></div>
   <div id="favoriteEditorModal" class="modal-backdrop" hidden><section class="modal editor-modal favorite-editor" role="dialog" aria-modal="true" aria-labelledby="favoriteEditorTitle"><button class="modal-close" data-close="favoriteEditorModal" aria-label="닫기" type="button">×</button><div class="eyebrow dark">FAVORITES MANAGER</div><h2 id="favoriteEditorTitle">좋아하는 음악 추가</h2><form id="favoriteForm" class="stack-form"><div class="form-grid"><label>목록<select id="favoriteType"><option value="ARTISTS">좋아하는 가수</option><option value="SONGS">좋아하는 노래</option><option value="ALBUMS">좋아하는 음반</option></select></label><label id="favoriteNameLabel">가수명 *<input id="favoriteName" type="text" maxlength="200" required placeholder="가수 또는 그룹 이름"></label><label class="favorite-title-field" hidden><span id="favoriteTitleLabel">곡 제목 *</span><input id="favoriteSongTitle" type="text" maxlength="250" placeholder="좋아하는 노래 제목"></label><label class="favorite-song-only" hidden>수록 앨범 (선택)<input id="favoriteSongAlbum" maxlength="250" placeholder="없어도 등록할 수 있습니다"></label><label>국내·국외 구분<select id="favoriteScope"><option value="UNCLASSIFIED">미분류 (나중에 확인)</option><option value="KR">국내</option><option value="GLOBAL">국외</option></select></label><label id="favoriteGenreField">장르 (선택)<input id="favoriteGenre" maxlength="100" placeholder="예: 프로그레시브 록"></label><label class="favorite-title-field" hidden>발매 연도 (선택)<input id="favoriteYear" type="number" min="1888" max="2100"></label><label>표시 순서 <input id="favoriteOrder" type="number" min="1" max="999999" step="1" value="1000"><small>숫자가 작을수록 먼저 나옵니다. 순위와는 별개입니다.</small></label></div><label>좋아하는 이유·메모 (선택)<textarea id="favoriteNote" rows="3" maxlength="1000" placeholder="왜 좋아하는지 간단히 적어도 좋습니다."></textarea></label><label class="checkbox-label"><input id="favoritePublished" type="checkbox" checked> 방문자에게 공개 (메모 포함)</label><p class="form-message" id="favoriteError" role="alert"></p><div class="form-actions"><button class="button button-accent" type="submit">저장하기</button><button id="deleteFavoriteButton" type="button" class="button button-danger" hidden>삭제</button></div></form></section></div>
 
   <div id="songEditorModal" class="modal-backdrop" hidden><section class="modal editor-modal" role="dialog" aria-modal="true" aria-labelledby="songEditorTitle">
@@ -2027,7 +2030,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     }catch(e){toast('곡별 CSV 가져오기 실패: '+e.message);await fetchSongs().catch(()=>{});}
   }
   function openModal(id) { $(id).hidden=false; document.body.style.overflow='hidden'; const first=$(id).querySelector('button,input'); first?.focus(); }
-  function closeModal(id) { $(id).hidden=true; if(![...document.querySelectorAll('.modal-backdrop')].some(x=>!x.hidden)) document.body.style.overflow=''; }
+  function closeModal(id) { if(id==='lyricsModal')resetLyricLookup(); $(id).hidden=true; if(![...document.querySelectorAll('.modal-backdrop')].some(x=>!x.hidden)) document.body.style.overflow=''; }
   function openDetail(id) {
     const a=state.records.find(x=>x.id===id); if(!a||(!a.published&&!state.isAdmin))return;
     const priv=state.isAdmin?state.privateData.get(id):null;
@@ -2314,8 +2317,57 @@ window.SOUND_ARCHIVE_CONFIG = {
     finally{if(state.isAdmin&&request===storyRequest){save.disabled=false;del.disabled=!storyCache.has(id);}}
   }
   let lyricsCache=new Map(),lyricsEditing=null,lyricsEpoch=0;
+  let lyricLookupRequest=0,lyricLookupAbort=null;
+  function resetLyricLookup(){
+    lyricLookupRequest++;lyricLookupAbort?.abort();lyricLookupAbort=null;
+    $('lyricsLookup').disabled=true;$('lyricsCandidates').replaceChildren();
+    $('lyricsLookupStatus').textContent='가수명과 곡 제목으로 LRCLIB를 검색합니다.';
+    $('lyricsWebSearch').removeAttribute('href');
+  }
+  const lyricMatchKey=s=>String(s??'').normalize('NFKC').toLocaleLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+  function lyricSearchLink(song){return 'https://www.google.com/search?q='+encodeURIComponent(song.artist_name+' '+song.title+' 가사 lyrics');}
+  async function lookupSongLyrics(){
+    if(!state.isAdmin||!lyricsEditing||$('lyricsModal').hidden||$('lyricsLookup').disabled)return;
+    const song=state.favorites.SONGS.find(x=>x.id===lyricsEditing);if(!song)return;
+    const id=lyricsEditing,req=++lyricLookupRequest;
+    lyricLookupAbort?.abort();const controller=new AbortController();lyricLookupAbort=controller;
+    const active=()=>state.isAdmin&&lyricsEditing===id&&req===lyricLookupRequest&&!$('lyricsModal').hidden;
+    const button=$('lyricsLookup'),status=$('lyricsLookupStatus'),results=$('lyricsCandidates');
+    button.disabled=true;results.replaceChildren();status.textContent='가사 검색 중…';
+    const timeout=setTimeout(()=>controller.abort(),15000);
+    try{
+      const params=new URLSearchParams({artist_name:song.artist_name,track_name:song.title});
+      const response=await fetch('https://lrclib.net/api/search?'+params.toString(),{signal:controller.signal,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
+      if(!response.ok)throw Error(response.status===429?'요청 제한에 도달했습니다. 잠시 후 다시 검색하세요.':'검색 서비스 응답 '+response.status);
+      const data=await response.json();if(!active())return;
+      if(!Array.isArray(data))throw Error('검색 결과 형식을 확인할 수 없습니다.');
+      const entries=data.filter(x=>x&&Number.isSafeInteger(x.id)&&x.id>0&&!x.instrumental&&typeof x.trackName==='string'&&typeof x.artistName==='string'&&typeof x.plainLyrics==='string'&&x.plainLyrics.trim().length>0&&x.plainLyrics.length<=40000);
+      const score=x=>Number(lyricMatchKey(x.trackName)===lyricMatchKey(song.title))*4+Number(lyricMatchKey(x.artistName)===lyricMatchKey(song.artist_name))*4+Number(!!song.album_title&&lyricMatchKey(x.albumName)===lyricMatchKey(song.album_title));
+      entries.sort((a,b)=>score(b)-score(a));
+      if(!entries.length){status.textContent='가사 검색 결과가 없습니다. 가사 웹 검색 또는 직접 입력을 이용하세요.';return;}
+      status.textContent='검색 결과 '+entries.length+'개 · 정확한 곡을 선택하세요.';
+      for(const entry of entries.slice(0,10)){
+        const b=document.createElement('button');b.type='button';b.className='lyrics-candidate';b.textContent=[entry.trackName,entry.artistName,typeof entry.albumName==='string'?entry.albumName:''].filter(Boolean).join(' · ')+(score(entry)>=8?' (가수·제목 일치)':'');
+        b.addEventListener('click',()=>{
+          if(!active())return;
+          if($('lyricsOriginal').value.trim()&&$('lyricsOriginal').value!==entry.plainLyrics&&!confirm('기존 원문 가사를 새로 불러온 가사로 바꿀까요? 기존 번역은 유지됩니다. 저장 전에는 DB가 변경되지 않습니다.'))return;
+          $('lyricsOriginal').value=entry.plainLyrics;
+          const source='https://lrclib.net/api/get/'+entry.id;
+          $('lyricsSource').value=source;
+          $('lyricsSourceOpen').href=source;$('lyricsSourceOpen').hidden=false;
+          $('lyricsForm').querySelector('details').open=true;
+          status.textContent='가사를 입력란에 불러왔습니다. 내용을 확인하고 가사 저장을 누르세요.';
+          $('lyricsStatus').textContent='아직 저장하지 않았습니다.';
+          results.replaceChildren();
+          $('lyricsOriginal').scrollIntoView({block:'nearest',behavior:'smooth'});
+        });
+        results.append(b);
+      }
+    }catch(e){if(active())status.textContent=(e.name==='AbortError'?'검색 시간이 초과되었습니다.':e.message||'가사 검색에 실패했습니다.')+' 가사 웹 검색을 이용할 수 있습니다.';}
+    finally{clearTimeout(timeout);if(active()){button.disabled=false;lyricLookupAbort=null;}}
+  }
   function clearLyrics(){
-    lyricsEpoch++;lyricsCache.clear();lyricsEditing=null;
+    lyricsEpoch++;lyricsCache.clear();lyricsEditing=null;resetLyricLookup();
     $('lyricsForm').reset();$('lyricsSongName').textContent='';$('lyricsStatus').textContent='';$('lyricsSourceOpen').removeAttribute('href');$('lyricsSourceOpen').hidden=true;closeModal('lyricsModal');
   }
   async function fetchLyrics(){
@@ -2328,7 +2380,8 @@ window.SOUND_ARCHIVE_CONFIG = {
   async function openLyrics(id){
     if(!state.isAdmin||!state.client)return;
     const song=state.favorites.SONGS.find(x=>x.id===id);if(!song)return;
-    lyricsEditing=id;const epoch=lyricsEpoch;
+    resetLyricLookup();lyricsEditing=id;const epoch=lyricsEpoch;
+    $('lyricsWebSearch').href=lyricSearchLink(song);
     $('lyricsForm').reset();$('lyricsSongName').textContent=song.artist_name+' · '+song.title;$('lyricsStatus').textContent='불러오는 중…';$('lyricsSourceOpen').hidden=true;$('lyricsSourceOpen').removeAttribute('href');
     const save=$('lyricsForm').querySelector('[type=submit]');save.disabled=true;$('lyricsDelete').disabled=true;openModal('lyricsModal');
     const {data,error}=await state.client.from('favorite_song_lyrics').select('favorite_song_id,original_lyrics,korean_translation,source_url').eq('favorite_song_id',id).maybeSingle();
@@ -2337,7 +2390,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     if(data)lyricsCache.set(id,data);
     $('lyricsOriginal').value=data?.original_lyrics||'';$('lyricsTranslation').value=data?.korean_translation||'';$('lyricsSource').value=data?.source_url||'';
     const url=lyricSourceLink(data?.source_url);if(url){$('lyricsSourceOpen').href=url;$('lyricsSourceOpen').hidden=false;}
-    $('lyricsStatus').textContent=data?'저장된 가사':'아직 저장된 가사가 없습니다.';save.disabled=false;$('lyricsDelete').disabled=!data;
+    $('lyricsStatus').textContent=data?'저장된 가사':'아직 저장된 가사가 없습니다.';save.disabled=false;$('lyricsDelete').disabled=!data;$('lyricsLookup').disabled=false;
   }
   async function saveLyrics(ev,remove=false){
     ev?.preventDefault();if(!state.isAdmin||!state.client||!lyricsEditing)return;
@@ -3833,6 +3886,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('storyForm').addEventListener('submit',saveStory);
     $('storyDelete').addEventListener('click',()=>saveStory(null,true));
     $('lyricsDelete').addEventListener('click',()=>saveLyrics(null,true));
+    $('lyricsLookup').addEventListener('click',lookupSongLyrics);
     $('deleteFavoriteButton').addEventListener('click',deleteFavorite);
     $('editFormat').addEventListener('change',updateEditorFields);
     $('scopeSelect').addEventListener('change',ev=>{state.scope=ev.target.value;render();});
