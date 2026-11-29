@@ -3360,7 +3360,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const rows=parseCSV(await file.text());
       if(rows.length<2) throw Error('첫 줄에 열 이름과 최소 한 건의 작품이 있어야 합니다.');
       if(rows.length>6501) throw Error('한 번에 6500개 이하로 등록해 주세요.');
-      const aliases={artist:['아티스트','가수','artist','공연아티스트'],title:['작품명','제목','영화제목','앨범명','앨범','title','album'],format:['매체','형식','format'],genre:['장르','genre'],origin_scope:['국내국외','국내·국외','지역구분','origin_scope'],year:['발매연도','개봉연도','연도','year'],label:['레이블','배급사','label'],country:['발매국','country'],edition:['판본','edition'],director:['감독','director'],cast_members:['배우','출연자','출연','cast'],subtitle_languages:['자막','자막언어','subtitles'],region_code:['지역코드','region'],video_quality:['화질','영상화질','quality'],related_artist:['관련아티스트','연결아티스트','relatedartist'],published:['공개상태','공개여부','published'],shelf_code:['보관위치(관리자)','보관위치','shelf'],purchase_price:['구입가(관리자)','구입가','price'],play_count:['감상횟수(관리자)','감상횟수','시청횟수','재생횟수','play_count'],last_consumed_on:['마지막감상일(관리자)','마지막감상일','마지막시청일','last_consumed_on']};
+      const aliases={artist:['아티스트','가수','artist','공연아티스트'],title:['작품명','제목','영화제목','앨범명','앨범','title','album'],format:['매체','형식','format'],genre:['장르','genre'],origin_scope:['국내국외','국내·국외','지역구분','origin_scope'],year:['발매연도','개봉연도','연도','year'],label:['레이블','배급사','label'],country:['발매국','country'],edition:['판본','edition'],director:['감독','director'],cast_members:['배우','출연자','출연','cast'],subtitle_languages:['자막','자막언어','subtitles'],region_code:['지역코드','region'],video_quality:['화질','영상화질','quality'],related_artist:['관련아티스트','연결아티스트','relatedartist'],published:['공개상태','공개여부','published'],shelf_code:['보관위치(관리자)','보관위치','shelf'],purchase_price:['구입가(관리자)','구입가','price'],purchased_on:['구입일(관리자)','구입일','purchased_on'],play_count:['감상횟수(관리자)','감상횟수','시청횟수','재생횟수','play_count'],last_consumed_on:['마지막감상일(관리자)','마지막감상일','마지막시청일','last_consumed_on']};
       const columns=rows[0].map(s=>s.trim().toLocaleLowerCase().replace(/\s+/g,''));
       const indices=Object.fromEntries(Object.entries(aliases).map(([key,names])=>[key,columns.findIndex(column=>names.some(name=>name.toLocaleLowerCase().replace(/\s+/g,'')===column))]));
       if(indices.title<0 || indices.format<0) throw Error('CSV 첫 줄에 ‘작품명’(또는 앨범명)과 ‘매체’ 열이 필요합니다. LP·CD·카세트에는 ‘아티스트’ 열도 필요합니다.');
@@ -3381,6 +3381,7 @@ window.SOUND_ARCHIVE_CONFIG = {
         if(rawYear && (!Number.isInteger(year) || year<1888 || year>2100)) throw Error(`${i+1}번째 줄: 연도를 확인해 주세요.`);
         const rawPrice=get(row,'purchase_price'), price=rawPrice ? Number(rawPrice.replace(/[,원\s]/g,'')) : null;
         if(rawPrice && (!Number.isFinite(price) || price<0)) throw Error(`${i+1}번째 줄: 구입가가 올바르지 않습니다.`);
+        const purchasedOn=get(row,'purchased_on')||null;if(purchasedOn&&(rediscoverDayNumber(purchasedOn)===null||purchasedOn<'1900-01-01'||purchasedOn>rediscoverToday()))throw Error(`${i+1}번째 줄: 구입일을 확인하세요.`);
         const rawCount=get(row,'play_count');
         const count=rawCount===''?0:Number(rawCount);
         if(!Number.isInteger(count)||count<0||count>10000000)throw Error(`${i+1}번째 줄: 감상 횟수는 0 이상 정수여야 합니다.`);
@@ -3393,13 +3394,13 @@ window.SOUND_ARCHIVE_CONFIG = {
         const key=normalizedKey(item);
         if(existing.has(key)){skipped++;continue;}
         existing.add(key);
-        entries.push({item,shelf:get(row,'shelf_code'),price,count,last});
+        entries.push({item,shelf:get(row,'shelf_code'),price,purchasedOn,count,last});
       }
       if(!entries.length){toast(`등록할 새 소장품 없음 · 중복 ${skipped}건`);return;}
       if(!confirm(`새 소장품 ${entries.length}개 등록\n기존·파일 내 중복 ${skipped}개 건너뜀\n\n파일 내용을 확인했다면 ‘확인’을 눌러 등록하세요.`))return;
       let saved=0;
-      const plain=entries.filter(e=>!e.shelf&&e.price===null&&e.count===0&&!e.last);
-      const detailed=entries.filter(e=>e.shelf||e.price!==null||e.count>0||e.last);
+      const plain=entries.filter(e=>!e.shelf&&e.price===null&&!e.purchasedOn&&e.count===0&&!e.last);
+      const detailed=entries.filter(e=>e.shelf||e.price!==null||e.purchasedOn||e.count>0||e.last);
       const importButton=$('importButton'),oldText=importButton.textContent;
       importButton.disabled=true;
       try{
@@ -3415,8 +3416,8 @@ window.SOUND_ARCHIVE_CONFIG = {
         const result=await state.client.from('album_records').insert(entry.item).select('id').single();
         if(result.error)throw Error(`${saved}개 등록 후 실패: ${result.error.message}`);
         saved++;
-        if(entry.shelf || entry.price!==null || entry.count>0 || entry.last){
-          const privateResult=await state.client.from('album_private').insert({album_id:result.data.id,shelf_code:entry.shelf||null,purchase_price:entry.price,play_count:entry.count,last_consumed_on:entry.last});
+        if(entry.shelf || entry.price!==null || entry.purchasedOn || entry.count>0 || entry.last){
+          const privateResult=await state.client.from('album_private').insert({album_id:result.data.id,shelf_code:entry.shelf||null,purchase_price:entry.price,purchased_on:entry.purchasedOn,play_count:entry.count,last_consumed_on:entry.last});
           if(privateResult.error)throw Error(`${saved}개 등록 후 비공개 정보 저장 실패: ${privateResult.error.message}`);
         }
       }
