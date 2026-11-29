@@ -1031,15 +1031,25 @@ window.SOUND_ARCHIVE_CONFIG = {
   function parseYoutubeSongTitle(raw){
     const line=String(raw??'').trim().replace(/^#{1,6}\s+/,'').trim();
     if(!line||/^(https?:\/\/|www\.)/i.test(line)||/[\r\n]/.test(line))return null;
-    const match=line.match(/^(.+?)\s+[-–—−]\s+(.+)$/);
+    // Prefer a separator with spaces, so hyphens inside artist names survive.
+    const match=line.match(/^(.+?)\s+[-–—−‐‑－]\s+(.+)$/)
+      ||line.match(/^(.+?)\s+[-–—−‐‑－]\s*(.+)$/)
+      ||line.match(/^(.+?)[-–—−‐‑－]\s+(.+)$/)
+      ||line.match(/^(.+?)[-–—−‐‑－](.+)$/);
     if(!match)return null;
     const artist=match[1].trim(),title=match[2].trim().replace(/\s*[\[(](?:official\s+(?:music\s+)?video|official\s+audio|official\s+lyric\s+video|lyrics|lyric\s+video|official\s+visualizer)[\])]\s*$/i,'').trim();
     return artist&&title&&artist.length<=200&&title.length<=250?{artist,title}:null;
   }
+  let quickSongBusy=false;
   function previewYoutubeSongPaste(){
     const field=$('quickSongPaste'),hint=$('quickSongPasteHint'),button=$('quickSongPasteCount'),raw=field.value.trim();
+    if(quickSongBusy)return null;
     const parsed=parseYoutubeSongTitle(raw);button.disabled=!parsed;
-    if(!parsed){hint.textContent=raw?'가수명 - 노래 제목 형식으로 붙여넣으세요. 영상 주소는 지원하지 않습니다.':'제목을 붙여넣으면 가수명과 곡 제목이 자동 입력됩니다.';return null;}
+    if(!parsed){
+      if(raw){$('quickSongArtist').value='';$('quickSongTitle').value='';delete $('quickSongTitle').dataset.lookupAlbum;}
+      hint.textContent=raw?'가수명-노래 제목 형식으로 입력하세요. 직접 입력하려면 위 붙여넣기 칸을 비우세요.':'제목을 붙여넣으면 가수명과 곡 제목이 자동 입력됩니다.';
+      updateQuickSongButtons();return null;
+    }
     $('quickSongArtist').value=parsed.artist;$('quickSongTitle').value=parsed.title;delete $('quickSongTitle').dataset.lookupAlbum;
     hint.textContent='가수: '+parsed.artist+' / 곡: '+parsed.title+' · 확인 후 등록하세요.';
     updateQuickSongButtons();return parsed;
@@ -1047,16 +1057,21 @@ window.SOUND_ARCHIVE_CONFIG = {
   async function saveYoutubeSongPaste(){
     const b=$('quickSongPasteCount');if(b.disabled||!state.isAdmin||!state.client)return;
     if(!previewYoutubeSongPaste())return;
-    const saved=await quickSongAction('count');
-    if(saved){$('quickSongPaste').value='';$('quickSongPasteHint').textContent='등록 및 재생 +1 완료. 다음 제목을 붙여넣으세요.';b.disabled=true;}
+    await quickSongAction('count');
   }
   function updateQuickSongButtons(){
     const hasTitle=!!$('quickSongTitle').value.trim();
+    const raw=$('quickSongPaste').value.trim(),valid=!!parseYoutubeSongTitle(raw),blocked=quickSongBusy||(!!raw&&!valid);
     $('quickSongSubmit').textContent=hasTitle?'검색하고 재생 +1':'가수 검색';
-    $('quickSongCountOnly').disabled=!hasTitle;
+    $('quickSongSubmit').disabled=blocked;
+    $('quickSongOnly').disabled=blocked;
+    $('quickSongCountOnly').disabled=blocked||!hasTitle;
+    $('quickSongPasteCount').disabled=quickSongBusy||!valid;
   }
   async function quickSongAction(mode){
-    if(!state.isAdmin||!state.client)return;
+    if(!state.isAdmin||!state.client||quickSongBusy)return;
+    const raw=$('quickSongPaste').value.trim();
+    if(raw&&!parseYoutubeSongTitle(raw)){previewYoutubeSongPaste();return;}
     const form=$('quickSongForm');if(!form.reportValidity())return;
     const artist=$('quickSongArtist').value.trim(),title=$('quickSongTitle').value.trim();
     const status=$('quickSongStatus');if(!artist){status.textContent='가수명을 입력하세요.';return;}
@@ -1070,14 +1085,19 @@ window.SOUND_ARCHIVE_CONFIG = {
     const url=youtubeSongURL(base.artist_name,base.title);
     if(mode==='search'){window.location.assign(url);return;}
     if(songPlayInFlight.has(songIdentity(base)))return;
-    const controls=[...form.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);
+    quickSongBusy=true;
+    const controls=[...form.querySelectorAll('button,input')];const oldDisabled=controls.map(b=>b.disabled);controls.forEach(b=>b.disabled=true);
     status.textContent='기록 저장 중…';
     try{
       const saved=await countCollectionSong(base);
       status.textContent=saved?'곡별 재생 +1 저장 완료':'저장하지 못했습니다. 화면에 표시된 오류를 확인해 주세요. 검색만 버튼은 별도로 이용할 수 있습니다.';
+      if(saved&&raw){
+        $('quickSongPaste').value='';$('quickSongArtist').value='';$('quickSongTitle').value='';delete $('quickSongTitle').dataset.lookupAlbum;
+        $('quickSongPasteHint').textContent='등록 및 재생 +1 완료. 다음 제목을 붙여넣으세요.';
+      }
       if(saved&&mode==='both')window.location.assign(url);
       return saved;
-    }finally{controls.forEach(b=>b.disabled=false);updateQuickSongButtons();$('quickSongPasteCount').disabled=!parseYoutubeSongTitle($('quickSongPaste').value);}
+    }finally{quickSongBusy=false;controls.forEach((b,i)=>b.disabled=oldDisabled[i]);updateQuickSongButtons();}
   }
   async function listenFromLink(ev,base){
     // Public visitors never write listening records. Modifier clicks retain the browser's native link behavior.
@@ -3209,7 +3229,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('quickSongForm').addEventListener('submit',ev=>{ev.preventDefault();quickSongAction('both');});
     $('quickSongTitle').addEventListener('input',updateQuickSongButtons);
     $('quickSongPaste').addEventListener('input',previewYoutubeSongPaste);
-    $('quickSongPaste').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();saveYoutubeSongPaste();}});
+    $('quickSongPaste').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing&&ev.keyCode!==229){ev.preventDefault();saveYoutubeSongPaste();}});
     $('quickSongPasteCount').addEventListener('click',saveYoutubeSongPaste);
     window.addEventListener('pageshow',updateQuickSongButtons);
     updateQuickSongButtons();
