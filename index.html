@@ -877,7 +877,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   function filteredData() {
     let list=visibleData().filter(a => {
       const text=[a.artist,a.title,a.genre,a.director,a.cast_members,a.related_artist,a.edition,...featuredTracks(a).map(t=>t.title)]
-        .map(v=>safeText(v)).join(' ').toLocaleLowerCase();
+        .flatMap(v=>[safeText(v),...artistAliasNames(v)]).join(' ').toLocaleLowerCase();
       return categoryMatches(a) && (state.format==='ALL'||a.format===state.format)
         && (state.genre==='ALL'||a.genre===state.genre)
         && (state.scope==='ALL'||cleanOrigin(a.origin_scope)===state.scope) && text.includes(state.search);
@@ -983,7 +983,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     if(!state.isAdmin){$('quickOwnedInput').value='';status.textContent='';return;}
     const term=$('quickOwnedInput').value.trim().toLocaleLowerCase();
     if(!term){status.textContent='검색 결과에서 바로 음반 감상 +1을 기록할 수 있습니다.';return;}
-    const found=visibleData().filter(a=>isMusic(a)&&[a.artist,a.title,a.edition].map(safeText).join(' ').toLocaleLowerCase().includes(term)).sort((a,b)=>safeText(a.artist).localeCompare(safeText(b.artist),'ko')||safeText(a.title).localeCompare(safeText(b.title),'ko'));
+    const found=visibleData().filter(a=>isMusic(a)&&globalSearchMatches([a.artist,a.title,a.edition],term)).sort((a,b)=>safeText(a.artist).localeCompare(safeText(b.artist),'ko')||safeText(a.title).localeCompare(safeText(b.title),'ko'));
     status.textContent=found.length.toLocaleString('ko-KR')+'개 검색됨'+(found.length>8?' · 처음 8개 표시':'');more.hidden=!found.length;
     for(const a of found.slice(0,8)){const wrap=document.createElement('div'),b=document.createElement('button'),add=document.createElement('button');wrap.className='quick-owned-row';b.type='button';b.className='quick-owned-result';const info=document.createElement('span'),title=document.createElement('strong'),meta=document.createElement('small'),action=document.createElement('span');title.textContent=a.title;meta.textContent=[a.artist,displayFormat(a.format),a.year||'연도 미상',a.edition,'감상 '+(Number(state.privateData.get(a.id)?.play_count)||0)+'회'].filter(Boolean).join(' · ');action.textContent='열기 ›';info.append(title,meta);b.append(info,action);b.addEventListener('click',()=>openDetail(a.id));add.type='button';add.className='button button-accent button-small quick-owned-add';add.textContent=quickAlbumWrites.has(a.id)?'기록 중…':'감상 +1';add.disabled=quickAlbumWrites.has(a.id);add.setAttribute('aria-label',a.title+' 음반 감상 1회 추가');add.addEventListener('click',()=>recordPlay(a.id,add));wrap.append(b,add);list.append(wrap);}
   }
@@ -1010,9 +1010,10 @@ window.SOUND_ARCHIVE_CONFIG = {
     if(songPlayInFlight.has(identity))return false;
     songPlayInFlight.add(identity);
     try{
-      const {data,error}=await state.client.from('song_listening_records').select('id,artist_name,title,is_active').eq('artist_name',base.artist_name);
-      if(error)throw error;
-      let song=(data||[]).find(x=>songIdentity(x)===identity);
+      const names=[...new Set([base.artist_name,...artistAliasNames(base.artist_name),...state.songs.filter(x=>songIdentity(x)===identity).map(x=>x.artist_name)])];
+      const matching=[];for(let start=0;;start+=500){const {data,error}=await state.client.from('song_listening_records').select('id,artist_name,title,is_active').in('artist_name',names).order('id').range(start,start+499);if(error)throw error;matching.push(...(data||[]).filter(x=>songIdentity(x)===identity));if(!data||data.length<500)break;}
+      if(matching.length>1){toast('같은 곡의 기존 기록이 여러 개입니다. 중복 검토 후 해당 곡을 직접 선택하세요.');return false;}
+      let song=matching[0];
       if(song&&!song.is_active){toast('기록 중단된 곡입니다. 노래 관리에서 재개하세요.');return false;}
       if(!song){
         const saved=await state.client.from('song_listening_records').insert(base).select('id,is_active').single();
@@ -1028,8 +1029,8 @@ window.SOUND_ARCHIVE_CONFIG = {
     const key=s=>norm(s).replace(/[\s\p{P}]/gu,'');
     const q=key(query);if(!q)return [];
     const names=new Map();
-    for(const raw of source){const name=String(raw??'').trim();if(name&&!names.has(key(name)))names.set(key(name),name);}
-    return [...names.values()].filter(n=>key(n).includes(q)).sort((a,b)=>Number(!key(a).startsWith(q))-Number(!key(b).startsWith(q))||a.localeCompare(b,'ko')).slice(0,12);
+    for(const raw of source){const name=canonicalArtistName(raw);if(name&&!names.has(collectionArtistKey(name)))names.set(collectionArtistKey(name),name);}
+    const matches=n=>artistAliasNames(n).some(x=>key(x).includes(q));return [...names.values()].filter(matches).sort((a,b)=>Number(!key(a).startsWith(q))-Number(!key(b).startsWith(q))||a.localeCompare(b,'ko')).slice(0,12);
   }
   function currentArtistNames(){
     if(!state.isAdmin)return [];
@@ -1383,8 +1384,14 @@ window.SOUND_ARCHIVE_CONFIG = {
   let artistHeartScores=new Map();
   const artistHeartPending=new Set();
   const artistHeartScore=f=>Number(artistHeartScores.get(f?.id))||0;
-  function canonicalArtistName(name){const s=String(name??'').trim();return ['redvelvet','레드벨벳'].includes(s.normalize('NFKC').replace(/\s/g,'').toLowerCase())?'레드벨벳':s;}
-  const collectionArtistKey=name=>canonicalArtistName(name).toLocaleLowerCase();
+  const identityText=v=>String(v??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase();
+  const artistAliasGroups=[['레드벨벳','Red Velvet','RedVelvet'],['The Beatles','Beatles','비틀즈','더 비틀즈'],['ABBA','아바'],['Pink Floyd','핑크 플로이드','핑크플로이드'],['Queen','퀸'],['BTS','방탄소년단'],['BLACKPINK','블랙핑크','Black Pink'],['TWICE','트와이스'],["Girls' Generation",'Girls’ Generation','소녀시대','SNSD']];
+  const artistAliasMap=new Map(artistAliasGroups.flatMap(group=>group.map(name=>[identityText(name),group])));
+  function canonicalArtistName(name){const raw=String(name??'').trim();return artistAliasMap.get(identityText(raw))?.[0]||raw;}
+  const collectionArtistKey=name=>identityText(canonicalArtistName(name));
+  function artistAliasNames(name){return artistAliasMap.get(identityText(name))||[String(name??'').trim()];}
+  function artistNameMatches(name,query){const q=identityText(query);return !q||artistAliasNames(name).some(x=>identityText(x).includes(q));}
+  const favoriteIdentity=(type,a)=>type==='ARTISTS'?collectionArtistKey(a.name):JSON.stringify([collectionArtistKey(a.artist_name),identityText(a.title)]);
   const artistHeartKey=a=>collectionArtistKey(a.name||a.artist_name);
   const artistHeartRow=a=>state.favorites.ARTISTS.find(f=>artistHeartKey(f)===artistHeartKey(a));
   function artistHeartMarkup(a,attr){
@@ -1520,7 +1527,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const albums=state.records.filter(a=>isMusic(a)&&canShow(a)),favArtists=(state.favorites.ARTISTS||[]).filter(canShow),favAlbums=(state.favorites.ALBUMS||[]).filter(canShow),favSongs=(state.favorites.SONGS||[]).filter(canShow),concerts=state.concerts.filter(canShow),plays=admin?state.songs.filter(x=>x.is_active):[];
     const names=new Map();
     for(const name of [...albums.map(x=>x.artist),...favArtists.map(x=>x.name),...favAlbums.map(x=>x.artist_name),...favSongs.map(x=>x.artist_name),...concerts.map(x=>x.artist),...plays.map(x=>x.artist_name)]){const key=collectionArtistKey(name);if(key&&!names.has(key))names.set(key,canonicalArtistName(name));}
-    const term=collectionArtistKey($('artistHubInput').value),choices=[...names.entries()].filter(([k])=>!term||k.includes(term)).sort((a,b)=>a[1].localeCompare(b[1],'ko'));
+    const term=$('artistHubInput').value,choices=[...names.entries()].filter(([,name])=>artistNameMatches(name,term)).sort((a,b)=>a[1].localeCompare(b[1],'ko'));
     const pages=Math.max(1,Math.ceil(choices.length/30));artistHubPage=Math.min(artistHubPage,pages);
     if(artistHubSelected&&!names.has(artistHubSelected))artistHubSelected='';
     if(!artistHubSelected&&choices.length===1)artistHubSelected=choices[0][0];
@@ -1545,7 +1552,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   let globalSearchPage=1;
   function clearGlobalSearch(){globalSearchPage=1;$('globalSearchInput').value='';$('globalSearchKind').value='ALL';$('globalSearchResults').replaceChildren();$('globalSearchStatus').textContent='';$('globalSearchPage').textContent='';$('globalSearchPager').hidden=true;}
   const globalSearchNorm=v=>safeText(v).normalize('NFKC').toLocaleLowerCase().replace(/\s+/g,' ').trim();
-  function globalSearchMatches(fields,query){const hay=fields.map(globalSearchNorm).join(' ');const expanded=hay.replace(/red\s*velvet|레드\s*벨벳/g,'red velvet 레드벨벳');const q=globalSearchNorm(query).replace(/red\s*velvet|레드\s*벨벳/g,'레드벨벳');return q.split(' ').filter(Boolean).every(t=>expanded.includes(t));}
+  function globalSearchMatches(fields,query){const hay=fields.flatMap(v=>[v,...artistAliasNames(v)]).map(globalSearchNorm).join(' ');return globalSearchNorm(query).split(' ').filter(Boolean).every(t=>hay.includes(t));}
   function renderGlobalSearch(){
     if(archiveView()!=='search')return;
     const root=$('globalSearchResults'),status=$('globalSearchStatus'),pager=$('globalSearchPager'),select=$('globalSearchKind');if(!root)return;
@@ -2020,7 +2027,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     renderTop100();
   }
   // SONG TRACKER: independent of the public favorite-songs list and physical media.
-  const songIdentity=x=>`${collectionArtistKey(x.artist_name)}┃${safeText(x.title).trim().toLocaleLowerCase()}`;
+  const songIdentity=x=>favoriteIdentity('SONGS',x);
   const songRankPending=new Set();
   async function changeSongRankExcluded(id,excluded,b){
     if(!state.isAdmin||!state.client||songRankPending.has(id))return;
@@ -2262,7 +2269,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const existing=new Set(state.songs.map(songIdentity));
       let skipped=0;const items=[];
       for(let i=1;i<lines.length;i++){
-        const r=lines[i],artist_name=get(r,ix.artist),title=get(r,ix.title);
+        const r=lines[i],artist_name=canonicalArtistName(get(r,ix.artist)),title=get(r,ix.title);
         if(!artist_name&&!title)continue;
         if(!artist_name||!title||artist_name.length>200||title.length>250)throw Error(`${i+1}행 가수명·노래제목을 확인하세요.`);
         const key=songIdentity({artist_name,title});if(existing.has(key)){skipped++;continue;}existing.add(key);
@@ -2804,7 +2811,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const owned=type==='ALBUMS'?state.records.find(a=>isMusic(a)&&comparable(a.artist)===comparable(name)&&comparable(a.title)===comparable(title)):null;
       const known=owned||state.favorites.ARTISTS.find(a=>comparable(a.name)===comparable(name))||state.records.find(a=>isMusic(a)&&comparable(a.artist)===comparable(name));
       const scope=cleanOrigin(known?.origin_scope|| (state.favoriteScope==='ALL'?'UNCLASSIFIED':state.favoriteScope));
-      const existing=state.favorites[type].some(a=>type==='ARTISTS'?comparable(a.name)===comparable(name):comparable(a.artist_name)===comparable(name)&&comparable(a.title)===comparable(title));
+      const existing=state.favorites[type].some(a=>favoriteIdentity(type,a)===favoriteIdentity(type,{name,artist_name:name,title}));
       if(existing){status.textContent='이미 등록되어 있습니다.';return;}
       const common={origin_scope:scope,genre:known?.genre||null,published:true};
       const row=type==='ARTISTS'?{...common,name}:{...common,artist_name:name,title,...(type==='ALBUMS'?{release_year:owned?.year||null}:type==='SONGS'?{album_title:selectedLookupAlbum($('quickFavoriteTitle'),name,title)}:{})};
@@ -2962,7 +2969,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       if(!Number.isInteger(order)||order<1||order>999999)throw Error('표시 순서는 1~999999 사이의 정수를 입력하세요.');
       const item=type==='ARTISTS'?{name,genre:$('favoriteGenre').value.trim()||null,origin_scope:$('favoriteScope').value,note:$('favoriteNote').value.trim()||null,sort_order:order,published:$('favoritePublished').checked}:{artist_name:name,title,genre:$('favoriteGenre').value.trim()||null,origin_scope:$('favoriteScope').value,album_title:$('favoriteSongAlbum').value.trim()||null,release_year:$('favoriteYear').value?Number($('favoriteYear').value):null,note:$('favoriteNote').value.trim()||null,sort_order:order,published:$('favoritePublished').checked};
       if(type==='ALBUMS')delete item.album_title;
-      const duplicate=state.favorites[type].some(a=>a.id!==state.favoriteEditing?.id && (type==='ARTISTS'?comparable(a.name)===comparable(name):comparable(a.artist_name)===comparable(name)&&comparable(a.title)===comparable(title)));
+      const duplicate=state.favorites[type].some(a=>a.id!==state.favoriteEditing?.id&&favoriteIdentity(type,a)===favoriteIdentity(type,{name,artist_name:name,title}));
       if(duplicate)throw Error('이미 등록된 가수 또는 곡입니다. 목록을 확인해 주세요.');
       const q=state.client.from(favoriteTable(type));
       const {error}=state.favoriteEditing?await q.update(item).eq('id',state.favoriteEditing.id):await q.insert(item);
@@ -3007,10 +3014,10 @@ window.SOUND_ARCHIVE_CONFIG = {
       if(nArtist<0)throw Error('첫 행에 ‘가수명’ 열이 필요합니다.');
       const type=nSong>=0?'SONGS':nFavoriteAlbum>=0?'ALBUMS':'ARTISTS';
       const get=(r,i)=>i<0?'':safeText(r[i]).trim();
-      const existing=new Set(state.favorites[type].map(a=>type==='ARTISTS'?comparable(a.name):comparable(a.artist_name)+'┃'+comparable(a.title)));
+      const existing=new Set(state.favorites[type].map(a=>favoriteIdentity(type,a)));
       let skipped=0;const inserts=[];
       for(let i=1;i<rows.length;i++) {
-        const row=rows[i],name=get(row,nArtist),title=get(row,type==='ALBUMS'?nFavoriteAlbum:nSong),note=get(row,nNote);
+        const row=rows[i],name=canonicalArtistName(get(row,nArtist)),title=get(row,type==='ALBUMS'?nFavoriteAlbum:nSong),note=get(row,nNote);
         if(!name&&!title)continue;
         if(!name||(type!=='ARTISTS'&&!title))throw Error(`${i+1}행에 가수명 또는 제목이 없습니다.`);
         const rawOrder=get(row,nOrder),sort_order=rawOrder?Number(rawOrder):1000;
@@ -3019,7 +3026,7 @@ window.SOUND_ARCHIVE_CONFIG = {
         if(rawYear&&(!Number.isInteger(year)||year<1888||year>2100))throw Error(`${i+1}행의 연도가 잘못되었습니다.`);
         const genre=get(row,nGenre),album=get(row,nAlbum),scope=parseOrigin(get(row,nScope));
         if(name.length>200||title.length>250||note.length>1000||genre.length>100||album.length>250)throw Error(`${i+1}행의 글자 수가 너무 많습니다.`);
-        const key=type==='ARTISTS'?comparable(name):comparable(name)+'┃'+comparable(title);
+        const key=favoriteIdentity(type,{name,artist_name:name,title});
         if(existing.has(key)){skipped++;continue;}
         existing.add(key);
         const published=!['비공개','false','no','0'].includes(get(row,nPublic).toLocaleLowerCase());
@@ -3233,8 +3240,9 @@ window.SOUND_ARCHIVE_CONFIG = {
     return rows;
   }
   function normalizedKey(a) {
-    return [a.artist||'',a.director||'',a.title,a.format,a.edition||''].map(x=>safeText(x).trim().toLocaleLowerCase()).join('┃');
+    return JSON.stringify([collectionArtistKey(a.artist),...[a.director,a.title,a.format,a.edition,a.year,a.label,a.country,a.region_code,a.video_quality,a.subtitle_languages].map(identityText)]);
   }
+  function albumSimilarKey(a){return JSON.stringify([collectionArtistKey(a.artist),identityText(a.director),identityText(a.title),identityText(a.format)]);}
   async function importCSV(ev) {
     const file=ev.target.files?.[0]; ev.target.value='';
     if (!file || !state.isAdmin || !state.client) return;
@@ -3252,7 +3260,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const existing=new Set(state.records.map(normalizedKey));
       let skipped=0; const entries=[];
       for(let i=1;i<rows.length;i++) {
-        const row=rows[i], artist=get(row,'artist'), title=get(row,'title');
+        const row=rows[i], artist=canonicalArtistName(get(row,'artist')), title=get(row,'title');
         if(!artist && !title) continue;
         if(!title) throw Error(`${i+1}번째 줄: 작품명이 비어 있습니다.`);
         if(artist.length>200 || title.length>250) throw Error(`${i+1}번째 줄: 제목 또는 아티스트명이 너무 깁니다.`);
@@ -3648,6 +3656,8 @@ window.SOUND_ARCHIVE_CONFIG = {
     try {
       const a={artist:$('editArtist').value.trim()||null,title:$('editAlbumTitle').value.trim(),format:$('editFormat').value,genre:$('editGenre').value.trim()||null,origin_scope:$('editScope').value,year:$('editYear').value?Number($('editYear').value):null,label:$('editLabel').value.trim()||null,country:$('editCountry').value.trim()||null,edition:$('editEdition').value.trim()||null,director:$('editDirector').value.trim()||null,cast_members:$('editCast').value.trim()||null,subtitle_languages:$('editSubtitles').value.trim()||null,region_code:$('editRegion').value.trim()||null,video_quality:$('editQuality').value.trim()||null,related_artist:$('editRelatedArtist').value.trim()||null,published:$('editPublished').checked};
       if(!a.title || (!isVideo(a) && !a.artist))throw Error('작품명과 음악 아티스트를 확인하세요.');
+      const original=state.records.find(x=>x.id===state.editing);if(a.artist&&a.artist!==original?.artist)a.artist=canonicalArtistName(a.artist);
+      if(!original||normalizedKey(a)!==normalizedKey(original)){const duplicates=state.records.filter(x=>x.id!==state.editing&&normalizedKey(x)===normalizedKey(a));const similar=state.records.filter(x=>x.id!==state.editing&&albumSimilarKey(x)===albumSimilarKey(a));if(duplicates.length&&!confirm('같은 가수·작품·매체·판본 정보의 소장품 '+duplicates.length+'개가 있습니다. 실제 별도 소장 사본일 때만 확인하세요.'))return;if(!duplicates.length&&similar.length&&!confirm('같은 작품과 매체가 '+similar.length+'개 있습니다. 다른 판본 또는 소장 사본인지 확인하고 등록할까요?'))return;}
       Object.assign(a,readBlogFields('edit'));
       const file=$('editCover').files[0];
       const oldCover=state.records.find(x=>x.id===state.editing)?.cover_url||'';
