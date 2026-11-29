@@ -583,7 +583,7 @@
   </main>
   <div id="detailModal" class="modal-backdrop" hidden><section class="modal detail-modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><button class="modal-close" data-close="detailModal" aria-label="닫기" type="button">×</button><div id="detailContent"></div></section></div>
   <div id="loginModal" class="modal-backdrop" hidden><section class="modal login-modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle"><button class="modal-close" data-close="loginModal" aria-label="닫기" type="button">×</button><div class="eyebrow dark">OWNER ACCESS</div><h2 id="loginTitle">관리자 로그인</h2><p>등록과 수정은 승인된 관리자만 할 수 있습니다.</p><form id="loginForm" class="stack-form"><label>이메일<input id="loginEmail" type="email" required autocomplete="username" placeholder="email@example.com"></label><label>비밀번호<input id="loginPassword" type="password" required autocomplete="current-password" placeholder="비밀번호"></label><p id="loginError" class="form-message" role="alert"></p><button class="button button-accent" type="submit">로그인</button></form><p class="login-helper" id="loginHelper">무료 Supabase 프로젝트 연결 후 사용할 수 있습니다.</p></section></div>
-  <div id="editorModal" class="modal-backdrop" hidden><section class="modal editor-modal" role="dialog" aria-modal="true" aria-labelledby="editorTitle"><button class="modal-close" data-close="editorModal" aria-label="닫기" type="button">×</button><div class="eyebrow dark">COLLECTION MANAGER</div><h2 id="editorTitle">소장품 추가</h2><form id="albumForm" class="stack-form"><input id="editId" type="hidden"><div class="form-grid"><label>매체 *<select id="editFormat"><option value="LP">LP</option><option value="CD">CD</option><option value="CASSETTE">카세트테이프</option><option value="DVD">DVD</option><option value="BLURAY">블루레이</option></select></label><label>작품 제목 *<input id="editAlbumTitle" required maxlength="250" placeholder="앨범 또는 영화 제목"></label><label id="artistField">아티스트 *<input id="editArtist" maxlength="200" placeholder="음악 아티스트"></label><label>국내·국외 구분<select id="editScope"><option value="UNCLASSIFIED">미분류 (나중에 확인)</option><option value="KR">국내</option><option value="GLOBAL">국외</option></select><small>아티스트 활동 기반 / 영화 제작국 기준. 발매국과 다릅니다.</small></label><label>장르<input id="editGenre" maxlength="100" placeholder="예: 프로그레시브 록, SF"></label><label>연도 (앨범 발매·영화 개봉)<input id="editYear" type="number" min="1888" max="2100"></label><label>레이블<input id="editLabel" maxlength="150"></label><label>판본 발매국<input id="editCountry" maxlength="80"></label><label>판본 설명<input id="editEdition" maxlength="250" placeholder="예: 초반, 감독판, 박스세트"></label><label class="video-only" hidden>감독<input id="editDirector" maxlength="200"></label><label class="video-only" hidden>주요 배우·출연자<input id="editCast" maxlength="400"></label><label class="video-only" hidden>자막 언어<input id="editSubtitles" maxlength="150" placeholder="예: 한국어, 영어"></label><label class="video-only" hidden>지역코드<input id="editRegion" maxlength="40" placeholder="예: ALL, A, 3"></label><label class="video-only" hidden>영상 화질<input id="editQuality" maxlength="60" placeholder="예: 1080p, 4K UHD"></label><label class="video-only" hidden>연결할 음악 아티스트<input id="editRelatedArtist" maxlength="200" placeholder="공연 영상이면 예: Pink Floyd"></label><label>보관 위치 (비공개)<input id="editShelf" maxlength="120" placeholder="예: LP-A-03"></label><label>구입가 (비공개)<input id="editPrice" type="number" min="0" step="1"></label><label>감상·시청 횟수 (비공개)<input id="editPlayCount" type="number" min="0" max="10000000" step="1" value="0"><small>LP·CD·카세트는 재생한 횟수, DVD·블루레이는 시청한 횟수입니다.</small></label><label>마지막 감상·시청일 (비공개)<input id="editLastPlayed" type="date"><small>‘오늘 감상 +1’ 버튼을 누르면 자동 기록됩니다.</small></label></div><label>네이버 블로그 게시글 주소<input id="editBlogURL" type="url" maxlength="2048" placeholder="https://blog.naver.com/아이디/글번호"><small>공개 자료는 방문자에게 원문 링크가 표시됩니다.</small></label><label>블로그 대표 사진 주소 (선택)<input id="editExternalImage" type="url" maxlength="2048" placeholder="https://...pstatic.net/..."><small>공개 사진만 연결하세요. 게시글 주소만으로 사진을 자동으로 가져오지는 않습니다. 외부 이미지 차단 시 원문에서 확인할 수 있습니다.</small></label><label>표지 사진<input id="editCover" type="file" accept="image/jpeg,image/png,image/webp"><small>JPG · PNG · WEBP 원본 최대 20MB. 900픽셀로 줄이고 자동 압축하며 동일한 표지는 재사용합니다.</small><small id="editCoverStatus" aria-live="polite"></small></label><label class="checkbox-label"><input id="editPublished" type="checkbox" checked> 방문자에게 공개</label><p id="editorError" class="form-message" role="alert"></p><div class="form-actions"><button class="button button-accent" type="submit">저장하기</button><button id="deleteButton" class="button button-danger" type="button" hidden>음반 삭제</button></div></form></section></div>
+  <div id="editorModal" class="modal-backdrop" hidden><section class="modal editor-modal" role="dialog" aria-modal="true" aria-labelledby="editorTitle"><button class="modal-close" data-close="editorModal" aria-label="닫기" type="button">×</button><div class="eyebrow dark">COLLECTION MANAGER</div><h2 id="editorTitle">소장품 추가</h2><form id="albumForm" class="stack-form"><input id="editId" type="hidden"><div class="form-grid"><label>매체 *<select id="editFormat"><option value="LP">LP</option><option value="CD">CD</option><option value="CASSETTE">카세트테이프</option><option value="DVD">DVD</option><option value="BLURAY">블루레이</option></select></label><label>작품 제목 *<input id="editAlbumTitle" required maxlength="250" placeholder="앨범 또는 영화 제목"></label><label id="artistField">아티스트 *<input id="editArtist" maxlength="200" placeholder="음악 아티스트"></label><label>국내·국외 구분<select id="editScope"><option value="UNCLASSIFIED">미분류 (나중에 확인)</option><option value="KR">국내</option><option value="GLOBAL">국외</option></select><small>아티스트 활동 기반 / 영화 제작국 기준. 발매국과 다릅니다.</small></label><label>장르<input id="editGenre" maxlength="100" placeholder="예: 프로그레시브 록, SF"></label><label>연도 (앨범 발매·영화 개봉)<input id="editYear" type="number" min="1888" max="2100"></label><label>레이블<input id="editLabel" maxlength="150"></label><label>판본 발매국<input id="editCountry" maxlength="80"></label><label>판본 설명<input id="editEdition" maxlength="250" placeholder="예: 초반, 감독판, 박스세트"></label><label class="video-only" hidden>감독<input id="editDirector" maxlength="200"></label><label class="video-only" hidden>주요 배우·출연자<input id="editCast" maxlength="400"></label><label class="video-only" hidden>자막 언어<input id="editSubtitles" maxlength="150" placeholder="예: 한국어, 영어"></label><label class="video-only" hidden>지역코드<input id="editRegion" maxlength="40" placeholder="예: ALL, A, 3"></label><label class="video-only" hidden>영상 화질<input id="editQuality" maxlength="60" placeholder="예: 1080p, 4K UHD"></label><label class="video-only" hidden>연결할 음악 아티스트<input id="editRelatedArtist" maxlength="200" placeholder="공연 영상이면 예: Pink Floyd"></label><label>보관 위치 (비공개)<input id="editShelf" maxlength="120" placeholder="예: LP-A-03"></label><label>실제 구입가 (비공개)<input id="editPrice" type="number" min="0" step="1"></label><label>알라딘 정가 (비공개)<input id="editListPrice" type="number" min="0" max="2147483647" step="1"></label><label>알라딘 판매가 · 참고 (비공개)<input id="editSalePrice" type="number" min="0" max="2147483647" step="1"></label><label>감상·시청 횟수 (비공개)<input id="editPlayCount" type="number" min="0" max="10000000" step="1" value="0"><small>LP·CD·카세트는 재생한 횟수, DVD·블루레이는 시청한 횟수입니다.</small></label><label>마지막 감상·시청일 (비공개)<input id="editLastPlayed" type="date"><small>‘오늘 감상 +1’ 버튼을 누르면 자동 기록됩니다.</small></label></div><label>네이버 블로그 게시글 주소<input id="editBlogURL" type="url" maxlength="2048" placeholder="https://blog.naver.com/아이디/글번호"><small>공개 자료는 방문자에게 원문 링크가 표시됩니다.</small></label><label>블로그 대표 사진 주소 (선택)<input id="editExternalImage" type="url" maxlength="2048" placeholder="https://...pstatic.net/..."><small>공개 사진만 연결하세요. 게시글 주소만으로 사진을 자동으로 가져오지는 않습니다. 외부 이미지 차단 시 원문에서 확인할 수 있습니다.</small></label><label>표지 사진<input id="editCover" type="file" accept="image/jpeg,image/png,image/webp"><small>JPG · PNG · WEBP 원본 최대 20MB. 900픽셀로 줄이고 자동 압축하며 동일한 표지는 재사용합니다.</small><small id="editCoverStatus" aria-live="polite"></small></label><label class="checkbox-label"><input id="editPublished" type="checkbox" checked> 방문자에게 공개</label><p id="editorError" class="form-message" role="alert"></p><div class="form-actions"><button class="button button-accent" type="submit">저장하기</button><button id="deleteButton" class="button button-danger" type="button" hidden>음반 삭제</button></div></form></section></div>
   <div id="favoriteEditorModal" class="modal-backdrop" hidden><section class="modal editor-modal favorite-editor" role="dialog" aria-modal="true" aria-labelledby="favoriteEditorTitle"><button class="modal-close" data-close="favoriteEditorModal" aria-label="닫기" type="button">×</button><div class="eyebrow dark">FAVORITES MANAGER</div><h2 id="favoriteEditorTitle">좋아하는 음악 추가</h2><form id="favoriteForm" class="stack-form"><div class="form-grid"><label>목록<select id="favoriteType"><option value="ARTISTS">좋아하는 가수</option><option value="SONGS">좋아하는 노래</option><option value="ALBUMS">좋아하는 음반</option></select></label><label id="favoriteNameLabel">가수명 *<input id="favoriteName" type="text" maxlength="200" required placeholder="가수 또는 그룹 이름"></label><label class="favorite-title-field" hidden><span id="favoriteTitleLabel">곡 제목 *</span><input id="favoriteSongTitle" type="text" maxlength="250" placeholder="좋아하는 노래 제목"></label><label class="favorite-song-only" hidden>수록 앨범 (선택)<input id="favoriteSongAlbum" maxlength="250" placeholder="없어도 등록할 수 있습니다"></label><label>국내·국외 구분<select id="favoriteScope"><option value="UNCLASSIFIED">미분류 (나중에 확인)</option><option value="KR">국내</option><option value="GLOBAL">국외</option></select></label><label id="favoriteGenreField">장르 (선택)<input id="favoriteGenre" maxlength="100" placeholder="예: 프로그레시브 록"></label><label class="favorite-title-field" hidden>발매 연도 (선택)<input id="favoriteYear" type="number" min="1888" max="2100"></label><label>표시 순서 <input id="favoriteOrder" type="number" min="1" max="999999" step="1" value="1000"><small>숫자가 작을수록 먼저 나옵니다. 순위와는 별개입니다.</small></label></div><label>좋아하는 이유·메모 (선택)<textarea id="favoriteNote" rows="3" maxlength="1000" placeholder="왜 좋아하는지 간단히 적어도 좋습니다."></textarea></label><label class="checkbox-label"><input id="favoritePublished" type="checkbox" checked> 방문자에게 공개 (메모 포함)</label><p class="form-message" id="favoriteError" role="alert"></p><div class="form-actions"><button class="button button-accent" type="submit">저장하기</button><button id="deleteFavoriteButton" type="button" class="button button-danger" hidden>삭제</button></div></form></section></div>
 
   <div id="songEditorModal" class="modal-backdrop" hidden><section class="modal editor-modal" role="dialog" aria-modal="true" aria-labelledby="songEditorTitle">
@@ -669,7 +669,7 @@
       <label class="lego-only" hidden>조립 상태<select id="objectBuildStatus"><option>미개봉</option><option>미조립</option><option>조립 중</option><option>완성</option><option>분해 보관</option></select></label>
       <label class="book-only">완독 횟수 (관리자 전용)<input id="objectReadCount" type="number" min="0" max="1000000" value="0" step="1"></label>
       <label>보관 위치 (관리자 전용)<input id="objectShelf" maxlength="150" placeholder="예: 책장 B-2, 레고 C-1"></label>
-      <label>구입가 (관리자 전용)<input id="objectPrice" type="number" min="0" step="1"></label>
+      <label>실제 구입가 (관리자 전용)<input id="objectPrice" type="number" min="0" step="1"></label><label>알라딘 정가 (비공개)<input id="objectListPrice" type="number" min="0" max="2147483647" step="1"></label><label>알라딘 판매가 · 참고 (비공개)<input id="objectSalePrice" type="number" min="0" max="2147483647" step="1"></label>
     </div>
     <label>메모 (공개로 설정하면 방문자에게 표시)<textarea id="objectNote" rows="3" maxlength="2000" placeholder="인상 깊은 내용이나 조립 후기"></textarea></label>
     <label>네이버 블로그 게시글 주소<input id="objectBlogURL" type="url" maxlength="2048" placeholder="https://blog.naver.com/아이디/글번호"><small>공개 자료는 방문자에게 원문 링크가 표시됩니다.</small></label><label>블로그 대표 사진 주소 (선택)<input id="objectExternalImage" type="url" maxlength="2048" placeholder="https://...pstatic.net/..."><small>공개 사진만 연결하세요. 게시글 주소만으로 사진을 자동으로 가져오지는 않습니다. 외부 이미지 차단 시 원문에서 확인할 수 있습니다.</small></label><label>표지·완성 사진<input id="objectPhoto" type="file" accept="image/jpeg,image/png,image/webp"><small>900픽셀 자동 압축. 같은 사진은 파일을 재사용합니다. 이 저장소의 이미지 URL은 공개되므로 민감한 사진은 올리지 마세요.</small><small id="objectPhotoStatus" aria-live="polite"></small></label>
@@ -1899,7 +1899,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       ['레이블·배급사',a.label],['발매국',a.country],['판본',a.edition]
     ] : [['매체',a.format],['국내·국외',originText(a.origin_scope)],['발매 연도',a.year],['장르',a.genre],['아티스트',a.artist],
       ['레이블',a.label],['발매국',a.country],['판본',a.edition]];
-    if(state.isAdmin) {rows.push(['보관 위치 (비공개)',priv?.shelf_code]);rows.push(['구입가 (비공개)',priv?.purchase_price==null?'':Number(priv.purchase_price).toLocaleString('ko-KR')+'원']);}
+    if(state.isAdmin) {rows.push(['보관 위치 (비공개)',priv?.shelf_code]);rows.push(['실제 구입가 (비공개)',priceText(priv?.purchase_price)],['알라딘 정가 (비공개)',priceText(priv?.aladin_list_price)],['알라딘 판매가 · 참고 (비공개)',priceText(priv?.aladin_sale_price)]);}
     const related=visibleData().filter(b=>{
       if(b.id===a.id || isVideo(b)===video)return false;
       const movieArtist=safeText(video?(a.related_artist||a.artist):(b.related_artist||b.artist)).trim().toLocaleLowerCase();
@@ -2126,7 +2126,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     if(state.isAdmin){
       for(let start=0;;start+=pageSize){
         const result=await state.client.from('album_private')
-          .select('album_id,shelf_code,purchase_price,play_count,last_consumed_on').order('album_id',{ascending:true}).range(start,start+pageSize-1);
+          .select('album_id,shelf_code,purchase_price,play_count,last_consumed_on,aladin_list_price,aladin_sale_price').order('album_id',{ascending:true}).range(start,start+pageSize-1);
         if(result.error)throw result.error;
         for(const row of result.data||[])state.privateData.set(row.album_id,row);
         if(!result.data || result.data.length<pageSize)break;
@@ -2465,7 +2465,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('editQuality').value=a.video_quality||'';
     $('editRelatedArtist').value=a.related_artist||'';
     $('editShelf').value=priv.shelf_code||'';
-    $('editPrice').value=priv.purchase_price??'';
+    $('editPrice').value=priv.purchase_price??'';$('editListPrice').value=priv.aladin_list_price??'';$('editSalePrice').value=priv.aladin_sale_price??'';
     $('editPlayCount').value=priv.play_count??0;
     $('editLastPlayed').value=priv.last_consumed_on||'';
     $('editLastPlayed').max=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'});
@@ -3069,7 +3069,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       if(!Number.isInteger(count)||count<0||count>10000000)throw Error('감상 횟수는 0부터 1천만 이하의 정수만 입력하세요.');
       const last=$('editLastPlayed').value||null;
       if(last && last>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'}))throw Error('마지막 감상일에 미래 날짜를 넣을 수 없습니다.');
-      const privateEntry={album_id:state.editing,shelf_code:$('editShelf').value.trim()||null,purchase_price:$('editPrice').value?Number($('editPrice').value):null,play_count:count,last_consumed_on:last};
+      const privateEntry={album_id:state.editing,shelf_code:$('editShelf').value.trim()||null,purchase_price:$('editPrice').value?Number($('editPrice').value):null,aladin_list_price:catalogPrice('editListPrice'),aladin_sale_price:catalogPrice('editSalePrice'),play_count:count,last_consumed_on:last};
       const result=await state.client.from('album_private').upsert(privateEntry,{onConflict:'album_id'});
       if(result.error)throw new Error('음반 기본 정보는 저장됐지만 비공개 정보 저장에 실패했습니다: '+result.error.message);
       if(file&&oldCover&&oldCover!==a.cover_url)await cleanupUnusedCover(oldCover);
@@ -3108,10 +3108,10 @@ window.SOUND_ARCHIVE_CONFIG = {
   function exportCSV() {
     // Never put private fields in the public export, even in an empty column.
     const publicHeaders=['아티스트','작품명','매체','국내국외','장르','연도','레이블','발매국','판본','감독','배우','자막','지역코드','화질','관련아티스트','공개상태'];
-    const privateHeaders=['보관위치(관리자)','구입가(관리자)','감상횟수(관리자)','마지막감상일(관리자)'];
+    const privateHeaders=['보관위치(관리자)','구입가(관리자)','감상횟수(관리자)','마지막감상일(관리자)','알라딘정가(관리자)','알라딘판매가(관리자)'];
     const rows=visibleData().map(a=>{
       const row=[a.artist||'',a.title,a.format,originText(a.origin_scope),a.genre||'',a.year||'',a.label||'',a.country||'',a.edition||'',a.director||'',a.cast_members||'',a.subtitle_languages||'',a.region_code||'',a.video_quality||'',a.related_artist||'',a.published?'공개':'비공개'];
-      if(state.isAdmin)row.push(state.privateData.get(a.id)?.shelf_code||'',state.privateData.get(a.id)?.purchase_price??'',state.privateData.get(a.id)?.play_count??0,state.privateData.get(a.id)?.last_consumed_on||'');
+      if(state.isAdmin)row.push(state.privateData.get(a.id)?.shelf_code||'',state.privateData.get(a.id)?.purchase_price??'',state.privateData.get(a.id)?.play_count??0,state.privateData.get(a.id)?.last_consumed_on||'',state.privateData.get(a.id)?.aladin_list_price??'',state.privateData.get(a.id)?.aladin_sale_price??'');
       return row;
     });
     const headers=state.isAdmin?[...publicHeaders,...privateHeaders]:publicHeaders;
@@ -3139,7 +3139,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     if(state.isAdmin){
       for(let start=0;;start+=size){
         const {data,error}=await state.client.from('hobby_object_private')
-          .select('object_id,shelf_code,purchase_price,read_count').order('object_id',{ascending:true}).range(start,start+size-1);
+          .select('object_id,shelf_code,purchase_price,read_count,aladin_list_price,aladin_sale_price').order('object_id',{ascending:true}).range(start,start+size-1);
         if(error)throw error;
         for(const v of data||[])state.objectPrivate.set(v.object_id,v);
         if(!data||data.length<size)break;
@@ -3160,7 +3160,24 @@ window.SOUND_ARCHIVE_CONFIG = {
       .sort((a,b)=>state.objectSort==='year'?(b.year||0)-(a.year||0)||a.title.localeCompare(b.title,'ko'):
             state.objectSort==='status'?safeText(a.status).localeCompare(safeText(b.status),'ko')||a.title.localeCompare(b.title,'ko'):a.title.localeCompare(b.title,'ko'));
   }
+  const priceText=v=>v==null?'':Number(v).toLocaleString('ko-KR')+'원';
+  function catalogPrice(id){const raw=$(id).value;if(raw==='')return null;const n=Number(raw);if(!Number.isInteger(n)||n<0||n>2147483647)throw Error('가격을 확인하세요.');return n;}
+  function renderCatalogPriceStats(){
+    let el=$('catalogPriceStats');
+    if(!state.isAdmin){if(el){el.hidden=true;el.textContent='';}return;}
+    if(!el){el=document.createElement('div');el.id='catalogPriceStats';el.style.cssText='font-size:13px;line-height:1.6;padding:8px 0';$('ownerBar').append(el);}
+    const sums={music:{name:'음반',n:0,lp:0,sp:0},video:{name:'영상',n:0,lp:0,sp:0},book:{name:'도서',n:0,lp:0,sp:0}};
+    const add=(k,p)=>{if(p?.aladin_list_price==null&&p?.aladin_sale_price==null)return;const s=sums[k];s.n++;s.lp+=Number(p.aladin_list_price)||0;s.sp+=Number(p.aladin_sale_price)||0;};
+    for(const a of state.records)add(isVideo(a)?'video':'music',state.privateData.get(a.id));
+    for(const o of state.objects)if(o.kind==='BOOK')add('book',state.objectPrivate.get(o.id));
+    const all=Object.values(sums);const total=all.reduce((a,b)=>({n:a.n+b.n,lp:a.lp+b.lp,sp:a.sp+b.sp}),{n:0,lp:0,sp:0});
+    el.hidden=false;el.replaceChildren();
+    const h=document.createElement('strong');h.textContent='알라딘 가격 통계 (관리자 전용 · 참고)';el.append(h);
+    for(const v of [{name:'전체',...total},...all]){const row=document.createElement('div');row.textContent=v.name+' '+v.n.toLocaleString('ko-KR')+'개 · 정가 '+priceText(v.lp)+' · 판매가 '+priceText(v.sp);el.append(row);}
+    const note=document.createElement('small');note.textContent='실제 결제 금액과 다를 수 있습니다. 가격 미확인 항목은 합계에서 제외합니다.';el.append(note);
+  }
   function renderObjects(){
+    renderCatalogPriceStats();
     if(!$('objectsGrid'))return;
     const all=visibleObjects(),list=objectFiltered();
     $('bookCount').textContent=all.filter(x=>x.kind==='BOOK').length;
@@ -3186,7 +3203,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const p=state.isAdmin?state.objectPrivate.get(id)||{}:{};
     const fields=o.kind==='BOOK'?[['저자',o.author],['출판사',o.publisher],['ISBN',o.isbn],['분야',o.category],['발행 연도',o.year],['독서 상태',o.status]]
       :[['세트 번호',o.set_number],['테마',o.category],['부품 수',o.pieces],['출시 연도',o.year],['조립 상태',o.status]];
-    if(state.isAdmin){fields.push(['보관 위치 (비공개)',p.shelf_code]);fields.push(['구입 가격 (비공개)',p.purchase_price==null?'':Number(p.purchase_price).toLocaleString('ko-KR')+'원']);if(o.kind==='BOOK')fields.push(['완독 횟수 (비공개)',(p.read_count||0)+'회']);}
+    if(state.isAdmin){fields.push(['보관 위치 (비공개)',p.shelf_code]);fields.push(['실제 구입 가격 (비공개)',priceText(p.purchase_price)],['알라딘 정가 (비공개)',priceText(p.aladin_list_price)],['알라딘 판매가 · 참고 (비공개)',priceText(p.aladin_sale_price)]);if(o.kind==='BOOK')fields.push(['완독 횟수 (비공개)',(p.read_count||0)+'회']);}
     const src=sanitizeURL(o.cover_url)||publicImageURL(o),pic=src?`<img class="object-detail-image" src="${escaped(src)}" alt="${escaped(o.title)} 표지·사진" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>사진 없음</span>`:'';
     $('detailContent').innerHTML=`<div class="eyebrow dark">${o.kind==='BOOK'?'BOOK SHELF':'LEGO COLLECTION'}</div><h2 id="detailTitle">${escaped(o.title)}</h2>${pic}${blogLinkMarkup(o)}<dl class="detail-data">${fields.filter(x=>x[1]!==null&&x[1]!==undefined&&x[1]!=='').map(([k,v])=>`<div><dt>${escaped(k)}</dt><dd>${escaped(v)}</dd></div>`).join('')}</dl>${o.notes?`<p class="object-detail-note">${escaped(o.notes)}</p>`:''}${state.isAdmin?'<button id="editObjectFromDetail" class="button button-accent detail-action" type="button">수정하기</button>':''}`;
     openModal('detailModal');
@@ -3204,7 +3221,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const o=state.objects.find(x=>x.id===id)||{},p=state.objectPrivate.get(id)||{};
     $('objectForm').reset();
     $('objectKind').value=o.kind||kind;updateObjectForm();
-    const map={objectTitle:o.title,objectAuthor:o.author,objectPublisher:o.publisher,objectISBN:o.isbn,objectSetNumber:o.set_number,objectPieces:o.pieces,objectCategory:o.category,objectYear:o.year,objectNote:o.notes,objectShelf:p.shelf_code,objectPrice:p.purchase_price,objectReadCount:p.read_count};
+    const map={objectTitle:o.title,objectAuthor:o.author,objectPublisher:o.publisher,objectISBN:o.isbn,objectSetNumber:o.set_number,objectPieces:o.pieces,objectCategory:o.category,objectYear:o.year,objectNote:o.notes,objectShelf:p.shelf_code,objectPrice:p.purchase_price,objectListPrice:p.aladin_list_price,objectSalePrice:p.aladin_sale_price,objectReadCount:p.read_count};
     for(const [field,value] of Object.entries(map))if(value!=null)$(field).value=value;
     $('objectReadStatus').value=o.kind==='BOOK'?o.status||'읽기 전':'읽기 전';
     $('objectBuildStatus').value=o.kind==='LEGO'?o.status||'미개봉':'미개봉';
@@ -3247,7 +3264,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       state.objectEditing=id;parentSaved=true;
       const count=Number($('objectReadCount').value||0);
       if(!Number.isInteger(count)||count<0||count>1000000)throw Error('완독 횟수는 0~100만 회 사이의 정수로 입력하세요.');
-      const priv={object_id:id,shelf_code:$('objectShelf').value.trim()||null,purchase_price:$('objectPrice').value?Number($('objectPrice').value):null,read_count:book?count:0};
+      const priv={object_id:id,shelf_code:$('objectShelf').value.trim()||null,purchase_price:$('objectPrice').value?Number($('objectPrice').value):null,aladin_list_price:catalogPrice('objectListPrice'),aladin_sale_price:catalogPrice('objectSalePrice'),read_count:book?count:0};
       const {error}=await state.client.from('hobby_object_private').upsert(priv,{onConflict:'object_id'});
       if(error)throw Error('기본 정보는 저장됐지만 비공개 정보 저장에 실패했습니다: '+error.message);
       if(file&&oldCover&&oldCover!==row.cover_url)await cleanupUnusedCover(oldCover);
@@ -3268,10 +3285,10 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   function exportObjectsCSV(){
     const headings=['종류','제목','저자','출판사','ISBN','세트번호','부품수','장르테마','연도','상태','메모'];
-    if(state.isAdmin)headings.push('공개상태','보관위치(관리자)','구입가(관리자)','완독횟수(관리자)');
+    if(state.isAdmin)headings.push('공개상태','보관위치(관리자)','구입가(관리자)','완독횟수(관리자)','알라딘정가(관리자)','알라딘판매가(관리자)');
     const rows=objectFiltered().map(o=>{
       const r=[o.kind==='BOOK'?'책':'레고',o.title,o.author||'',o.publisher||'',o.isbn||'',o.set_number||'',o.pieces??'',o.category||'',o.year??'',o.status||'',o.notes||''];
-      if(state.isAdmin){const p=state.objectPrivate.get(o.id)||{};r.push(o.published?'공개':'비공개',p.shelf_code||'',p.purchase_price??'',p.read_count??0);}
+      if(state.isAdmin){const p=state.objectPrivate.get(o.id)||{};r.push(o.published?'공개':'비공개',p.shelf_code||'',p.purchase_price??'',p.read_count??0,p.aladin_list_price??'',p.aladin_sale_price??'');}
       return r;
     });
     const csv='\ufeff'+[headings,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n');
