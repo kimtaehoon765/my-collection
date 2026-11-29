@@ -367,7 +367,11 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
 #record{padding:28px 0 140px}#record .section-heading{margin-bottom:12px}.quick-owned-search{border:1px solid var(--line);border-radius:8px;padding:14px;margin:14px 0}.quick-owned-search h3{margin:0 0 10px;font-size:16px}.quick-owned-search label{display:block;font-size:12px;margin-bottom:4px}#quickOwnedInput{width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;background:white}#quickOwnedStatus{font-size:12px;color:var(--muted)}#quickOwnedResults{display:grid;gap:6px;margin-bottom:10px}.quick-owned-result{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;background:white;border:1px solid var(--line);border-radius:6px;padding:9px 12px;color:var(--ink)}.quick-owned-result strong{overflow-wrap:anywhere}.quick-owned-result small{display:block;color:var(--muted);margin-top:3px}.record-shortcuts,.collection-pager{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.collection-pager{justify-content:center;margin:20px 0}.collection-pager button{padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:white;color:var(--ink)}.collection-pager button:disabled{opacity:.4;cursor:default}
 @media(max-width:650px){#record{padding:18px 0 140px}.quick-owned-result{padding:8px}.nav-actions a[aria-current="page"]{text-decoration:underline}}
 </style>
-</head>
+<style>
+.site-header .nav{flex-wrap:wrap;gap:12px}.site-header .nav-actions{gap:15px;flex-wrap:wrap}
+#ownerBar{flex-wrap:wrap;gap:8px}#ownerBarToggle{flex:0 0 auto;color:#fff;border-color:#879684}#ownerBar:not([data-expanded="true"]){left:auto;right:12px;bottom:12px;transform:none;width:auto;padding:6px 8px;max-width:95vw}#ownerBar:not([data-expanded="true"])>div{display:none!important}#ownerBar[data-expanded="true"]>div:nth-child(3){flex:1 1 220px;display:flex;flex-wrap:wrap;gap:6px}#ownerBar[data-expanded="true"] #catalogPriceStats{flex:1 1 100%}
+@media(max-width:800px){.site-header .nav{padding-top:10px;padding-bottom:10px}.site-header .nav-actions{width:100%;overflow-x:auto;flex-wrap:nowrap;gap:14px;padding:6px 0;scrollbar-width:thin}.site-header .nav-actions .nav-link{display:inline-flex;white-space:nowrap;flex:none}.site-header .nav-actions #adminButton{flex:none;white-space:nowrap}.site-header .nav-actions a[hidden]{display:none!important}}
+</style></head>
 <body>
 <div class="preview-note" role="note">실제 소장품 목록과 개인 기록을 관리하는 취향수집록입니다. 공개 항목만 방문자에게 표시됩니다.</div>
   <header class="site-header">
@@ -698,7 +702,7 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
     <div class="form-actions"><button class="button button-accent" type="submit">소장품 저장</button><button id="objectDelete" class="button button-danger" type="button" hidden>삭제</button></div>
     </form>
   </section></div>
-  <div id="ownerBar" class="owner-bar" hidden><div><strong>관리자 모드</strong><span>소장품 등록·수정 / 보관 정보 비공개</span><div id="storageUsagePanel" class="storage-usage" hidden><div class="storage-usage-row"><span id="storageUsageText">저장 공간 확인 중…</span><button id="refreshStorageUsage" type="button" aria-label="저장 공간 다시 확인">새로고침</button></div><progress id="storageUsageBar" max="100" aria-label="이미지 및 첨부파일 저장 공간 사용률"></progress><small id="storageUsageNote">관리자 전용 · 예상 한도 1GB</small></div></div><div><button id="newObjectButton" class="button button-outline button-small" type="button">+ 책·레고 등록</button><button id="importObjectsButton" class="button button-outline button-small" type="button">책·레고 CSV 가져오기</button><input id="importObjectsFile" type="file" accept=".csv,text/csv" hidden><button id="newWatchedButton" class="button button-outline button-small" type="button">+ 감상한 영화</button><button id="importWatchedButton" class="button button-outline button-small" type="button">영화 CSV 가져오기</button><input id="importWatchedFile" type="file" accept=".csv,text/csv" hidden><button id="newConcertButton" class="button button-outline button-small" type="button">+ 관람한 공연</button><button id="importConcertsButton" class="button button-outline button-small" type="button">공연 CSV 가져오기</button><input id="importConcertsFile" type="file" accept=".csv,text/csv" hidden><button id="newAlbumButton" class="button button-accent button-small" type="button">+ 작품 등록</button><button id="newFavoriteArtist" class="button button-outline button-small" type="button">+ 좋아하는 가수</button><button id="newFavoriteSong" class="button button-outline button-small" type="button">+ 좋아하는 노래</button><button id="importButton" class="button button-outline button-small" type="button">소장품 CSV 가져오기</button><button id="importFavoritesButton" class="button button-outline button-small" type="button">좋아하는 음악 CSV 가져오기</button><input id="importFavoritesFile" type="file" accept=".csv,text/csv" hidden><input id="importFile" type="file" accept=".csv,text/csv" hidden><button id="logoutButton" class="button button-outline button-small" type="button">로그아웃</button></div></div>
+  <div id="ownerBar" class="owner-bar" hidden><button type="button" id="ownerBarToggle" class="button button-outline button-small" aria-expanded="false">관리자 메뉴 펼치기 ▴</button><div><strong>관리자 모드</strong><span>소장품 등록·수정 / 보관 정보 비공개</span><div id="storageUsagePanel" class="storage-usage" hidden><div class="storage-usage-row"><span id="storageUsageText">저장 공간 확인 중…</span><button id="refreshStorageUsage" type="button" aria-label="저장 공간 다시 확인">새로고침</button></div><progress id="storageUsageBar" max="100" aria-label="이미지 및 첨부파일 저장 공간 사용률"></progress><small id="storageUsageNote">관리자 전용 · 예상 한도 1GB</small></div></div><div><button id="newObjectButton" class="button button-outline button-small" type="button">+ 책·레고 등록</button><button id="importObjectsButton" class="button button-outline button-small" type="button">책·레고 CSV 가져오기</button><input id="importObjectsFile" type="file" accept=".csv,text/csv" hidden><button id="newWatchedButton" class="button button-outline button-small" type="button">+ 감상한 영화</button><button id="importWatchedButton" class="button button-outline button-small" type="button">영화 CSV 가져오기</button><input id="importWatchedFile" type="file" accept=".csv,text/csv" hidden><button id="newConcertButton" class="button button-outline button-small" type="button">+ 관람한 공연</button><button id="importConcertsButton" class="button button-outline button-small" type="button">공연 CSV 가져오기</button><input id="importConcertsFile" type="file" accept=".csv,text/csv" hidden><button id="newAlbumButton" class="button button-accent button-small" type="button">+ 작품 등록</button><button id="newFavoriteArtist" class="button button-outline button-small" type="button">+ 좋아하는 가수</button><button id="newFavoriteSong" class="button button-outline button-small" type="button">+ 좋아하는 노래</button><button id="importButton" class="button button-outline button-small" type="button">소장품 CSV 가져오기</button><button id="importFavoritesButton" class="button button-outline button-small" type="button">좋아하는 음악 CSV 가져오기</button><input id="importFavoritesFile" type="file" accept=".csv,text/csv" hidden><input id="importFile" type="file" accept=".csv,text/csv" hidden><button id="logoutButton" class="button button-outline button-small" type="button">로그아웃</button></div></div>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script>
 // Connect your own Supabase project to enable the secure public catalog and admin editing.
@@ -859,6 +863,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     document.querySelectorAll('.nav-actions a[href^="#"],.brand[href="#top"]').forEach(a=>{if(a.getAttribute('href')==='#'+view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
     return view;
   }
+  function toggleOwnerBar(expanded){const bar=$('ownerBar'),b=$('ownerBarToggle');bar.dataset.expanded=String(expanded);b.setAttribute('aria-expanded',String(expanded));b.textContent=expanded?'관리자 메뉴 접기 ▾':'관리자 메뉴 펼치기 ▴';}
   function goArchiveView(view,scroll=true){
     if(!archiveViews.includes(view)||adminViews.has(view)&&!state.isAdmin)return;
     if(location.hash!=='#'+view)history.pushState(null,'','#'+view);
@@ -1406,7 +1411,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('albumGrid').querySelectorAll('[data-owned-album-heart]').forEach(b=>b.addEventListener('click',()=>{const a=state.records.find(x=>x.id===b.dataset.ownedAlbumHeart);if(a)addAlbumHeart(a,b);}));
     document.querySelectorAll('.album-card').forEach(b=>b.addEventListener('click',()=>openDetail(b.dataset.id)));
     $('adminButton').textContent=state.isAdmin?'관리자 모드':'관리자 로그인';
-    $('ownerBar').hidden=!state.isAdmin;
+    $('ownerBar').hidden=!state.isAdmin;if(!state.isAdmin)toggleOwnerBar(false);
     quickOwnedSearch();
 
     $('modePill').textContent=DEMO?'시연용 목록 (내 소장품 아님)':state.isAdmin?'관리자 확인 완료':'공개 컬렉션';
@@ -3685,7 +3690,8 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('exportTrackedSongs').addEventListener('click',exportTrackedSongs);
     $('importTrackedSongs').addEventListener('click',()=>$('trackedSongsCSV').click());
     $('trackedSongsCSV').addEventListener('change',importTrackedSongsCSV);
-    $('adminButton').addEventListener('click',()=>state.isAdmin?toast('아래 관리자 메뉴에서 소장품을 등록할 수 있습니다.'):openModal('loginModal'));
+    $('adminButton').addEventListener('click',()=>state.isAdmin?toggleOwnerBar($('ownerBar').dataset.expanded!=='true'):openModal('loginModal'));
+    $('ownerBarToggle').addEventListener('click',()=>toggleOwnerBar($('ownerBar').dataset.expanded!=='true'));
     $('exportButton').addEventListener('click',exportCSV);
     $('newAlbumButton').addEventListener('click',()=>openEditor());
     $('importButton').addEventListener('click',()=>$('importFile').click());
