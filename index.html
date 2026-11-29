@@ -307,6 +307,7 @@
 
 .featured-preview{font-size:10px;line-height:1.4;margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;opacity:.78}.featured-section{margin:16px 0;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.featured-section h3{font-size:15px;margin:0 0 8px}.featured-section ul{list-style:none;padding:0;margin:0}.featured-section li{padding:7px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:space-between;border-bottom:1px solid var(--line)}.featured-section li>div:first-child{min-width:0;overflow-wrap:anywhere}.featured-section a{color:inherit;text-decoration:underline;text-underline-offset:2px}.featured-section small{display:block;font-size:11px;line-height:1.5;opacity:.8}.featured-section summary{cursor:pointer;padding:8px 0;font-size:12px}.featured-actions{display:flex;gap:4px;flex-wrap:wrap}.featured-actions .button{font-size:11px;padding:5px 7px}.featured-actions .track-heart{border:1px solid #bba9a9;background:#fff;color:#8f3046;border-radius:5px}.favorite-card .youtube-play-link,.featured-actions .youtube-play-link{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;gap:4px;color:#fff!important;background:#b51c24;border:1px solid #b51c24;border-radius:5px;padding:6px 9px;font-size:12px;line-height:1.35;text-decoration:none;cursor:pointer}.youtube-play-link[aria-busy="true"]{opacity:.55;pointer-events:none}.favorite-heart-rank{font-size:13px;color:#a32747;font-weight:700;margin:4px 0}.favorite-card .track-heart{color:#a32747;border:1px solid #d9a4b0;background:#fff1f4}.featured-actions .track-heart.is-saved{background:#fce8ed;border-color:#c87a8d;color:#a32747;opacity:1;cursor:pointer}.album-card-wrap{position:relative;min-width:0;display:flex;align-items:stretch}.album-card-wrap>.album-card{flex:1;min-width:0}.album-card-wrap:has(>.album-heart-controls)>.album-card{padding-right:80px!important}.album-heart-button{color:#a32747;border:1px solid #d9a4b0;background:#fff1f4;border-radius:5px;font-size:11px;padding:5px 6px;white-space:nowrap;cursor:pointer;min-height:30px}.album-heart-controls{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}.album-card-wrap>.album-heart-controls{position:absolute;right:6px;top:50%;transform:translateY(-50%);z-index:1;flex-direction:column;align-items:stretch}.heart-minus-button{color:#6d3b48;background:#fff;border:1px solid #d9a4b0;border-radius:4px;padding:3px 7px;font-size:11px;min-height:24px;cursor:pointer}.heart-minus-button:disabled{opacity:.35;cursor:default}.heart-minus-button:focus-visible{outline:2px solid #a32747;outline-offset:2px}.album-heart-button:disabled{opacity:.55}.album-heart-button:focus-visible{outline:2px solid #a32747;outline-offset:2px}
 .artist-autocomplete-panel{position:fixed;z-index:2147483000;background:#fff;border:1px solid #a3b0a1;border-radius:5px;box-shadow:0 5px 18px #0003;overflow-y:auto;overscroll-behavior:contain;color:#243b2a;font-size:14px;text-align:left}.artist-autocomplete-panel[hidden]{display:none}.artist-autocomplete-panel [role=option]{padding:10px 12px;min-height:38px;cursor:pointer;overflow-wrap:anywhere;border-bottom:1px solid #edf0ea}.artist-autocomplete-panel [role=option]:hover,.artist-autocomplete-panel [aria-selected=true]{background:#e6eee2}
+.album-lookup-trigger{color:#355c42!important;background:#f0f5ee!important;border:1px solid #96aa99!important;border-radius:4px;align-self:end;white-space:nowrap}.album-lookup-trigger[hidden]{display:none!important}.album-lookup-dialog{width:min(540px,94vw);max-height:82dvh;padding:16px;border:1px solid #bdc9bc;border-radius:9px;background:#fff;color:#253529;overflow:auto;z-index:2147483001}.album-lookup-dialog::backdrop{background:#0007}.album-lookup-header{display:flex;justify-content:space-between;align-items:center;gap:10px}.album-lookup-header button{padding:6px 9px;border:1px solid #bcc7bc;background:#fff;border-radius:4px}.album-lookup-dialog [data-lookup-filter]{width:100%;padding:9px;margin:8px 0;border:1px solid #bac7ba;border-radius:4px}.album-lookup-dialog [data-lookup-results]{display:grid;gap:4px}.album-lookup-result{display:flex;flex-direction:column;gap:3px;text-align:left;background:#f8faf7;border:1px solid #d8e0d6;padding:8px;border-radius:4px;color:inherit;cursor:pointer;overflow-wrap:anywhere}.album-lookup-result small,.album-lookup-footer,.album-lookup-dialog [data-lookup-status]{font-size:12px;color:#52604f}.album-lookup-footer a{text-decoration:underline}
 </style>
 
 
@@ -857,6 +858,69 @@ window.SOUND_ARCHIVE_CONFIG = {
     }
     document.addEventListener('pointerdown',ev=>{if(input&&ev.target!==input&&!panel.contains(ev.target))close();});
     window.addEventListener('resize',position);window.addEventListener('scroll',position,true);window.visualViewport?.addEventListener('resize',position);window.visualViewport?.addEventListener('scroll',position);
+  }
+  function normalizeAlbumLookup(s){return String(s??'').normalize('NFKC').trim().toLocaleLowerCase().replace(/[\s\p{P}]/gu,'');}
+  function albumLookupLocal(artist,records,favorites){
+    const k=normalizeAlbumLookup(artist);if(!k)return [];
+    return [...records.map(a=>({artist:a.artist,title:a.title,year:a.year,genre:a.genre,source:'소장 음반'})),...favorites.map(a=>({artist:a.artist_name,title:a.title,year:a.release_year,genre:a.genre,source:'좋아하는 음반'}))].filter(a=>normalizeAlbumLookup(a.artist)===k);
+  }
+  function parseAlbumLookup(data){
+    return (Array.isArray(data?.['release-groups'])?data['release-groups']:[]).filter(a=>a['primary-type']==='Album'||a['primary-type']==='EP').map(a=>({title:String(a.title||'').trim(),artist:(a['artist-credit']||[]).map(x=>String(x.name||x.artist?.name||'')+String(x.joinphrase||'')).join('').trim(),year:/^\d{4}/.test(a['first-release-date']||'')?Number(a['first-release-date'].slice(0,4)):null,source:'MusicBrainz',id:a.id})).filter(a=>a.title&&a.artist&&a.title.length<=250&&a.artist.length<=200);
+  }
+  function installAlbumLookup(){
+    const dialog=document.createElement('dialog');dialog.className='album-lookup-dialog';
+    dialog.innerHTML='<div class="album-lookup-header"><strong>가수별 음반 검색</strong><button type="button" data-close-lookup>닫기 ×</button></div><p data-lookup-status role="status"></p><input data-lookup-filter type="search" placeholder="결과에서 음반 제목 찾기" aria-label="검색 결과 필터"><div data-lookup-results></div><p class="album-lookup-footer"><a data-lookup-external target="_blank" rel="noopener noreferrer">MusicBrainz에서 더 검색</a> · 원하는 음반을 선택한 뒤 저장하세요.</p>';
+    document.body.appendChild(dialog);
+    const status=dialog.querySelector('[data-lookup-status]'),results=dialog.querySelector('[data-lookup-results]'),filter=dialog.querySelector('[data-lookup-filter]'),external=dialog.querySelector('[data-lookup-external]');
+    let active=null,rows=[],request=0,controller=null,lastRequest=0;const cache=new Map();
+    const showRows=()=>{
+      const q=normalizeAlbumLookup(filter.value);results.replaceChildren();
+      for(const row of rows.filter(a=>!q||normalizeAlbumLookup(a.title).includes(q))){
+        const b=document.createElement('button');b.type='button';b.className='album-lookup-result';
+        const title=document.createElement('strong');title.textContent=row.title;
+        const meta=document.createElement('small');meta.textContent=[row.artist,row.year,row.source].filter(Boolean).join(' · ');b.append(title,meta);
+        b.addEventListener('click',()=>{if(!active||!state.isAdmin)return;const t=$(active.title);t.value=row.title;t.dispatchEvent(new Event('input',{bubbles:true}));if(active.year&&row.year>=1888&&row.year<=2100&&!$(active.year).value)$(active.year).value=row.year;if(active.genre&&row.genre&&!$(active.genre).value)$(active.genre).value=row.genre;dialog.close();});results.appendChild(b);
+      }
+    };
+    function merge(a,b){const seen=new Set();return [...a,...b].filter(row=>{const k=normalizeAlbumLookup(row.artist)+'|'+normalizeAlbumLookup(row.title);if(seen.has(k))return false;seen.add(k);return true;});}
+    async function openLookup(spec){
+      if(!state.isAdmin)return;
+      const artist=$(spec.artist).value.trim();if(!artist){toast('가수 이름을 먼저 입력하세요.');$(spec.artist).focus();return;}
+      active=spec;filter.value='';const token=++request;if(controller)controller.abort();
+      const local=albumLookupLocal(artist,state.records.filter(isMusic),state.favorites.ALBUMS||[]);
+      rows=local;showRows();status.textContent='음반을 검색 중입니다…';
+      const artistQuery=artist.replace(/[\\"]/g,'\\$&');const query='artist:"'+artistQuery+'" AND (primarytype:album OR primarytype:ep)';
+      external.href='https://musicbrainz.org/search?'+new URLSearchParams({query,type:'release_group',method:'advanced'}).toString();
+      if(!dialog.open)dialog.showModal();
+      try{
+        let found=cache.get(artist.toLocaleLowerCase());
+        if(!found){
+          if(Date.now()-lastRequest<1200)await new Promise(resolve=>setTimeout(resolve,1200-(Date.now()-lastRequest)));
+          if(token!==request||!dialog.open)return;
+          lastRequest=Date.now();controller=new AbortController();const thisController=controller;
+          const timeout=setTimeout(()=>thisController.abort(),10000);
+          try{
+            const url='https://musicbrainz.org/ws/2/release-group?'+new URLSearchParams({query,fmt:'json',limit:'100'}).toString();
+            const response=await fetch(url,{signal:thisController.signal,credentials:'omit',headers:{Accept:'application/json'}});
+            if(!response.ok)throw Error('외부 검색 오류 '+response.status);
+            found=parseAlbumLookup(await response.json());cache.set(artist.toLocaleLowerCase(),found);
+          }finally{clearTimeout(timeout);}
+        }
+        if(token!==request||!dialog.open)return;
+        rows=merge(local,found);showRows();status.textContent=rows.length?rows.length+'개 후보 · 동명이인 및 판본을 확인하세요.':'검색 결과가 없습니다. 직접 입력하거나 MusicBrainz에서 검색하세요.';
+      }catch(e){if(token!==request||!dialog.open)return;status.textContent='외부 검색을 불러오지 못했습니다. '+(local.length?'등록 음반만 표시합니다. ':'')+'아래 외부 검색 링크 또는 직접 입력을 이용하세요.';}
+    }
+    filter.addEventListener('input',showRows);dialog.querySelector('[data-close-lookup]').addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>{++request;controller?.abort();active=null;});
+    const specs=[
+      {artist:'quickFavoriteName',title:'quickFavoriteTitle',allowed:()=>state.favoriteTab==='ALBUMS',button:'quickFavoriteAlbumLookup'},
+      {artist:'favoriteName',title:'favoriteSongTitle',year:'favoriteYear',genre:'favoriteGenre',allowed:()=>$('favoriteType').value==='ALBUMS',button:'favoriteAlbumLookup'},
+      {artist:'editArtist',title:'editAlbumTitle',year:'editYear',genre:'editGenre',allowed:()=>!VIDEO_FORMATS.has($('editFormat').value),button:'ownedAlbumLookup'},
+      {artist:'songArtist',title:'songAlbum',allowed:()=>true,button:'songAlbumLookup'},
+      {artist:'favoriteName',title:'favoriteSongAlbum',allowed:()=>$('favoriteType').value==='SONGS',button:'favoriteSongAlbumLookup'}
+    ];
+    for(const spec of specs){const target=$(spec.title);if(!target)continue;const b=document.createElement('button');b.id=spec.button;b.type='button';b.className='button button-small album-lookup-trigger';b.textContent='음반 검색';b.hidden=!spec.allowed();(target.closest('label')||target).after(b);b.addEventListener('click',()=>openLookup(spec));}
+    window.updateAlbumLookupButtons=()=>{for(const spec of specs){const b=$(spec.button);if(b)b.hidden=!state.isAdmin||!spec.allowed();}};
+    window.updateAlbumLookupButtons();
   }
   function updateQuickSongButtons(){
     const hasTitle=!!$('quickSongTitle').value.trim();
@@ -1688,6 +1752,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('quickFavoriteTitle').hidden=type==='ARTISTS';
     $('quickFavoriteTitle').required=type!=='ARTISTS';
     $('quickFavoriteTitle').placeholder=type==='ALBUMS'?'음반 제목':'노래 제목';
+    window.updateAlbumLookupButtons?.();
     $('quickFavoriteName').placeholder=type==='ARTISTS'?'좋아하는 가수 이름':'가수 이름';
     $('quickFavoriteAdd').textContent='+ '+favoriteKindLabel(type)+' 등록';
     $('favoriteArtistCount').textContent=visibleFavorites('ARTISTS').length;
@@ -1747,6 +1812,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('favoriteSongTitle').required=hasTitle;
     $('favoriteSongTitle').placeholder=type==='ALBUMS'?'좋아하는 음반 제목':'좋아하는 노래 제목';
     $('favoriteGenreField').hidden=false;
+    window.updateAlbumLookupButtons?.();
   }
   function openFavoriteEditor(type='ARTISTS',id=null) {
     if(!state.isAdmin)return;
@@ -1864,6 +1930,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('artistField').firstChild.textContent=video?'공연 아티스트 (선택)':'아티스트 *';
     $('editArtist').required=!video;
     $('editArtist').placeholder=video?'음악 공연 영상인 경우 입력':'음악 아티스트';
+    window.updateAlbumLookupButtons?.();
   }
   function openEditor(id=null) {
     if(!state.isAdmin)return;
@@ -2905,6 +2972,7 @@ window.SOUND_ARCHIVE_CONFIG = {
 
   document.addEventListener('DOMContentLoaded',()=>{
     installArtistAutocomplete();
+    installAlbumLookup();
     $('quickSongForm').addEventListener('submit',ev=>{ev.preventDefault();quickSongAction('both');});
     $('quickSongTitle').addEventListener('input',updateQuickSongButtons);
     window.addEventListener('pageshow',updateQuickSongButtons);
