@@ -359,6 +359,8 @@ main[data-archive-view]:not([data-archive-view="record"])>#record{display:none}
 main[data-archive-view]:not([data-archive-view="collection"])>#collection{display:none}
 main[data-archive-view]:not([data-archive-view="top100"])>#top100{display:none}
 main[data-archive-view]:not([data-archive-view="annual"])>#annual{display:none}
+main[data-archive-view]:not([data-archive-view="calendar"])>#calendar{display:none}
+#calendar{padding:28px 0 120px}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:12px 0}.calendar-grid>span{text-align:center;font-size:12px;padding:5px}.calendar-cell{background:white;border:1px solid var(--line);border-radius:5px;min-height:64px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:5px;color:var(--ink);min-width:0}.calendar-cell strong{font-size:13px}.calendar-cell small{font-size:10px;overflow-wrap:anywhere}.calendar-cell[aria-pressed=true]{border:2px solid #47695c;background:#eaf1e8}.calendar-cell:disabled{opacity:.45}.calendar-cell .has-play{font-weight:700;color:#47695c}.calendar-day-entry{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.calendar-day-entry span{overflow-wrap:anywhere;min-width:0}.calendar-day-entry small{display:block;color:var(--muted)}.calendar-day-entry strong{white-space:nowrap}
 main[data-archive-view]:not([data-archive-view="taste"])>#taste{display:none}
 #taste{padding:28px 0 120px}.taste-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin:10px 0}.taste-group{display:grid;gap:8px;margin-bottom:12px}.taste-group>strong{overflow-wrap:anywhere}.taste-metric{display:grid;grid-template-columns:84px minmax(0,1fr) 90px;gap:6px;align-items:center;font-size:12px}.taste-metric progress{width:100%;accent-color:#47695c}.taste-metric.album progress{accent-color:#966447}.taste-metric.song progress{accent-color:#625996}.taste-metric span:last-child{text-align:right}.taste-group+.taste-group{border-top:1px solid var(--line);padding-top:9px}.taste-note{font-size:12px;color:var(--muted);line-height:1.65}
 main[data-archive-view]:not([data-archive-view="rediscover"])>#rediscover{display:none}
@@ -414,7 +416,7 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
       </a>
       <span id="mobileCurrentView" class="mobile-menu-label" aria-hidden="true">홈</span>
       <div class="nav-actions" id="archiveNavigation" data-open="false">
-        <a href="#record" class="nav-link" id="recordNav" hidden>음악 감상 등록</a><a href="#top100" class="nav-link" id="top100Nav" hidden>나의 TOP 100</a><a href="#annual" class="nav-link" id="annualNav" hidden>감상 결산</a><a href="#taste" class="nav-link" id="tasteNav" hidden>음악 취향</a><a href="#classical" class="nav-link" id="classicalNav" hidden>클래식 기록</a><a href="#search" class="nav-link">통합 검색</a><a href="#collection" class="nav-link">소장품</a>
+        <a href="#record" class="nav-link" id="recordNav" hidden>음악 감상 등록</a><a href="#top100" class="nav-link" id="top100Nav" hidden>나의 TOP 100</a><a href="#annual" class="nav-link" id="annualNav" hidden>감상 결산</a><a href="#calendar" class="nav-link" id="calendarNav" hidden>감상 달력</a><a href="#taste" class="nav-link" id="tasteNav" hidden>음악 취향</a><a href="#classical" class="nav-link" id="classicalNav" hidden>클래식 기록</a><a href="#search" class="nav-link">통합 검색</a><a href="#collection" class="nav-link">소장품</a>
         <a href="#favorites" class="nav-link">좋아하는 음악</a><a href="#artists" class="nav-link">가수별 모아보기</a>
         <a href="#concerts" class="nav-link">관람한 공연</a><a href="#watched" class="nav-link">감상한 영화</a><a href="#objects" class="nav-link">책 · 레고</a>
 
@@ -500,6 +502,7 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
     <!-- This entire ranking section is absent from the visitor UI until authenticated admin data is loaded. -->
     <section id="rediscover" class="collection-section" hidden aria-label="관리자 전용 다시 듣는 음반"><div class="container"><div class="section-heading"><div><div class="eyebrow dark">REDISCOVER YOUR COLLECTION</div><h2>다시 듣는 음반</h2><p>소장하고 있지만 오랫동안 감상 기록이 없었던 음반을 찾아보세요.</p></div><span class="top100-private-mark">관리자 전용</span></div><a href="#record" class="button button-outline button-small">음악 감상 등록으로 돌아가기</a><div class="rediscover-tools"><label>추천 분류<select id="rediscoverMode"><option value="OLD">오랫동안 감상하지 않은 음반</option><option value="UNKNOWN">감상 날짜 미기록·확인 필요</option></select></label><label id="rediscoverDaysWrap">마지막 감상 이후<select id="rediscoverDays"><option value="30">30일 이상</option><option value="90" selected>90일 이상</option><option value="180">180일 이상</option><option value="365">1년 이상</option></select></label><label>매체<select id="rediscoverFormat"><option value="ALL">전체 음반</option><option value="LP">LP</option><option value="CD">CD</option><option value="CASSETTE">카세트테이프</option></select></label></div><p id="rediscoverStatus" role="status" aria-live="polite"></p><button id="rediscoverRandom" type="button" class="button button-accent button-small">오늘의 음반 무작위 추천</button><div id="rediscoverPick" class="rediscover-pick" hidden></div><div id="rediscoverList" class="rediscover-list"></div><div id="rediscoverPager" class="global-search-pager" hidden><button id="rediscoverPrev" type="button" class="button button-outline button-small">이전</button><span id="rediscoverPage"></span><button id="rediscoverNext" type="button" class="button button-outline button-small">다음</button></div><p class="annual-note">마지막 감상일을 기준으로 추천합니다. 날짜가 없거나 유효하지 않은 음반은 실제로 듣지 않았다고 판단하지 않습니다. 추천은 감상 기록을 변경하지 않으며, 감상 +1을 눌렀을 때만 저장됩니다.</p></div></section>
     <section id="taste" class="collection-section" hidden aria-label="관리자 전용 음악 취향 분석"><div class="container"><div class="section-heading"><div><div class="eyebrow dark">MUSIC TASTE PROFILE</div><h2>나의 음악 취향 분석</h2><p>소장한 음악과 실제 감상한 음악의 차이를 살펴봅니다.</p></div><span class="top100-private-mark">관리자 전용</span></div><div class="annual-tools"><a href="#annual" class="button button-outline button-small">연간 감상 결산</a><a href="#rediscover" class="button button-outline button-small">다시 듣는 음반</a></div><p id="tasteStatus" role="status" aria-live="polite"></p><div id="tasteContent"></div><p class="taste-note">현재 소장 음반의 판본별 수량과 저장된 누적 감상 횟수, 일반 노래 기록의 누적 재생 횟수를 각각 독립적으로 분석합니다. 순위에서 제외하거나 기록을 중단한 노래도 남아 있는 감상 기록에는 포함합니다. 클래식 전용 기록, 삭제된 기록, 날짜나 횟수가 확인되지 않는 기록은 임의로 추정하지 않습니다. 음악 분류는 직접 등록한 장르와 국내·국외 구분을 사용합니다. 선호도 하트 점수와 감상 횟수는 합산하지 않습니다.</p></div></section>
+    <section id="calendar" class="collection-section" hidden aria-label="관리자 전용 감상 달력"><div class="container"><div class="section-heading"><div><div class="eyebrow dark">LISTENING CALENDAR</div><h2>나의 감상 달력</h2><p>날짜별 음반과 노래의 +1 기록을 살펴봅니다.</p></div><span class="top100-private-mark">관리자 전용</span></div><div class="annual-tools"><button id="calendarPrev" type="button" class="button button-outline button-small">이전 달</button><label>감상 월 <input id="calendarMonth" type="month" min="1900-01"></label><button id="calendarNext" type="button" class="button button-outline button-small">다음 달</button><button id="calendarRefresh" type="button" class="button button-outline button-small">새로고침</button></div><p id="calendarStatus" role="status" aria-live="polite"></p><div id="calendarGrid" class="calendar-grid"></div><div class="annual-block"><h3 id="calendarDayTitle">날짜별 기록</h3><div id="calendarDayRows"></div></div><p class="annual-note">감상 +1 취소 기능 도입 이후 저장된 유효한 감상 기록만 표시합니다. 취소한 기록은 제외합니다. 이전 월별 합계나 수동 수정한 누적 횟수로 날짜를 추정하지 않습니다. 제목은 현재 등록 정보를 사용하며, 삭제된 작품은 제목 미확인으로 표시될 수 있습니다. 클래식 전용 기록, 공연 및 영화 일기는 이 달력에 포함하지 않습니다.</p><a href="#record" class="button button-outline button-small">감상 등록</a></div></section>
     <section id="annual" class="collection-section" hidden aria-label="관리자 전용 연간 감상 결산"><div class="container"><div class="section-heading"><div><div class="eyebrow dark">YEAR IN REVIEW</div><h2>나의 연간 감상 결산</h2><p>한 해 동안의 음반, 노래, 영상과 관람 기록을 살펴봅니다.</p></div><span class="top100-private-mark">관리자 전용</span></div><div class="annual-tools"><label for="annualYear">결산 연도</label><select id="annualYear"></select><a href="#classical" class="button button-outline button-small">클래식 기록 별도 보기</a></div><p id="annualStatus" role="status" aria-live="polite"></p><div id="annualContent"></div><p class="annual-note">월별 기록에 실제 저장된 횟수만 합산합니다. 과거 누적 횟수를 연도별로 추정하지 않습니다. 삭제된 음반은 보존된 월별 TOP100에 남은 기록만 보완하므로 누락될 수 있습니다. 클래식 전용 감상 기록은 별도입니다. 공연은 관람일, 영화 일기는 저장된 감상일 기준 기록 건수이며 실제 총 관람 횟수와 다를 수 있습니다.</p></div></section>
     <section id="top100" class="top100-section" hidden aria-label="관리자 전용 감상 시청 TOP 100">
       <div class="container">
@@ -892,8 +895,8 @@ window.SOUND_ARCHIVE_CONFIG = {
     });
     return list;
   }
-  const archiveViews=['top','record','collection','top100','annual','taste','rediscover','classical','favorites','artists','concerts','watched','objects','search'];
-  const adminViews=new Set(['record','top100','annual','taste','rediscover','classical']);
+  const archiveViews=['top','record','collection','top100','annual','calendar','taste','rediscover','classical','favorites','artists','concerts','watched','objects','search'];
+  const adminViews=new Set(['record','top100','annual','calendar','taste','rediscover','classical']);
   let collectionPage=1,collectionFilterKey='';
   const collectionPageSize=60;
   function archiveView(){
@@ -901,12 +904,12 @@ window.SOUND_ARCHIVE_CONFIG = {
     const requested=archiveViews.includes(raw)?raw:(state.isAdmin?'record':'top');
     return adminViews.has(requested)&&!state.isAdmin?'top':requested;
   }
-  const mobileViewLabels={top:'홈',record:'음악 감상 등록',collection:'소장품',top100:'나의 TOP 100',annual:'감상 결산',taste:'음악 취향',rediscover:'다시 듣는 음반',classical:'클래식 기록',favorites:'좋아하는 음악',artists:'가수별 모아보기',concerts:'관람한 공연',watched:'감상한 영화',objects:'책 · 레고',search:'통합 검색'};
+  const mobileViewLabels={top:'홈',record:'음악 감상 등록',collection:'소장품',top100:'나의 TOP 100',annual:'감상 결산',calendar:'감상 달력',taste:'음악 취향',rediscover:'다시 듣는 음반',classical:'클래식 기록',favorites:'좋아하는 음악',artists:'가수별 모아보기',concerts:'관람한 공연',watched:'감상한 영화',objects:'책 · 레고',search:'통합 검색'};
   function toggleMobileMenu(open){const panel=$('archiveNavigation'),toggle=$('mobileMenuToggle');panel.dataset.open=String(!!open);toggle.setAttribute('aria-expanded',String(!!open));if(open&&state.isAdmin)toggleOwnerBar(false);}
   function syncMobileNavigation(view){const admin=state.isAdmin;$('mobileRecordNav').hidden=!admin;$('mobileRankNav').hidden=!admin;$('mobileHomeNav').hidden=admin;$('mobileCollectionNav').hidden=admin;$('mobileCurrentView').textContent=mobileViewLabels[view]||'홈';document.querySelectorAll('#mobileQuickNav a').forEach(a=>{if(!a.hidden&&a.getAttribute('href')==='#'+view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
   function syncArchiveView(){
     const view=archiveView();$('top').dataset.archiveView=view;syncMobileNavigation(view);
-    $('record').hidden=!state.isAdmin;$('recordNav').hidden=!state.isAdmin;$('annual').hidden=!state.isAdmin;$('annualNav').hidden=!state.isAdmin;$('rediscover').hidden=!state.isAdmin;$('taste').hidden=!state.isAdmin;$('tasteNav').hidden=!state.isAdmin;
+    $('record').hidden=!state.isAdmin;$('recordNav').hidden=!state.isAdmin;$('annual').hidden=!state.isAdmin;$('annualNav').hidden=!state.isAdmin;$('rediscover').hidden=!state.isAdmin;$('taste').hidden=!state.isAdmin;$('tasteNav').hidden=!state.isAdmin;$('calendar').hidden=!state.isAdmin;$('calendarNav').hidden=!state.isAdmin;
     $('quickSongSearch').hidden=!state.isAdmin;
     document.querySelectorAll('.nav-actions a[href^="#"],.brand[href="#top"]').forEach(a=>{if(a.getAttribute('href')==='#'+view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
     return view;
@@ -1599,6 +1602,21 @@ window.SOUND_ARCHIVE_CONFIG = {
     const sorted=[...groups.values()].sort((a,b)=>b.count-a.count||a.title.localeCompare(b.title,'ko')||a.id.localeCompare(b.id));
     return {rows:sorted.filter(x=>!x.video),videos:sorted.filter(x=>x.video),months,videoMonths,fallback,unknown};
   }
+  let calendarReq=0,calendarLoadedMonth='',calendarLoadingMonth='',calendarSelectedDay='',calendarRows=[];
+  function clearCalendar(){calendarReq++;calendarLoadedMonth='';calendarLoadingMonth='';calendarSelectedDay='';calendarRows=[];$('calendarGrid').replaceChildren();$('calendarDayRows').replaceChildren();$('calendarDayTitle').textContent='날짜별 기록';$('calendarStatus').textContent='';$('calendarMonth').value='';$('calendar').hidden=true;$('calendarNav').hidden=true;}
+  function calendarDayDetails(){const root=$('calendarDayRows');root.replaceChildren();$('calendarDayTitle').textContent=calendarSelectedDay||'날짜별 기록';if(!calendarSelectedDay)return;const rows=calendarRows.filter(r=>r.day===calendarSelectedDay);if(!rows.length){root.textContent='확인 가능한 날짜별 기록이 없습니다.';return;}for(const r of rows){const row=document.createElement('div'),info=document.createElement('span'),meta=document.createElement('small'),n=document.createElement('strong');row.className='calendar-day-entry';info.textContent=r.title;meta.textContent=[r.artist,r.kind==='song'?'노래':VIDEO_FORMATS.has(r.format)?'소장 영상':'음반·매체',r.format&&displayFormat(r.format)].filter(Boolean).join(' · ');info.append(meta);n.textContent=Number(r.count).toLocaleString('ko-KR')+'회';row.append(info,n);root.append(row);}}
+  function calendarDraw(){const month=$('calendarMonth').value,root=$('calendarGrid');root.replaceChildren();const [year,m]=month.split('-').map(Number),first=new Date(Date.UTC(year,m-1,1)).getUTCDay(),last=new Date(Date.UTC(year,m,0)).getUTCDate(),today=rediscoverToday(),totals=new Map();for(const r of calendarRows)totals.set(r.day,(totals.get(r.day)||0)+Number(r.count));for(const label of ['일','월','화','수','목','금','토']){const x=document.createElement('span');x.textContent=label;root.append(x);}for(let i=0;i<first;i++)root.append(document.createElement('span'));for(let d=1;d<=last;d++){const day=month+'-'+String(d).padStart(2,'0'),b=document.createElement('button'),n=document.createElement('strong'),meta=document.createElement('small'),count=totals.get(day)||0;b.type='button';b.className='calendar-cell';n.textContent=d;meta.textContent=count?count+'건':'';if(count)meta.className='has-play';b.setAttribute('aria-label',day+' 기록 '+count+'건');b.setAttribute('aria-pressed',String(day===calendarSelectedDay));b.disabled=day>today;b.append(n,meta);b.addEventListener('click',()=>{calendarSelectedDay=day;calendarDraw();});root.append(b);}calendarDayDetails();}
+  async function renderCalendar(force=false){
+    if(!state.isAdmin||archiveView()!=='calendar'||!state.client)return;
+    const input=$('calendarMonth'),status=$('calendarStatus'),now=currentSeoulMonth();input.max=now;if(!input.value||input.value>now)input.value=now;
+    const month=input.value;$('calendarNext').disabled=month>=now;$('calendarPrev').disabled=month<='1900-01';
+    if(!force&&calendarLoadedMonth===month){calendarDraw();return;}if(!force&&calendarLoadingMonth===month)return;
+    const req=++calendarReq;calendarLoadingMonth=month;calendarLoadedMonth='';calendarRows=[];$('calendarGrid').replaceChildren();$('calendarDayRows').replaceChildren();$('calendarDayTitle').textContent='날짜별 기록';status.textContent='감상 기록 조회 중…';
+    try{const {data,error}=await state.client.rpc('collection_listening_calendar',{p_month:month+'-01'});if(req!==calendarReq||!state.isAdmin||input.value!==month)return;if(error)throw error;if(!Array.isArray(data?.entries))throw Error('기록 응답 확인 필요');calendarRows=data.entries;calendarLoadedMonth=month;if(!calendarSelectedDay.startsWith(month+'-'))calendarSelectedDay=month===now?rediscoverToday():month+'-01';status.textContent=monthLabel(month)+' · 확인된 +1 기록 '+calendarRows.reduce((n,r)=>n+Number(r.count),0).toLocaleString('ko-KR')+'건';calendarDraw();}
+    catch(e){if(req===calendarReq&&state.isAdmin)status.textContent='조회 실패: '+(e.message||'새로고침하세요.');}
+    finally{if(req===calendarReq)calendarLoadingMonth='';}
+  }
+  function moveCalendarMonth(step){const input=$('calendarMonth'),[y,m]=input.value.split('-').map(Number),d=new Date(Date.UTC(y,m-1+step,1)),next=d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0');if(next>currentSeoulMonth()||next<'1900-01')return;input.value=next;calendarSelectedDay='';renderCalendar(true);}
   function renderAnnual(){
     const root=$('annualContent'),status=$('annualStatus'),select=$('annualYear');if(!root)return;
     $('annual').hidden=!state.isAdmin;$('annualNav').hidden=!state.isAdmin;
@@ -1885,7 +1903,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     }catch(e){if(active())$('rankSummary').textContent='순위 조회 실패: '+(e.message||'새로고침해 주세요.');}
   }
   function renderTop100() {
-    renderRecentListening();renderArtistHub();renderGlobalSearch();renderAnnual();renderTaste();
+    renderCalendar();renderRecentListening();renderArtistHub();renderGlobalSearch();renderAnnual();renderTaste();
     $('top100').hidden=!state.isAdmin;
     $('top100Nav').hidden=!state.isAdmin;
     unifiedRankRequest++;unifiedRankRows=[];
@@ -2165,7 +2183,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const song=state.songs.find(s=>s.id===id);
       if(song){song.total_plays=Number(row.total_plays);song.last_played_on=row.last_played_on;}
       if(state.songMonthlyLoaded){const key=monthlyKey(currentSeoulMonth(),id);state.songMonthlyCounts.set(key,(state.songMonthlyCounts.get(key)||0)+1);}
-      showCurrentSongRanks();renderTop100();toast('노래 1회 재생 기록을 저장했습니다.');return true;
+      showCurrentSongRanks();renderTop100();calendarLoadedMonth='';calendarReq++;calendarLoadingMonth='';renderCalendar(true);toast('노래 1회 재생 기록을 저장했습니다.');return true;
     }catch(e){toast('곡별 횟수 저장 실패: '+(e.message||'다시 시도해 주세요.'));return false;}
     finally{activeSongWrites--;quickSongWrites.delete(id);if(clickedButton?.isConnected){clickedButton.disabled=false;clickedButton.textContent='재생 +1';}renderRecentListening();renderArtistHub();}
   }
@@ -2349,7 +2367,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       if(rowInGrid)rowInGrid.textContent=(isVideo(state.records.find(a=>a.id===id))?'시청 ':'감상 ')+row.play_count+'회';
       if(state.monthlyLoaded){const key=monthlyKey(currentSeoulMonth(),id);state.monthlyCounts.set(key,(state.monthlyCounts.get(key)||0)+1);}
       renderTop100();
-      toast('누적 및 이번 달 감상 횟수 1회를 기록했습니다.');
+      calendarLoadedMonth='';calendarReq++;calendarLoadingMonth='';renderCalendar(true);toast('누적 및 이번 달 감상 횟수 1회를 기록했습니다.');
     }catch(e){toast('감상 횟수 저장 실패: '+(e.message||'잠시 후 다시 시도하세요.'));}
     finally{quickAlbumWrites.delete(id);if(button.isConnected){button.disabled=false;button.textContent=originalLabel;}if(state.isAdmin){const detail=$('recordPlayButton');if(detail?.dataset.albumId===id)detail.disabled=false;quickOwnedSearch();}renderRecentListening();renderArtistHub();}
   }
@@ -2513,7 +2531,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       if(!error&&data===true) state.isAdmin=true;
     }
     if(!state.isAdmin){state.concertView='public';state.watchedView='public';}
-    if(!state.isAdmin){clearBulkAlbum();toggleMobileMenu(false);syncMobileNavigation(archiveView());clearTaste();clearRediscover();clearAnnual();clearArtistHub();clearGlobalSearch();clearLyrics();clearStories();clearRecovery();}
+    if(!state.isAdmin){clearCalendar();clearBulkAlbum();toggleMobileMenu(false);syncMobileNavigation(archiveView());clearTaste();clearRediscover();clearAnnual();clearArtistHub();clearGlobalSearch();clearLyrics();clearStories();clearRecovery();}
     if($('storageUsagePanel'))$('storageUsagePanel').hidden=!state.isAdmin;
     classicVisibility();
   }
@@ -3764,7 +3782,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   async function signOut() {
     await state.client?.auth.signOut();
-    state.isAdmin=false;clearBulkAlbum();clearTaste();clearRediscover();clearAnnual();clearArtistHub();clearGlobalSearch();clearLyrics();clearStories();clearRecovery();history.replaceState(null,'','#top');syncArchiveView();classicVisibility();state.monthlyCounts.clear();state.monthlyArchived.clear();state.monthlyFinalized.clear();state.monthlyLoaded=false;state.songs=[];state.songMonthlyCounts.clear();state.songArchived.clear();state.songFinalized.clear();state.songMonthlyLoaded=false;state.concertView='public';state.watchedView='public';state.watchedPrivate.clear();state.privateData.clear();state.concertPrivate.clear();
+    state.isAdmin=false;clearCalendar();clearBulkAlbum();clearTaste();clearRediscover();clearAnnual();clearArtistHub();clearGlobalSearch();clearLyrics();clearStories();clearRecovery();history.replaceState(null,'','#top');syncArchiveView();classicVisibility();state.monthlyCounts.clear();state.monthlyArchived.clear();state.monthlyFinalized.clear();state.monthlyLoaded=false;state.songs=[];state.songMonthlyCounts.clear();state.songArchived.clear();state.songFinalized.clear();state.songMonthlyLoaded=false;state.concertView='public';state.watchedView='public';state.watchedPrivate.clear();state.privateData.clear();state.concertPrivate.clear();
     state.concerts=[];state.watched=[];state.objects=[];state.objectPrivate.clear();releaseAttachmentPreviews();state.attachments.clear();renderRecentListening();
     renderConcerts();if($('storageUsagePanel'))$('storageUsagePanel').hidden=true;
     await fetchRecords();await fetchFavorites();await fetchConcerts();await fetchObjects();await fetchWatched();
@@ -3870,7 +3888,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const req=playUndoRequest;const active=()=>state.isAdmin&&!$('recoveryModal').hidden&&req===playUndoRequest;
     playUndoBusy=true;button.disabled=true;
     try{
-      const {data,error}=await state.client.rpc('collection_undo_play',{p_receipt:row.receipt_id});if(error)throw error;if(data?.undone!==true)throw Error('취소 확인 응답 누락');
+      const {data,error}=await state.client.rpc('collection_undo_play',{p_receipt:row.receipt_id});if(error)throw error;if(data?.undone!==true)throw Error('취소 확인 응답 누락');calendarLoadedMonth='';calendarReq++;calendarLoadingMonth='';
       if(!state.isAdmin)return;
       if(active()){await loadPlayUndo();if(state.isAdmin&&!$('recoveryModal').hidden)$('playUndoStatus').textContent='취소 완료 · 누적 '+data.count+'회, 이번 달 '+data.month_count+'회. 다른 화면의 최신 기록은 페이지를 새로고침해 확인하세요.';}
       toast('감상 취소 완료. 순위 화면은 페이지를 새로고침하세요.');
@@ -4413,6 +4431,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('duplicateReviewRun').addEventListener('click',renderDuplicateReview);
     $('bulkAlbumOpen').addEventListener('click',openBulkAlbum);for(const id of ['bulkAlbumField','bulkAlbumOrigin','bulkAlbumValue'])$(id).addEventListener('input',()=>{invalidateBulkAlbum();renderBulkAlbum();});$('bulkAlbumQuery').addEventListener('input',()=>{bulkAlbumPage=1;renderBulkAlbum();});$('bulkAlbumPrev').addEventListener('click',()=>{bulkAlbumPage--;renderBulkAlbum();});$('bulkAlbumNext').addEventListener('click',()=>{bulkAlbumPage++;renderBulkAlbum();});$('bulkAlbumSelectPage').addEventListener('click',()=>{for(const a of bulkAlbumMatches().slice((bulkAlbumPage-1)*20,bulkAlbumPage*20)){if(bulkAlbumSelected.size>=100)break;bulkAlbumSelected.add(a.id);}invalidateBulkAlbum();renderBulkAlbum();});$('bulkAlbumClear').addEventListener('click',()=>{bulkAlbumSelected.clear();invalidateBulkAlbum();renderBulkAlbum();});$('bulkAlbumPreviewButton').addEventListener('click',prepareBulkAlbum);$('bulkAlbumConfirm').addEventListener('change',()=>{$('bulkAlbumApply').disabled=!bulkAlbumPrepared||!$('bulkAlbumConfirm').checked;});$('bulkAlbumApply').addEventListener('click',applyBulkAlbum);
     $('annualYear').addEventListener('change',()=>{annualSelectedYear=$('annualYear').value;renderAnnual();});
+    $('calendarMonth').addEventListener('change',()=>{calendarSelectedDay='';renderCalendar(true);});$('calendarPrev').addEventListener('click',()=>moveCalendarMonth(-1));$('calendarNext').addEventListener('click',()=>moveCalendarMonth(1));$('calendarRefresh').addEventListener('click',()=>renderCalendar(true));
     for(const id of ['rediscoverMode','rediscoverDays','rediscoverFormat'])$(id).addEventListener('change',()=>{rediscoverPage=1;rediscoverPicked='';renderRediscover();});
     $('rediscoverRandom').addEventListener('click',()=>renderRediscover(true));$('rediscoverPrev').addEventListener('click',()=>{rediscoverPage=Math.max(1,rediscoverPage-1);renderRediscover();});$('rediscoverNext').addEventListener('click',()=>{rediscoverPage++;renderRediscover();});
     $('globalSearchForm').addEventListener('submit',e=>{e.preventDefault();globalSearchPage=1;renderGlobalSearch();});
