@@ -327,6 +327,7 @@
 .collection-intro{padding-top:22px;padding-bottom:28px;color:var(--ink)}.collection-intro h2{font-size:20px;margin:0 0 8px}.collection-intro p{font-size:14px;line-height:1.8;margin:6px 0;color:#505850}.collection-intro nav{display:flex;gap:7px 18px;flex-wrap:wrap;margin-top:12px}.collection-intro nav a{font-size:13px;color:#355c42;text-decoration:underline;text-underline-offset:3px}@media(max-width:650px){.collection-intro{padding-top:16px;padding-bottom:20px}.collection-intro h2{font-size:18px}}
 .classical-section{padding:40px 0;background:#f3f5ed;border-top:1px solid #dce4d6}.classical-panel{padding:14px;margin:12px 0 20px;background:#fff;border:1px solid #ccd6c9;border-radius:8px}.classical-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.classical-section label{display:block;font-size:12px;font-weight:600}.classical-section input,.classical-section select{display:block;width:100%;margin-top:5px;padding:8px;border:1px solid #c8d2c5;border-radius:4px;background:#fff}.classical-section small,.classical-section p[role=status]{font-size:12px;color:#526450}.classical-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.classical-actions>label{flex:1 1 120px}.classical-record{border:1px solid #dce3d7;border-radius:6px;margin:8px 0;padding:12px;background:#fff}.classical-record-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.classical-record-head small,.classical-rank-row small{display:block;overflow-wrap:anywhere}.classical-record button,.classical-record a{border:1px solid #ccd4c9;border-radius:4px;background:#f8faf5;padding:5px 8px;font-size:11px;color:#334b39}.classic-hearts{display:inline-flex;gap:3px}.classic-hearts button{color:#a32747;background:#fff1f4;border-color:#e1b6c1}.classical-rank-row{display:grid;grid-template-columns:40px minmax(0,1fr) 110px;gap:10px;border-bottom:1px solid #e4e9df;padding:9px 0;font-size:13px}.classical-rank-row span{overflow-wrap:anywhere}@media(max-width:650px){.classical-fields{grid-template-columns:1fr}.classical-rank-row{grid-template-columns:30px minmax(0,1fr) 80px;font-size:12px}}
 .classical-record button.classic-delete{color:#a12b36;border-color:#d9a4aa;background:#fff4f4}
+#collectionHeading{scroll-margin-top:24px}.library-choice[aria-pressed=true]{outline:2px solid #ae9976;outline-offset:2px}
 </style>
 
 
@@ -816,6 +817,13 @@ window.SOUND_ARCHIVE_CONFIG = {
     });
     return list;
   }
+  function openCollectionCategory(category,scroll=true){
+    if(!['ALL','MUSIC','VIDEO'].includes(category))return;
+    state.category=category;state.format='ALL';state.search='';state.genre='ALL';state.scope='ALL';
+    $('searchInput').value='';$('scopeSelect').value='ALL';
+    updateGenreChoices();render();
+    if(scroll){const target=$('collectionHeading');target.scrollIntoView({behavior:'smooth',block:'start'});}
+  }
   function updateGenreChoices() {
     const selected=state.genre;
     const genres=[...new Set(visibleData().filter(categoryMatches).map(a=>a.genre).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
@@ -1257,11 +1265,11 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('allBadge').textContent=all.length;
     $('musicBadge').textContent=music.length;
     $('videoBadge').textContent=video.length;
-    $('resultCount').textContent=`${list.length.toLocaleString('ko-KR')}개 소장품`;
+    $('resultCount').textContent=`${state.category==='MUSIC'?'음악 서재':state.category==='VIDEO'?'영상 서재':'전체 컬렉션'} · ${list.length.toLocaleString('ko-KR')}개 소장품`;
     $('emptyState').hidden=list.length>0;
     const headings={ALL:['나의 컬렉션','음악과 영상을 한 번에 둘러보세요.'],MUSIC:['나의 음악 서재','LP·CD·카세트테이프를 아티스트·앨범명·곡명으로 검색하세요.'],VIDEO:['나의 영상 서재','DVD·블루레이를 영화·감독·출연자로 검색하세요.']};
     [$('collectionHeading').textContent,$('collectionDescription').textContent]=headings[state.category];
-    document.querySelectorAll('[data-category]').forEach(b=>b.classList.toggle('active',b.dataset.category===state.category));
+    document.querySelectorAll('[data-category]').forEach(b=>{const active=b.dataset.category===state.category;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
     document.querySelectorAll('[data-format]').forEach(b=>{
       b.classList.toggle('active',b.dataset.format===state.format);
       b.hidden=(state.category==='MUSIC'&&VIDEO_FORMATS.has(b.dataset.format)) || (state.category==='VIDEO'&&['LP','CD','CASSETTE'].includes(b.dataset.format));
@@ -3308,8 +3316,10 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
 
   document.addEventListener('DOMContentLoaded',()=>{
-    installArtistAutocomplete();
-    installAlbumLookup();
+    // Core navigation must not depend on optional search/autocomplete widgets.
+    document.querySelectorAll('[data-category]').forEach(btn=>btn.addEventListener('click',()=>openCollectionCategory(btn.dataset.category)));
+    try{installArtistAutocomplete();}catch(e){console.error('Artist autocomplete unavailable',e);}
+    try{installAlbumLookup();}catch(e){console.error('Album lookup unavailable',e);}
     $('quickSongForm').addEventListener('submit',ev=>{ev.preventDefault();quickSongAction('both');});
     $('quickSongTitle').addEventListener('input',updateQuickSongButtons);
     $('quickSongPaste').addEventListener('input',previewYoutubeSongPaste);
@@ -3351,9 +3361,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('importObjectsFile').addEventListener('change',importObjectsCSV);
 
     $('searchInput').addEventListener('input',ev=>{state.search=ev.target.value.trim().toLocaleLowerCase();render();});
-    document.querySelectorAll('[data-category]').forEach(btn=>btn.addEventListener('click',()=>{
-      state.category=btn.dataset.category;state.format='ALL';updateGenreChoices();render();
-    }));
+
     document.querySelectorAll('[data-format]').forEach(btn=>btn.addEventListener('click',()=>{state.format=btn.dataset.format;document.querySelectorAll('[data-format]').forEach(b=>b.classList.toggle('active',b===btn));render();}));
     document.querySelectorAll('[data-fav-tab]').forEach(btn=>btn.addEventListener('click',()=>switchFavoriteTab(btn.dataset.favTab)));
     $('quickFavoriteForm').addEventListener('submit',quickAddFavorite);
