@@ -404,8 +404,16 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
   .mobile-menu-label{display:block;font-size:12px;color:#c5c9bd;text-align:right;max-width:42%;overflow-wrap:anywhere}
   .site-header #archiveNavigation{display:none;position:fixed;bottom:calc(var(--mobile-nav-height) + env(safe-area-inset-bottom,0px));left:0;right:0;z-index:24;width:100%;max-height:65vh;max-height:65dvh;overflow:auto;padding:12px 14px;gap:7px;background:var(--dark);border-top:1px solid #516052;box-shadow:0 -8px 24px #0004;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
   .site-header #archiveNavigation[data-open="true"]{display:grid}.site-header #archiveNavigation .nav-link,.site-header #archiveNavigation #adminButton{display:flex;align-items:center;justify-content:center;white-space:normal;text-align:center;min-height:44px;border:1px solid #526052;border-radius:6px;padding:8px;color:#f5f1e7;font-size:13px;line-height:1.35}.site-header #archiveNavigation a[aria-current="page"]{background:#344b39;text-decoration:none;border-color:#d4a86c}
-  .mobile-quick-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;bottom:0;left:0;right:0;z-index:24;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));height:calc(var(--mobile-nav-height) + env(safe-area-inset-bottom,0px));background:var(--dark);color:#f4f2ea;border-top:1px solid #526052;gap:2px;box-shadow:0 -5px 15px #0002}.mobile-quick-nav a,.mobile-quick-nav button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;min-height:44px;min-width:0;line-height:1.2;font-size:12px;font-weight:600;background:transparent;border:0;border-radius:6px;color:inherit;text-align:center;padding:4px 1px}.mobile-quick-nav a[aria-current="page"],.mobile-quick-nav button[aria-expanded="true"]{background:#344b39;color:#fff}.mobile-quick-nav .quick-symbol{font-size:19px;line-height:1}.mobile-quick-nav .quick-caption{white-space:nowrap}
+  .mobile-quick-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;bottom:0;left:0;right:0;z-index:24;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));height:calc(var(--mobile-nav-height) + env(safe-area-inset-bottom,0px));background:var(--dark);color:#f4f2ea;border-top:1px solid #526052;gap:2px;box-shadow:0 -5px 15px #0002}.mobile-quick-nav a,.mobile-quick-nav button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;min-height:44px;min-width:0;line-height:1.2;font-size:12px;font-weight:600;background:transparent;border:0;border-radius:6px;color:inherit;text-align:center;padding:4px 1px}.mobile-quick-nav a[aria-current="page"],.mobile-quick-nav button[aria-expanded="true"]{background:#344b39;color:#fff}.mobile-quick-nav .quick-symbol{font-size:19px;line-height:1}.mobile-quick-nav .quick-caption{white-space:nowrap}.mobile-quick-nav[data-admin="true"]{grid-template-columns:repeat(5,minmax(0,1fr))}.mobile-quick-nav[data-admin="true"] .quick-caption{font-size:11px}
   #ownerBar:not([data-expanded="true"]){bottom:calc(var(--mobile-nav-height) + env(safe-area-inset-bottom,0px) + 8px);right:8px}#ownerBar[data-expanded="true"]{bottom:calc(var(--mobile-nav-height) + env(safe-area-inset-bottom,0px) + 8px);max-height:45vh;max-height:45dvh}#ownerBarToggle{min-height:40px}.toast{bottom:calc(var(--mobile-nav-height) + env(safe-area-inset-bottom,0px) + 60px)}
+  #quickSongForm .button,#recordJumpButtons .button,#quickSongReset{min-height:44px}
+  #quickSongActions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important}
+  #quickSongSubmit{grid-column:1/-1}
+  #quickSongForm .youtube-title-paste input{flex-basis:100%}
+  #quickSongForm .youtube-title-paste button{flex:1 1 120px;white-space:normal}
+  #recordJumpButtons{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #recordJumpButtons .button{font-size:12px;white-space:normal;text-align:center;padding:8px 5px}
+  .rank-song-play-only{min-height:44px}
   .container{padding-left:14px;padding-right:14px}.stack-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),.stack-form textarea,.stack-form select,input[type="search"],input[type="month"]{font-size:16px}.record-shortcuts .button{min-height:44px}.quick-owned-add,.rank-song-info button{min-height:44px}.modal-backdrop{padding:10px}.modal{width:min(100%,680px);max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);padding:20px 16px}.modal .form-actions button{min-height:44px}
 }
 </style>
@@ -458,6 +466,7 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
     </section>
     <section id="record" class="collection-section" hidden aria-label="관리자 전용 음악 감상 등록"><div class="container">
       <div class="section-heading"><div><div class="eyebrow dark">QUICK LISTENING LOG</div><h2>음악 감상 등록</h2><p>노래와 소장 음반의 감상 기록을 바로 추가하세요.</p></div><span class="top100-private-mark">관리자 전용</span></div>
+      <div id="recordJumpButtons" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><button type="button" class="button button-outline button-small" data-record-jump="quickSongSearch">노래 등록</button><button type="button" class="button button-outline button-small" data-record-jump="quickOwnedInput">소장 음반</button><button type="button" class="button button-outline button-small" data-record-jump="recentListening">최근 감상</button></div>
               <section id="quickSongSearch" hidden aria-labelledby="quickSongHeading" style="margin:8px 0 14px;padding:12px;border:1px solid var(--line);border-radius:8px">
           <h3 id="quickSongHeading" style="font-size:15px;margin:0 0 8px">♪ 유튜브 음악 검색 · TOP 100 · 좋아하는 노래</h3>
           <form id="quickSongForm" class="stack-form">
@@ -467,12 +476,13 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
               <label style="flex:1 1 140px;min-width:0">곡 제목 (선택)<input id="quickSongTitle" type="text" maxlength="250" placeholder="비워두면 가수 검색" style="width:100%"></label>
             </div>
 
-            <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <div id="quickSongActions" style="display:flex;flex-wrap:wrap;gap:6px">
               <button type="submit" id="quickSongSubmit" class="button button-accent button-small">가수 검색</button>
               <button type="button" id="quickSongOnly" class="button button-outline button-small">검색만</button>
               <button type="button" id="quickSongCountOnly" class="button button-outline button-small">기록만 +1</button>
             </div>
             <label style="display:flex;align-items:center;gap:8px"><input id="quickSongAddFavorite" type="checkbox" checked> 좋아하는 노래에도 추가 (새 곡은 비공개로 저장)</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><label style="display:flex;align-items:center;gap:6px"><input id="quickSongKeepArtist" type="checkbox"> 같은 가수 계속 등록 (성공 후 곡 제목만 비움)</label><button type="button" id="quickSongReset" class="button button-outline button-small">입력 지우기</button></div>
             <small>체크하면 재생 +1과 좋아하는 노래 등록을 함께 처리합니다. 이미 있는 노래는 중복 등록하지 않으며 선호도 하트 점수는 그대로 유지합니다. 검색만 선택하면 어느 목록에도 저장하지 않습니다. 클래식은 별도로 기록합니다.</small>
             <p id="quickSongStatus" role="status" style="margin:0;font-size:12px"></p>
           </form>
@@ -916,7 +926,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   const mobileViewLabels={top:'홈',record:'음악 감상 등록',collection:'소장품',top100:'나의 TOP 100',annual:'감상 결산',calendar:'감상 달력',wishlist:'음반 위시리스트',spending:'구입 비용',taste:'음악 취향',rediscover:'다시 듣는 음반',classical:'클래식 기록',favorites:'좋아하는 음악',artists:'가수별 모아보기',concerts:'관람한 공연',watched:'감상한 영화',objects:'책 · 레고',search:'통합 검색'};
   function toggleMobileMenu(open){const panel=$('archiveNavigation'),toggle=$('mobileMenuToggle');panel.dataset.open=String(!!open);toggle.setAttribute('aria-expanded',String(!!open));if(open&&state.isAdmin)toggleOwnerBar(false);}
-  function syncMobileNavigation(view){const admin=state.isAdmin;$('mobileRecordNav').hidden=!admin;$('mobileRankNav').hidden=!admin;$('mobileHomeNav').hidden=admin;$('mobileCollectionNav').hidden=admin;$('mobileCurrentView').textContent=mobileViewLabels[view]||'홈';document.querySelectorAll('#mobileQuickNav a').forEach(a=>{if(!a.hidden&&a.getAttribute('href')==='#'+view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
+  function syncMobileNavigation(view){const admin=state.isAdmin;$('mobileRecordNav').hidden=!admin;$('mobileRankNav').hidden=!admin;$('mobileHomeNav').hidden=admin;$('mobileCollectionNav').hidden=false;$('mobileQuickNav').dataset.admin=String(admin);$('mobileCurrentView').textContent=mobileViewLabels[view]||'홈';document.querySelectorAll('#mobileQuickNav a').forEach(a=>{if(!a.hidden&&a.getAttribute('href')==='#'+view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
   function syncArchiveView(){
     const view=archiveView();$('top').dataset.archiveView=view;syncMobileNavigation(view);
     $('record').hidden=!state.isAdmin;$('recordNav').hidden=!state.isAdmin;$('annual').hidden=!state.isAdmin;$('annualNav').hidden=!state.isAdmin;$('rediscover').hidden=!state.isAdmin;$('taste').hidden=!state.isAdmin;$('tasteNav').hidden=!state.isAdmin;$('calendar').hidden=!state.isAdmin;$('calendarNav').hidden=!state.isAdmin;$('wishlist').hidden=!state.isAdmin;$('wishlistNav').hidden=!state.isAdmin;$('spending').hidden=!state.isAdmin;$('spendingNav').hidden=!state.isAdmin;
@@ -1344,7 +1354,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   async function saveYoutubeSongPaste(){
     const b=$('quickSongPasteCount');if(b.disabled||!state.isAdmin||!state.client)return;
-    if(!previewYoutubeSongPaste())return;
+    if(!parseYoutubeSongTitle($('quickSongPaste').value))return;
     await quickSongAction('count');
   }
   function updateQuickSongButtons(){
@@ -1358,6 +1368,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('quickSongOnly').disabled=blocked;
     $('quickSongCountOnly').disabled=blocked||!hasTitle;
     $('quickSongPasteCount').disabled=quickSongBusy||!valid;
+    $('quickSongReset').disabled=quickSongBusy;
   }
   async function ensureFavoriteFromListening(base){
     if(!state.isAdmin||!state.client)throw Error('관리자 로그인이 필요합니다.');
@@ -1422,8 +1433,8 @@ window.SOUND_ARCHIVE_CONFIG = {
       }
       const saved=await countCollectionSong(base);
       status.textContent=saved?'곡별 재생 +1 저장 완료'+(favoriteResult?(favoriteResult.added?' · 좋아하는 노래 추가 완료':' · 좋아하는 노래에 이미 등록됨'):''): (favoriteResult?'좋아하는 노래는 저장되어 있습니다. 재생 +1 결과 미확인 · 다시 누르기 전에 순위를 확인하세요.':'재생 +1 결과 미확인 · 다시 누르기 전에 순위를 확인하세요.');
-      if(saved&&raw){
-        $('quickSongPaste').value='';$('quickSongArtist').value='';$('quickSongTitle').value='';delete $('quickSongTitle').dataset.lookupAlbum;
+      if(saved&&(raw||$('quickSongKeepArtist').checked)){
+        $('quickSongPaste').value='';$('quickSongArtist').value=$('quickSongKeepArtist').checked?base.artist_name:'';$('quickSongTitle').value='';for(const key of ['lookupAlbum','lookupArtist','lookupTrack'])delete $('quickSongTitle').dataset[key];
         $('quickSongPasteHint').textContent='등록 및 재생 +1 완료'+(favoriteResult?' · 좋아하는 노래 등록 확인':'')+'. 다음 제목을 붙여넣으세요.';
       }
       if(saved&&mode==='both')openedYoutube=finishYoutubeTab(youtubeTab,url);
@@ -4758,8 +4769,10 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('quickSongTitle').addEventListener('input',updateQuickSongButtons);
     $('quickSongArtist').addEventListener('input',updateQuickSongButtons);
     $('quickSongPaste').addEventListener('input',previewYoutubeSongPaste);
-    $('quickSongPaste').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing&&ev.keyCode!==229){ev.preventDefault();saveYoutubeSongPaste();}});
+    $('quickSongPaste').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing&&ev.keyCode!==229){ev.preventDefault();if(!$('quickSongPasteCount').disabled)$('quickSongPasteCount').focus();}});
     $('quickSongPasteCount').addEventListener('click',saveYoutubeSongPaste);
+    $('quickSongReset').addEventListener('click',()=>{if(!state.isAdmin||quickSongBusy)return;$('quickSongPaste').value='';$('quickSongArtist').value='';$('quickSongTitle').value='';for(const key of ['lookupAlbum','lookupArtist','lookupTrack'])delete $('quickSongTitle').dataset[key];$('quickSongStatus').textContent='';previewYoutubeSongPaste();});
+    document.querySelectorAll('[data-record-jump]').forEach(b=>b.addEventListener('click',()=>{if(!state.isAdmin)return;const target=$(b.dataset.recordJump);if(target&&!target.hidden){target.scrollIntoView({block:'start',behavior:'instant'});if(target.id==='quickOwnedInput')target.focus({preventScroll:true});}}));
     $('quickSongClassical').addEventListener('click',classicTransfer);
     $('classicalPaste').addEventListener('input',classicPaste);
     $('classicalForm').addEventListener('submit',ev=>{ev.preventDefault();classicSave(true,false);});
