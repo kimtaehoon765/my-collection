@@ -306,6 +306,7 @@
 .preview-note { position:relative; z-index:20; padding:10px 20px; background:#d8b682; color:#17201b; text-align:center; font-size:12px; font-weight:700; letter-spacing:.01em; line-height:1.5; }
 
 .featured-preview{font-size:10px;line-height:1.4;margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;opacity:.78}.featured-section{margin:16px 0;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.featured-section h3{font-size:15px;margin:0 0 8px}.featured-section ul{list-style:none;padding:0;margin:0}.featured-section li{padding:7px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:space-between;border-bottom:1px solid var(--line)}.featured-section li>div:first-child{min-width:0;overflow-wrap:anywhere}.featured-section a{color:inherit;text-decoration:underline;text-underline-offset:2px}.featured-section small{display:block;font-size:11px;line-height:1.5;opacity:.8}.featured-section summary{cursor:pointer;padding:8px 0;font-size:12px}.featured-actions{display:flex;gap:4px;flex-wrap:wrap}.featured-actions .button{font-size:11px;padding:5px 7px}.featured-actions .track-heart{border:1px solid #bba9a9;background:#fff;color:#8f3046;border-radius:5px}.favorite-card .youtube-play-link,.featured-actions .youtube-play-link{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;gap:4px;color:#fff!important;background:#b51c24;border:1px solid #b51c24;border-radius:5px;padding:6px 9px;font-size:12px;line-height:1.35;text-decoration:none;cursor:pointer}.youtube-play-link[aria-busy="true"]{opacity:.55;pointer-events:none}.favorite-heart-rank{font-size:13px;color:#a32747;font-weight:700;margin:4px 0}.favorite-card .track-heart{color:#a32747;border:1px solid #d9a4b0;background:#fff1f4}.featured-actions .track-heart.is-saved{background:#fce8ed;border-color:#c87a8d;color:#a32747;opacity:1;cursor:pointer}.album-card-wrap{position:relative;min-width:0;display:flex;align-items:stretch}.album-card-wrap>.album-card{flex:1;min-width:0}.album-card-wrap:has(>.album-heart-controls)>.album-card{padding-right:80px!important}.album-heart-button{color:#a32747;border:1px solid #d9a4b0;background:#fff1f4;border-radius:5px;font-size:11px;padding:5px 6px;white-space:nowrap;cursor:pointer;min-height:30px}.album-heart-controls{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}.album-card-wrap>.album-heart-controls{position:absolute;right:6px;top:50%;transform:translateY(-50%);z-index:1;flex-direction:column;align-items:stretch}.heart-minus-button{color:#6d3b48;background:#fff;border:1px solid #d9a4b0;border-radius:4px;padding:3px 7px;font-size:11px;min-height:24px;cursor:pointer}.heart-minus-button:disabled{opacity:.35;cursor:default}.heart-minus-button:focus-visible{outline:2px solid #a32747;outline-offset:2px}.album-heart-button:disabled{opacity:.55}.album-heart-button:focus-visible{outline:2px solid #a32747;outline-offset:2px}
+.artist-autocomplete-panel{position:fixed;z-index:2147483000;background:#fff;border:1px solid #a3b0a1;border-radius:5px;box-shadow:0 5px 18px #0003;overflow-y:auto;overscroll-behavior:contain;color:#243b2a;font-size:14px;text-align:left}.artist-autocomplete-panel[hidden]{display:none}.artist-autocomplete-panel [role=option]{padding:10px 12px;min-height:38px;cursor:pointer;overflow-wrap:anywhere;border-bottom:1px solid #edf0ea}.artist-autocomplete-panel [role=option]:hover,.artist-autocomplete-panel [aria-selected=true]{background:#e6eee2}
 </style>
 
 
@@ -385,10 +386,10 @@
           <h3 id="quickSongHeading" style="font-size:15px;margin:0 0 8px">♪ 유튜브 음악 검색 · 노래 TOP 100</h3>
           <form id="quickSongForm" class="stack-form">
             <div style="display:flex;flex-wrap:wrap;gap:8px">
-              <label style="flex:1 1 140px;min-width:0">가수명<input id="quickSongArtist" type="text" maxlength="200" required placeholder="예: ABBA" list="quickSongArtists" style="width:100%"></label>
+              <label style="flex:1 1 140px;min-width:0">가수명<input id="quickSongArtist" type="text" maxlength="200" required placeholder="예: ABBA" autocomplete="off" style="width:100%"></label>
               <label style="flex:1 1 140px;min-width:0">곡 제목 (선택)<input id="quickSongTitle" type="text" maxlength="250" placeholder="비워두면 가수 검색" style="width:100%"></label>
             </div>
-            <datalist id="quickSongArtists"></datalist>
+
             <div style="display:flex;flex-wrap:wrap;gap:6px">
               <button type="submit" id="quickSongSubmit" class="button button-accent button-small">가수 검색</button>
               <button type="button" id="quickSongOnly" class="button button-outline button-small">검색만</button>
@@ -807,6 +808,56 @@ window.SOUND_ARCHIVE_CONFIG = {
     }catch(e){toast('곡 저장 실패: '+(e.message||'다시 시도해 주세요.'));return false;}
     finally{songPlayInFlight.delete(identity);}
   }
+  function artistSuggestions(query,source){
+    const norm=s=>String(s??'').normalize('NFKC').trim().toLocaleLowerCase();
+    const key=s=>norm(s).replace(/[\s\p{P}]/gu,'');
+    const q=key(query);if(!q)return [];
+    const names=new Map();
+    for(const raw of source){const name=String(raw??'').trim();if(name&&!names.has(key(name)))names.set(key(name),name);}
+    return [...names.values()].filter(n=>key(n).includes(q)).sort((a,b)=>Number(!key(a).startsWith(q))-Number(!key(b).startsWith(q))||a.localeCompare(b,'ko')).slice(0,12);
+  }
+  function currentArtistNames(){
+    if(!state.isAdmin)return [];
+    return [...(state.favorites.ARTISTS||[]).map(f=>f.name),...state.records.filter(isMusic).map(a=>a.artist),...state.songs.map(s=>s.artist_name),...(state.favorites.SONGS||[]).map(f=>f.artist_name),...(state.favorites.ALBUMS||[]).map(f=>f.artist_name)];
+  }
+  function installArtistAutocomplete(){
+    const panel=document.createElement('div');panel.id='artistAutocompleteOptions';panel.className='artist-autocomplete-panel';panel.setAttribute('role','listbox');panel.setAttribute('aria-label','등록된 가수 이름');panel.hidden=true;document.body.appendChild(panel);
+    let input=null,items=[],selected=-1;
+    const close=()=>{if(input){input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');}panel.hidden=true;input=null;items=[];selected=-1;};
+    function position(){
+      if(!input||panel.hidden)return;
+      const r=input.getBoundingClientRect(),v=window.visualViewport,h=v?.height||window.innerHeight,top=v?.offsetTop||0;
+      if(r.bottom<top||r.top>top+h||!r.width){close();return;}
+      const below=top+h-r.bottom,above=r.top-top;
+      const max=Math.max(60,Math.min(230,Math.max(below,above)-8));panel.style.maxHeight=max+'px';panel.style.width=r.width+'px';panel.style.left=r.left+'px';
+      panel.style.top=(below>=Math.min(150,above)?r.bottom+3:Math.max(top,r.top-Math.min(panel.scrollHeight,max)-3))+'px';
+    }
+    function choose(i){if(!input||!items[i])return;const field=input;field.value=items[i];close();field.dispatchEvent(new Event('input',{bubbles:true}));close();field.focus();}
+    function highlight(i){selected=i;[...panel.children].forEach((el,j)=>el.setAttribute('aria-selected',String(j===i)));if(input&&i>=0){input.setAttribute('aria-activedescendant','artist-suggestion-'+i);panel.children[i]?.scrollIntoView({block:'nearest'});}}
+    function show(field){
+      if(!state.isAdmin){close();return;}
+      if(input&&input!==field)close();
+      input=field;items=artistSuggestions(field.value,currentArtistNames());selected=-1;
+      if(!items.length){close();return;}
+      panel.replaceChildren(...items.map((name,i)=>{const el=document.createElement('div');el.id='artist-suggestion-'+i;el.setAttribute('role','option');el.setAttribute('aria-selected','false');el.textContent=name;el.addEventListener('mousedown',ev=>ev.preventDefault());el.addEventListener('click',()=>choose(i));return el;}));
+      field.setAttribute('aria-expanded','true');field.removeAttribute('aria-activedescendant');panel.hidden=false;position();
+    }
+    for(const id of ['quickSongArtist','quickFavoriteName','favoriteName','editArtist','songArtist']){
+      const field=$(id);if(!field)continue;
+      field.setAttribute('autocomplete','off');field.setAttribute('role','combobox');field.setAttribute('aria-autocomplete','list');field.setAttribute('aria-controls',panel.id);field.setAttribute('aria-expanded','false');
+      field.addEventListener('input',()=>show(field));field.addEventListener('focus',()=>show(field));
+      field.addEventListener('blur',()=>setTimeout(()=>{if(input===field&&document.activeElement!==field)close();},180));
+      field.addEventListener('keydown',ev=>{
+        if(input!==field||panel.hidden)return;
+        if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();highlight(ev.key==='ArrowDown'?(selected+1)%items.length:(selected<=0?items.length-1:selected-1));}
+        else if(ev.key==='Enter'&&selected>=0){ev.preventDefault();choose(selected);}
+        else if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();close();}
+        else if(ev.key==='Tab')close();
+      });
+    }
+    document.addEventListener('pointerdown',ev=>{if(input&&ev.target!==input&&!panel.contains(ev.target))close();});
+    window.addEventListener('resize',position);window.addEventListener('scroll',position,true);window.visualViewport?.addEventListener('resize',position);window.visualViewport?.addEventListener('scroll',position);
+  }
   function updateQuickSongButtons(){
     const hasTitle=!!$('quickSongTitle').value.trim();
     $('quickSongSubmit').textContent=hasTitle?'검색하고 재생 +1':'가수 검색';
@@ -980,10 +1031,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('adminButton').textContent=state.isAdmin?'관리자 모드':'관리자 로그인';
     $('ownerBar').hidden=!state.isAdmin;
     $('quickSongSearch').hidden=!state.isAdmin||state.category==='VIDEO';
-    if(state.isAdmin){
-      const names=[...new Set([...state.records.filter(isMusic).map(a=>a.artist),...state.songs.map(s=>s.artist_name),...state.favorites.ARTISTS.map(f=>f.name),...state.favorites.SONGS.map(f=>f.artist_name)].filter(Boolean))];
-      $('quickSongArtists').innerHTML=names.sort((a,b)=>a.localeCompare(b,'ko')).map(a=>'<option value="'+escaped(a)+'"></option>').join('');
-    }
+
     $('modePill').textContent=DEMO?'시연용 목록 (내 소장품 아님)':state.isAdmin?'관리자 확인 완료':'공개 컬렉션';
     renderTop100();
     renderFavorites();
@@ -2856,6 +2904,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
 
   document.addEventListener('DOMContentLoaded',()=>{
+    installArtistAutocomplete();
     $('quickSongForm').addEventListener('submit',ev=>{ev.preventDefault();quickSongAction('both');});
     $('quickSongTitle').addEventListener('input',updateQuickSongButtons);
     window.addEventListener('pageshow',updateQuickSongButtons);
