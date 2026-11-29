@@ -328,6 +328,7 @@
 .classical-section{padding:40px 0;background:#f3f5ed;border-top:1px solid #dce4d6}.classical-panel{padding:14px;margin:12px 0 20px;background:#fff;border:1px solid #ccd6c9;border-radius:8px}.classical-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.classical-section label{display:block;font-size:12px;font-weight:600}.classical-section input,.classical-section select{display:block;width:100%;margin-top:5px;padding:8px;border:1px solid #c8d2c5;border-radius:4px;background:#fff}.classical-section small,.classical-section p[role=status]{font-size:12px;color:#526450}.classical-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.classical-actions>label{flex:1 1 120px}.classical-record{border:1px solid #dce3d7;border-radius:6px;margin:8px 0;padding:12px;background:#fff}.classical-record-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.classical-record-head small,.classical-rank-row small{display:block;overflow-wrap:anywhere}.classical-record button,.classical-record a{border:1px solid #ccd4c9;border-radius:4px;background:#f8faf5;padding:5px 8px;font-size:11px;color:#334b39}.classic-hearts{display:inline-flex;gap:3px}.classic-hearts button{color:#a32747;background:#fff1f4;border-color:#e1b6c1}.classical-rank-row{display:grid;grid-template-columns:40px minmax(0,1fr) 110px;gap:10px;border-bottom:1px solid #e4e9df;padding:9px 0;font-size:13px}.classical-rank-row span{overflow-wrap:anywhere}@media(max-width:650px){.classical-fields{grid-template-columns:1fr}.classical-rank-row{grid-template-columns:30px minmax(0,1fr) 80px;font-size:12px}}
 .classical-record button.classic-delete{color:#a12b36;border-color:#d9a4aa;background:#fff4f4}
 #collectionHeading{scroll-margin-top:24px}.library-choice[aria-pressed=true]{outline:2px solid #ae9976;outline-offset:2px}
+.rank-song-remove{color:#a12b36!important;border-color:#d9a4aa!important;background:#fff4f4!important}.top100-song-row{flex-wrap:wrap}.top100-song-row .top100-title{min-width:105px}.rank-song-remove{white-space:nowrap}
 </style>
 
 
@@ -1308,7 +1309,7 @@ window.SOUND_ARCHIVE_CONFIG = {
         album_title:a.album_title,format:'SONG',genre:a.genre,origin_scope:a.origin_scope,
         _monthlyCount:Number(a.play_count)||0,_archived:true
       }));
-      return state.songs.map(a=>({...a,artist:a.artist_name,format:'SONG',
+      return state.songs.filter(a=>!a.rank_excluded_from||month<a.rank_excluded_from.slice(0,7)).map(a=>({...a,artist:a.artist_name,format:'SONG',
         _monthlyCount:Number(state.songMonthlyCounts.get(monthlyKey(month,a.id)))||0}))
         .filter(a=>a._monthlyCount>0);
     }
@@ -1346,14 +1347,14 @@ window.SOUND_ARCHIVE_CONFIG = {
     if(!state.isAdmin)return [];
     const source=state.rankPeriod==='MONTHLY'
       ?monthEntries(state.rankMonth||currentSeoulMonth(),state.rankKind)
-      :state.rankKind==='SONGS'?state.songs.map(a=>({...a,artist:a.artist_name,format:'SONG'})):
+      :state.rankKind==='SONGS'?state.songs.filter(a=>!a.rank_excluded_from).map(a=>({...a,artist:a.artist_name,format:'SONG'})):
         state.records.filter(a=>state.rankKind==='MUSIC'?isMusic(a):isVideo(a));
     return scopedRankList(source);
   }
   function updateRankGenreChoices() {
     const options=state.rankPeriod==='MONTHLY'
       ?monthEntries(state.rankMonth||currentSeoulMonth(),state.rankKind)
-      :state.rankKind==='SONGS'?state.songs.map(a=>({...a,artist:a.artist_name,format:'SONG'})):
+      :state.rankKind==='SONGS'?state.songs.filter(a=>!a.rank_excluded_from).map(a=>({...a,artist:a.artist_name,format:'SONG'})):
         state.records.filter(a=>state.rankKind==='MUSIC'?isMusic(a):isVideo(a));
     const genres=[...new Set(options.map(a=>a.genre).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
     $('rankGenre').innerHTML='<option value="ALL">모든 장르</option>'+genres.map(g=>`<option value="${escaped(g)}">${escaped(g)}</option>`).join('');
@@ -1448,7 +1449,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const exists=isSong?state.songs.some(r=>r.id===a.id):state.records.some(r=>r.id===a.id);
       const live=isSong?state.songs.find(s=>s.id===a.id):null;
       const inner=`<span class="top100-rank">${String(i+1).padStart(2,'0')}</span><span class="top100-title">${isSong?rankSongLink(a,live):`<strong>${escaped(a.title)}</strong>`}<small>${escaped(byline)} · ${isSong?escaped(a.album_title||'노래'):escaped(displayFormat(a.format))} · ${originText(a.origin_scope)}</small></span><span class="top100-play"><strong>${n.toLocaleString('ko-KR')}회</strong><small>${monthly?`${escaped(monthLabel(state.rankMonth))} · ${escaped(change)}`:((isSong?priv.last_played_on:priv.last_consumed_on)?`최근 ${escaped(isSong?priv.last_played_on:priv.last_consumed_on)}`:'날짜 미기록')}</small></span>`;
-      if(isSong)return `<div class="top100-row top100-song-row">${inner}${rankHeartMarkup(a,live)}${live?`<button type="button" class="rank-song-edit" data-rank-song="${escaped(live.id)}" aria-label="${escaped(live.title)} 수정">수정</button>`:''}</div>`;
+      if(isSong)return `<div class="top100-row top100-song-row">${inner}${rankHeartMarkup(a,live)}${live?`<button type="button" class="rank-song-edit" data-rank-song="${escaped(live.id)}" aria-label="${escaped(live.title)} 수정">수정</button>${(!monthly||state.rankMonth===currentSeoulMonth())&&!live.rank_excluded_from?`<button type="button" class="rank-song-edit rank-song-remove" data-rank-remove="${escaped(live.id)}">제거</button>`:''}`:''}</div>`;
       return exists?`<button type="button" class="top100-row" data-rank-id="${escaped(a.id)}" aria-label="${i+1}위 ${escaped(a.title)} 상세보기">${inner}</button>`
                    :`<div class="top100-row top100-archived-only">${inner}</div>`;
     }).join('');
@@ -1464,6 +1465,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       await decreaseHeart('SONGS',rankFavoriteRow(base),b);
       refreshRankHeartButtons();
     }));
+    $('rankList').querySelectorAll('[data-rank-remove]').forEach(b=>b.addEventListener('click',()=>changeSongRankExcluded(b.dataset.rankRemove,true,b)));
     $('rankList').querySelectorAll('[data-rank-song]').forEach(b=>b.addEventListener('click',()=>openSongEditor(b.dataset.rankSong)));
     const compare=$('rankTasteCompare');
     compare.hidden=!monthly || !list.length || isMovie;
@@ -1528,6 +1530,19 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   // SONG TRACKER: independent of the public favorite-songs list and physical media.
   const songIdentity=x=>`${safeText(x.artist_name).trim().toLocaleLowerCase()}┃${safeText(x.title).trim().toLocaleLowerCase()}`;
+  const songRankPending=new Set();
+  async function changeSongRankExcluded(id,excluded,b){
+    if(!state.isAdmin||!state.client||songRankPending.has(id))return;
+    const song=state.songs.find(s=>s.id===id);if(!song)return;
+    if(!confirm(song.artist_name+' · '+song.title+(excluded?'\n누적 및 이번 달부터 TOP 100에서 제외할까요? 재생 기록, 하트 점수와 이미 보관된 월별 순위는 유지됩니다.':'\nTOP 100에 다시 포함할까요?')))return;
+    songRankPending.add(id);b.disabled=true;
+    try{
+      const {data,error}=await state.client.rpc('set_song_rank_excluded',{p_song_id:id,p_excluded:excluded});
+      if(error)throw error;if(excluded&&!data)throw Error('제거 결과 미확인');
+      song.rank_excluded_from=data||null;renderTop100();toast(excluded?'TOP 100에서 제거했습니다.':'TOP 100에 다시 포함했습니다.');
+    }catch(e){toast('순위 변경 실패: '+e.message);}
+    finally{songRankPending.delete(id);b.disabled=false;}
+  }
   function renderSongManager(){
     const root=$('songRankManager');
     if(!state.isAdmin||state.rankKind!=='SONGS'){root.hidden=true;return;}
@@ -1537,16 +1552,18 @@ window.SOUND_ARCHIVE_CONFIG = {
     matches.sort((a,b)=>Number(b.total_plays)-Number(a.total_plays)||a.title.localeCompare(b.title,'ko'));
     $('songTrackerCount').textContent=`등록된 노래 ${state.songs.length.toLocaleString('ko-KR')}곡 · 검색 결과 ${matches.length.toLocaleString('ko-KR')}곡`;
     $('songTrackerList').innerHTML=matches.slice(0,150).map(x=>`<div class="song-tracker-row">
-      <div class="song-tracker-description"><strong><a data-tracker-listen="${escaped(x.id)}" href="${escaped(youtubeSongURL(x.artist_name,x.title))}" target="_blank" rel="noopener noreferrer">${escaped(x.title)}</a></strong><small>${escaped(x.artist_name)} · ${escaped(x.album_title||'수록앨범 미입력')} ${!x.is_active?'· 기록 중단':''}</small></div>
+      <div class="song-tracker-description"><strong><a data-tracker-listen="${escaped(x.id)}" href="${escaped(youtubeSongURL(x.artist_name,x.title))}" target="_blank" rel="noopener noreferrer">${escaped(x.title)}</a></strong><small>${escaped(x.artist_name)} · ${escaped(x.album_title||'수록앨범 미입력')} ${!x.is_active?'· 기록 중단':''}${x.rank_excluded_from?' · TOP 100 제외':''}</small></div>
       <span class="song-tracker-count">${Number(x.total_plays||0).toLocaleString('ko-KR')}회</span>
       ${artistHeartMarkup(x,'data-tracker-artist-heart')}
       <button type="button" class="song-track-edit" data-song-edit="${escaped(x.id)}">수정</button>
+      <button type="button" class="song-track-edit rank-song-remove" data-tracker-rank-toggle="${escaped(x.id)}">${x.rank_excluded_from?'순위 복원':'순위 제거'}</button>
       <button type="button" class="song-track-add" data-song-add="${escaped(x.id)}" ${x.is_active?'':'disabled'}>재생 +1</button>
     </div>`).join('')||'<p class="song-tracker-empty">등록된 노래가 없습니다. 노래를 직접 등록하거나 좋아하는 노래에서 가져오세요.</p>';
     $('songTrackerHint').textContent=matches.length>150?'최대 150곡 표시 중입니다. 검색어로 다른 곡을 찾을 수 있습니다.':'노래와 음반은 별도 집계합니다. 노래는 공개하지 않는 관리자 전용 기록입니다.';
     root.querySelectorAll('[data-tracker-listen]').forEach(link=>link.addEventListener('click',ev=>{const x=state.songs.find(s=>s.id===link.dataset.trackerListen);if(x)listenFromLink(ev,{artist_name:x.artist_name,title:x.title,album_title:x.album_title||null,genre:x.genre||null,origin_scope:cleanOrigin(x.origin_scope)});}));
     root.querySelectorAll('[data-tracker-artist-heart]').forEach(b=>b.addEventListener('click',()=>changeArtistHeart(state.songs.find(x=>x.id===b.dataset.trackerArtistHeart),b,1)));
     root.querySelectorAll('[data-tracker-artist-minus]').forEach(b=>b.addEventListener('click',()=>changeArtistHeart(state.songs.find(x=>x.id===b.dataset.trackerArtistMinus),b,-1)));
+    root.querySelectorAll('[data-tracker-rank-toggle]').forEach(b=>b.addEventListener('click',()=>{const s=state.songs.find(x=>x.id===b.dataset.trackerRankToggle);if(s)changeSongRankExcluded(s.id,!s.rank_excluded_from,b);}));
     root.querySelectorAll('[data-song-edit]').forEach(b=>b.addEventListener('click',()=>openSongEditor(b.dataset.songEdit)));
     root.querySelectorAll('[data-song-add]').forEach(b=>b.addEventListener('click',()=>recordSongPlay(b.dataset.songAdd,b)));
   }
@@ -1556,7 +1573,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     try{
       for(let start=0;;start+=page){
         const {data,error}=await state.client.from('song_listening_records')
-          .select('id,artist_name,title,album_title,genre,origin_scope,total_plays,last_played_on,favorite_song_id,is_active')
+          .select('id,artist_name,title,album_title,genre,origin_scope,total_plays,last_played_on,favorite_song_id,is_active,rank_excluded_from')
           .order('title',{ascending:true}).order('id',{ascending:true}).range(start,start+page-1);
         if(error)throw error;
         all.push(...(data||[]));if(!data||data.length<page)break;
