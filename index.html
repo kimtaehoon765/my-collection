@@ -477,7 +477,7 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
             <p id="quickSongStatus" role="status" style="margin:0;font-size:12px"></p>
           </form>
         </section>
-      <div class="quick-owned-search"><h3>소장 음반 검색 · 감상 등록</h3><label for="quickOwnedInput">아티스트 또는 음반 제목</label><input id="quickOwnedInput" type="search" placeholder="예: 레드벨벳, Beatles" autocomplete="off"><p id="quickOwnedStatus" role="status">검색 결과에서 상세 화면을 열지 않고 감상 +1을 기록할 수 있습니다.</p><div id="quickOwnedResults"></div><button id="quickOwnedMore" type="button" class="button button-outline button-small" hidden>음악 서재에서 전체 결과 보기</button></div>
+      <div class="quick-owned-search"><h3>소장 음반 검색 · 감상 등록</h3><label for="quickOwnedInput">가수명 · 음반 제목 · 수록곡</label><input id="quickOwnedInput" type="search" placeholder="예: 레드벨벳, Beatles, 수록곡 제목" autocomplete="off"><p id="quickOwnedStatus" role="status">검색 결과에서 상세 화면을 열지 않고 감상 +1을 기록할 수 있습니다.</p><div id="quickOwnedResults"></div><button id="quickOwnedMore" type="button" class="button button-outline button-small" hidden>음악 서재에서 전체 결과 보기</button></div>
       <section id="recentListening" class="quick-owned-search" hidden aria-labelledby="recentListeningHeading"><h3 id="recentListeningHeading">최근 감상 · 다시 +1</h3><p style="font-size:12px;color:var(--muted)">마지막 감상일 기준입니다. 같은 날짜는 제목순으로 표시합니다. 음반과 노래는 별도로 기록합니다.</p><div class="recent-listening-grid"><div><h4>최근 음반</h4><div id="recentAlbums"></div></div><div><h4>최근 노래</h4><div id="recentSongs"></div></div></div></section>
       <div class="record-shortcuts"><a href="#rediscover" class="button button-accent button-small">다시 듣는 음반</a><a href="#top100" class="button button-accent button-small">나의 TOP 100</a><a href="#classical" class="button button-outline button-small">클래식 기록</a><a href="#favorites" class="button button-outline button-small">좋아하는 음악</a><a href="#collection" class="button button-outline button-small">소장품 전체 보기</a></div>
     </div></section>
@@ -886,11 +886,9 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   function filteredData() {
     let list=visibleData().filter(a => {
-      const text=[a.artist,a.title,a.genre,a.director,a.cast_members,a.related_artist,a.edition,...featuredTracks(a).map(t=>t.title)]
-        .flatMap(v=>[safeText(v),...artistAliasNames(v)]).join(' ').toLocaleLowerCase();
       return categoryMatches(a) && (state.format==='ALL'||a.format===state.format)
         && (state.genre==='ALL'||a.genre===state.genre)
-        && (state.scope==='ALL'||cleanOrigin(a.origin_scope)===state.scope) && text.includes(state.search);
+        && (state.scope==='ALL'||cleanOrigin(a.origin_scope)===state.scope) && (!state.search||globalSearchMatches(collectionSearchFields(a),state.search));
     });
     list.sort((a,b) => {
       if(state.isAdmin && state.sort==='plays-desc')return (Number(state.privateData.get(b.id)?.play_count)||0)-(Number(state.privateData.get(a.id)?.play_count)||0)||a.title.localeCompare(b.title,'ko');
@@ -993,7 +991,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     if(!state.isAdmin){$('quickOwnedInput').value='';status.textContent='';return;}
     const term=$('quickOwnedInput').value.trim().toLocaleLowerCase();
     if(!term){status.textContent='검색 결과에서 바로 음반 감상 +1을 기록할 수 있습니다.';return;}
-    const found=visibleData().filter(a=>isMusic(a)&&globalSearchMatches([a.artist,a.title,a.edition],term)).sort((a,b)=>safeText(a.artist).localeCompare(safeText(b.artist),'ko')||safeText(a.title).localeCompare(safeText(b.title),'ko'));
+    const found=visibleData().filter(a=>isMusic(a)&&globalSearchMatches(collectionSearchFields(a),term)).sort((a,b)=>safeText(a.artist).localeCompare(safeText(b.artist),'ko')||safeText(a.title).localeCompare(safeText(b.title),'ko'));
     status.textContent=found.length.toLocaleString('ko-KR')+'개 검색됨'+(found.length>8?' · 처음 8개 표시':'');more.hidden=!found.length;
     for(const a of found.slice(0,8)){const wrap=document.createElement('div'),b=document.createElement('button'),add=document.createElement('button');wrap.className='quick-owned-row';b.type='button';b.className='quick-owned-result';const info=document.createElement('span'),title=document.createElement('strong'),meta=document.createElement('small'),action=document.createElement('span');title.textContent=a.title;meta.textContent=[a.artist,displayFormat(a.format),a.year||'연도 미상',a.edition,'감상 '+(Number(state.privateData.get(a.id)?.play_count)||0)+'회'].filter(Boolean).join(' · ');action.textContent='열기 ›';info.append(title,meta);b.append(info,action);b.addEventListener('click',()=>openDetail(a.id));add.type='button';add.className='button button-accent button-small quick-owned-add';add.textContent=quickAlbumWrites.has(a.id)?'기록 중…':'감상 +1';add.disabled=quickAlbumWrites.has(a.id);add.setAttribute('aria-label',a.title+' 음반 감상 1회 추가');add.addEventListener('click',()=>recordPlay(a.id,add));wrap.append(b,add);list.append(wrap);}
   }
@@ -1650,7 +1648,12 @@ window.SOUND_ARCHIVE_CONFIG = {
   let globalSearchPage=1;
   function clearGlobalSearch(){globalSearchPage=1;$('globalSearchInput').value='';$('globalSearchKind').value='ALL';$('globalSearchResults').replaceChildren();$('globalSearchStatus').textContent='';$('globalSearchPage').textContent='';$('globalSearchPager').hidden=true;}
   const globalSearchNorm=v=>safeText(v).normalize('NFKC').toLocaleLowerCase().replace(/\s+/g,' ').trim();
-  function globalSearchMatches(fields,query){const hay=fields.flatMap(v=>[v,...artistAliasNames(v)]).map(globalSearchNorm).join(' ');return globalSearchNorm(query).split(' ').filter(Boolean).every(t=>hay.includes(t));}
+  function collectionSearchFields(a){return [a.artist,a.title,a.genre,a.director,a.cast_members,a.related_artist,a.edition,...featuredTracks(a).map(t=>t.title)];}
+  function globalSearchMatches(fields,query){
+    const tokens=globalSearchNorm(query).split(' ').filter(Boolean);if(!tokens.length)return true;
+    const values=fields.flatMap(v=>artistAliasNames(v)).map(globalSearchNorm);
+    return tokens.every(t=>values.some(v=>v.includes(t)));
+  }
   function renderGlobalSearch(){
     if(archiveView()!=='search')return;
     const root=$('globalSearchResults'),status=$('globalSearchStatus'),pager=$('globalSearchPager'),select=$('globalSearchKind');if(!root)return;
@@ -2151,7 +2154,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const page=500;
       const counts=[];
       for(let start=0;;start+=page){
-        const {data,error}=await state.client.from('monthly_play_counts').select('album_id,month,play_count').order('month',{ascending:false}).range(start,start+page-1);
+        const {data,error}=await state.client.from('monthly_play_counts').select('album_id,month,play_count').order('month',{ascending:false}).order('album_id',{ascending:true}).range(start,start+page-1);
         if(error)throw error;
         counts.push(...(data||[]));if(!data||data.length<page)break;
       }
@@ -2207,7 +2210,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     if(!state.isAdmin||state.rankKind!=='SONGS'){root.hidden=true;return;}
     root.hidden=false;
     const q=state.songSearch;
-    const matches=state.songs.filter(s=>!q||[s.artist_name,s.title,s.album_title,s.genre].join(' ').toLocaleLowerCase().includes(q));
+    const matches=state.songs.filter(s=>globalSearchMatches([s.artist_name,s.title,s.album_title,s.genre],q));
     matches.sort((a,b)=>Number(b.total_plays)-Number(a.total_plays)||a.title.localeCompare(b.title,'ko'));
     $('songTrackerCount').textContent=`등록된 노래 ${state.songs.length.toLocaleString('ko-KR')}곡 · 검색 결과 ${matches.length.toLocaleString('ko-KR')}곡`;
     $('songTrackerList').innerHTML=matches.slice(0,150).map(x=>`<div class="song-tracker-row">
@@ -2920,7 +2923,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const all=[], table=favoriteTable(type), perPage=500;
       for(let start=0;;start+=perPage){
         const {data,error}=await state.client.from(table).select(type==='SONGS'?'id,artist_name,title,album_title,genre,origin_scope,release_year,note,sort_order,published,created_at':type==='ALBUMS'?'id,artist_name,title,genre,origin_scope,release_year,note,sort_order,published,created_at':'id,name,genre,origin_scope,note,sort_order,published,created_at')
-          .order('sort_order',{ascending:true}).order('created_at',{ascending:true}).range(start,start+perPage-1);
+          .order('sort_order',{ascending:true}).order('created_at',{ascending:true}).order('id',{ascending:true}).range(start,start+perPage-1);
         if(error)throw Error('좋아하는 음악 목록 DB 구조를 확인해 주세요: '+error.message);
         all.push(...(data||[]));if(!data||data.length<perPage)break;
       }
@@ -3058,7 +3061,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const searchable=type==='ARTISTS'?[a.name,a.genre,a.note]:[a.artist_name,a.title,a.album_title,a.genre,a.note];
       if(type==='SONGS'&&state.isAdmin){const lyrics=lyricsCache.get(a.id);if(lyrics)searchable.push(lyrics.original_lyrics,lyrics.korean_translation);}
       if(type==='SONGS'){const story=storyCache.get(a.id);if(story&&(state.isAdmin||story.published&&a.published))searchable.push(...storyFields.map(([key])=>story[key]));}
-      return searchable.map(safeText).join(' ').toLocaleLowerCase().includes(state.favoriteSearch);
+      return globalSearchMatches(searchable,state.favoriteSearch);
     }).sort(compareFavorites);
     $('favoritesResultCount').textContent=DEMO?`${favs.length}개 · 시연용 예시 (실제 취향 아님)`:`${favs.length}개 ${favoriteKindLabel(type)}`;
     $('favoritesEmpty').hidden=favs.length>0;
