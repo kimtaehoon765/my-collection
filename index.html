@@ -585,7 +585,7 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
     </section>
 
     <section id="search" class="collection-section"><div class="container"><div class="section-heading"><div><div class="eyebrow dark">ALL ARCHIVE SEARCH</div><h2>전체 통합 검색</h2><p>가수, 음반, 노래, 공연, 영화, 책, 레고를 한곳에서 검색합니다.</p></div></div><form id="globalSearchForm" class="global-search-form" role="search"><label>검색어<input id="globalSearchInput" type="search" placeholder="예: 레드벨벳, 영화 제목, ISBN, 레고 번호" maxlength="200" autocomplete="off"></label><label>분류<select id="globalSearchKind"><option value="ALL">전체</option><option value="MUSIC">소장 음반</option><option value="VIDEO">소장 영상</option><option value="ARTIST">가수</option><option value="FAV_ALBUM">좋아하는 음반</option><option value="FAV_SONG">좋아하는 노래</option><option value="CONCERT">공연</option><option value="MOVIE">영화 감상</option><option value="BOOK">책</option><option value="LEGO">레고</option><option value="PLAY_SONG" hidden>노래 감상 기록</option></select></label><button type="submit" class="button button-accent button-small">검색</button></form><p id="globalSearchStatus" role="status" aria-live="polite"></p><div id="globalSearchResults"></div><div id="globalSearchPager" class="global-search-pager" hidden><button id="globalSearchPrev" type="button" class="button button-outline button-small">이전</button><span id="globalSearchPage"></span><button id="globalSearchNext" type="button" class="button button-outline button-small">다음</button></div></div></section>
-    <section id="artists" class="collection-section"><div class="container"><div class="section-heading"><div><div class="eyebrow dark">ARTIST ARCHIVE</div><h2>가수별 모아보기</h2><p>가수 이름 하나로 음반, 좋아하는 음악과 공연 기록을 찾아보세요.</p></div></div><label class="artist-hub-search" for="artistHubInput">가수 이름 검색<input type="search" id="artistHubInput" placeholder="예: 레드벨벳, Red Velvet, ABBA" autocomplete="off"></label><p id="artistHubStatus" role="status" aria-live="polite"></p><div id="artistHubMatches" class="artist-hub-matches"></div><div id="artistHubContent"></div></div></section>
+    <section id="artists" class="collection-section"><div class="container"><div class="section-heading"><div><div class="eyebrow dark">ARTIST ARCHIVE</div><h2>가수별 모아보기</h2><p>가수 이름 하나로 음반, 좋아하는 음악과 공연 기록을 찾아보세요.</p></div></div><label class="artist-hub-search" for="artistHubInput">가수 이름 검색<input type="search" id="artistHubInput" placeholder="예: 레드벨벳, Red Velvet, ABBA" autocomplete="off"></label><p id="artistHubStatus" role="status" aria-live="polite"></p><div id="artistHubMatches" class="artist-hub-matches"></div><div id="artistHubContent"></div><details id="duplicateReview" class="artist-hub-block" hidden><summary>가수명·중복 등록 검토 (관리자 전용)</summary><p>현재 불러온 목록에서 같은 이름 또는 작품의 후보를 찾습니다. 다른 판본과 소장 사본일 수 있으므로 자동 병합·삭제하지 않습니다.</p><button id="duplicateReviewRun" type="button" class="button button-outline button-small">중복 후보 확인</button><p id="duplicateReviewStatus" role="status" aria-live="polite"></p><div id="duplicateReviewList"></div></details></div></section>
     <section id="concerts" class="concerts-section">
       <div class="container">
         <div class="section-heading"><div><div class="eyebrow dark">LIVE MOMENTS · CONCERT DIARY</div><h2>내가 관람한 공연</h2><p>직접 다녀온 음악회·콘서트·페스티벌·뮤지컬을 날짜별로 기록하는 공연 일기입니다.</p></div><span class="concerts-total" id="concertsTotal">0 SHOWS</span></div>
@@ -1310,7 +1310,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   async function ensureFavoriteFromListening(base){
     if(!state.isAdmin||!state.client)throw Error('관리자 로그인이 필요합니다.');
     const key=songIdentity(base);
-    const existing=state.favorites.SONGS.find(f=>songIdentity(f)===key);
+    const matches=state.favorites.SONGS.filter(f=>songIdentity(f)===key);if(matches.length>1)throw Error('좋아하는 노래 목록에 중복 후보가 있습니다. 가수별 모아보기에서 확인하세요.');const existing=matches[0];
     if(existing)return {favorite:existing,added:false};
     const row={artist_name:base.artist_name,title:base.title,album_title:base.album_title||null,genre:base.genre||null,origin_scope:cleanOrigin(base.origin_scope),published:false};
     const {data,error}=await state.client.from('favorite_songs').insert(row).select('id,artist_name,title,album_title,genre,origin_scope,published,sort_order').single();
@@ -1336,7 +1336,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     if(mode!=='search'&&likelyClassical(artist,title)){
       classicTransfer();$('classicStatus').textContent='클래식으로 추정되어 이동했습니다. 작곡가·연주자를 확인한 후 등록하세요.';return;
     }
-    const norm=s=>safeText(s).trim().toLocaleLowerCase();
+    const norm=identityText;
     const known=state.songs.find(s=>collectionArtistKey(s.artist_name)===collectionArtistKey(artist)&&norm(s.title)===norm(title));
     const album=state.records.find(a=>isMusic(a)&&collectionArtistKey(a.artist)===collectionArtistKey(artist)&&featuredTracks(a).some(t=>norm(t.title)===norm(title)));
     const fav=state.favorites.SONGS.find(s=>collectionArtistKey(s.artist_name)===collectionArtistKey(artist)&&norm(s.title)===norm(title));
@@ -1517,8 +1517,9 @@ window.SOUND_ARCHIVE_CONFIG = {
     try{await countCollectionSong(base);}finally{button.disabled=false;button.textContent=old;}
   }
   let artistHubSelected='',artistHubPage=1;
-  function clearArtistHub(){artistHubSelected='';artistHubPage=1;$('artistHubInput').value='';$('artistHubMatches').replaceChildren();$('artistHubContent').replaceChildren();$('artistHubStatus').textContent='';}
+  function clearArtistHub(){$('duplicateReview').hidden=true;$('duplicateReview').open=false;$('duplicateReviewList').replaceChildren();$('duplicateReviewStatus').textContent='';artistHubSelected='';artistHubPage=1;$('artistHubInput').value='';$('artistHubMatches').replaceChildren();$('artistHubContent').replaceChildren();$('artistHubStatus').textContent='';}
   function renderArtistHub(){
+    $('duplicateReview').hidden=!state.isAdmin;if(!state.isAdmin){$('duplicateReviewList').replaceChildren();$('duplicateReviewStatus').textContent='';$('duplicateReview').open=false;}
     const root=$('artistHubContent'),matches=$('artistHubMatches'),status=$('artistHubStatus');
     if(!root||!matches||!status)return;
     root.replaceChildren();matches.replaceChildren();status.textContent='';
@@ -2227,7 +2228,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   async function importFavoriteSongsToTracker(){
     if(!state.isAdmin||!state.client)return;
     const keys=new Set(state.songs.map(songIdentity));
-    const songs=state.favorites.SONGS.filter(s=>!keys.has(songIdentity({artist_name:s.artist_name,title:s.title})));
+    const songs=state.favorites.SONGS.filter(s=>{const key=songIdentity(s);if(keys.has(key))return false;keys.add(key);return true;});
     if(!songs.length){toast('좋아하는 노래가 모두 기록 목록에 있습니다.');return;}
     if(!confirm(`좋아하는 노래 ${songs.length}곡을 재생 기록 목록에 추가할까요? 횟수는 0회로 시작합니다.`))return;
     let saved=0;
@@ -3238,6 +3239,22 @@ window.SOUND_ARCHIVE_CONFIG = {
     if (quoted) throw Error('CSV 파일에서 닫히지 않은 따옴표를 발견했습니다.');
     row.push(cell); if(row.some(v=>v.trim())) rows.push(row);
     return rows;
+  }
+  function collectDuplicateCandidates(records,favorites,songs){
+    const groups=[];
+    function group(label,rows,key){const map=new Map();for(const a of rows){const k=key(a);if(!k)continue;if(!map.has(k))map.set(k,[]);map.get(k).push(a);}for(const items of map.values())if(items.length>1)groups.push({label,items});}
+    group('같은 판본 정보의 음반',records.filter(isMusic),normalizedKey);
+    for(const type of ['ARTISTS','ALBUMS','SONGS'])group({ARTISTS:'좋아하는 가수',ALBUMS:'좋아하는 음반',SONGS:'좋아하는 노래'}[type],favorites[type]||[],a=>favoriteIdentity(type,a));
+    group('노래 감상 기록',songs,songIdentity);
+    const names=new Map();for(const raw of [...records.filter(isMusic).map(a=>a.artist),...(favorites.ARTISTS||[]).map(a=>a.name),...(favorites.ALBUMS||[]).map(a=>a.artist_name),...(favorites.SONGS||[]).map(a=>a.artist_name),...songs.map(a=>a.artist_name)]){const k=collectionArtistKey(raw),name=String(raw??'').trim();if(!k)continue;if(!names.has(k))names.set(k,new Set());names.get(k).add(name);}
+    return {groups,aliases:[...names.entries()].filter(([,n])=>n.size>1).map(([key,n])=>({key,names:[...n].sort((a,b)=>a.localeCompare(b,'ko'))}))};
+  }
+  function renderDuplicateReview(){
+    if(!state.isAdmin)return;const root=$('duplicateReviewList'),status=$('duplicateReviewStatus');root.replaceChildren();const result=collectDuplicateCandidates(state.records,state.favorites,state.songs);
+    status.textContent='현재 조회 목록 기준 · 중복 후보 '+result.groups.length+'그룹 · 다른 가수명 표기 '+result.aliases.length+'그룹'+(!rediscoverLoaded||!tasteSongsLoaded?' · 일부 데이터 조회 미확인':'');
+    const items=[...result.aliases.map(a=>({label:'가수명 표기',text:a.names.join(' / '),action:()=>{$('artistHubInput').value=a.names[0];artistHubSelected=a.key;artistHubPage=1;renderArtistHub();}})),...result.groups.map(g=>({label:g.label,text:g.items.map(a=>[a.artist||a.artist_name||a.name,a.title,a.format,a.year,a.edition].filter(Boolean).join(' · ')).join(' / '),action:null}))];
+    if(!items.length){root.textContent='현재 조회된 자료에서 중복 후보가 발견되지 않았습니다.';return;}
+    let limit=20;function fill(){root.replaceChildren();for(const a of items.slice(0,limit)){const p=document.createElement('p'),strong=document.createElement('strong');strong.textContent=a.label+' · ';p.append(strong,document.createTextNode(a.text));if(a.action){const b=document.createElement('button');b.type='button';b.className='button button-outline button-small';b.textContent='가수별 보기';b.addEventListener('click',a.action);p.append(b);}root.append(p);}if(items.length>limit){const b=document.createElement('button');b.type='button';b.className='button button-outline button-small';b.textContent='20개 더 보기';b.addEventListener('click',()=>{limit+=20;fill();});root.append(b);}}fill();
   }
   function normalizedKey(a) {
     return JSON.stringify([collectionArtistKey(a.artist),...[a.director,a.title,a.format,a.edition,a.year,a.label,a.country,a.region_code,a.video_quality,a.subtitle_languages].map(identityText)]);
@@ -4359,6 +4376,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('collectionNext').addEventListener('click',()=>{collectionPage++;render();$('collectionHeading').scrollIntoView({block:'start'});});
     $('quickOwnedInput').addEventListener('input',quickOwnedSearch);
     $('artistHubInput').addEventListener('input',()=>{artistHubSelected='';artistHubPage=1;renderArtistHub();});
+    $('duplicateReviewRun').addEventListener('click',renderDuplicateReview);
     $('annualYear').addEventListener('change',()=>{annualSelectedYear=$('annualYear').value;renderAnnual();});
     for(const id of ['rediscoverMode','rediscoverDays','rediscoverFormat'])$(id).addEventListener('change',()=>{rediscoverPage=1;rediscoverPicked='';renderRediscover();});
     $('rediscoverRandom').addEventListener('click',()=>renderRediscover(true));$('rediscoverPrev').addEventListener('click',()=>{rediscoverPage=Math.max(1,rediscoverPage-1);renderRediscover();});$('rediscoverNext').addEventListener('click',()=>{rediscoverPage++;renderRediscover();});
