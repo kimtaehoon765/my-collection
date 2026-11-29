@@ -330,6 +330,7 @@
 #collectionHeading{scroll-margin-top:24px}.library-choice[aria-pressed=true]{outline:2px solid #ae9976;outline-offset:2px}
 .rank-song-remove{color:#a12b36!important;border-color:#d9a4aa!important;background:#fff4f4!important}.top100-song-row{flex-wrap:wrap}.top100-song-row .top100-title{min-width:105px}.rank-song-remove{white-space:nowrap}
 .top100-tabs{grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}@media(max-width:650px){.top100-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.top100-tabs button{font-size:12px;padding:10px 6px}}
+.classic-hearts{display:inline-flex;align-items:center;gap:3px;border:1px solid #e1b6c1;border-radius:5px;padding:3px;background:#fff9fa}.classic-heart-score{padding:3px 5px;color:#a32747;font-size:12px;white-space:nowrap}.classic-heart-score strong{font-size:15px}#classicActionStatus{position:sticky;top:6px;z-index:2;background:#f3f5ed;color:#334b39;font-weight:700}#classicActionStatus:empty{display:none}
 </style>
 
 
@@ -482,7 +483,7 @@
 <section id="classical" class="classical-section" hidden><div class="container"><div class="section-heading"><div><div class="eyebrow dark">CLASSICAL MUSIC ARCHIVE</div><h2>나의 클래식 감상 기록</h2><p>작곡가·작품·연주자를 일반 노래와 별도로 기록합니다.</p></div><span class="top100-private-mark">관리자 전용</span></div>
 <form id="classicalForm" class="stack-form classical-panel"><label>유튜브 제목 붙여넣기<input id="classicalPaste" maxlength="700" placeholder="작곡가 - 작품명" autocomplete="off"></label><small id="classicalHint">작곡가와 작품을 분리합니다. 실제 역할을 확인하세요.</small><div class="classical-fields"><label>작곡가 *<input id="classic_composer" maxlength="200" required></label><label>작품명 *<input id="classic_work" maxlength="250" required></label><label>악장<input id="classic_movement" maxlength="200" ></label><label>연주자<input id="classic_performer" maxlength="250" ></label><label>지휘자<input id="classic_conductor" maxlength="200" ></label><label>오케스트라·합주단<input id="classic_orchestra" maxlength="250" ></label><label>녹음 연도·음반·연주 버전<input id="classic_edition" maxlength="250" ></label></div><div class="classical-actions"><button class="button button-accent button-small" type="submit">등록하고 재생 +1</button><button class="button button-outline button-small" id="classicOnly" type="button">등록만</button><button class="button button-outline button-small" id="classicSearch" type="button">검색하고 재생 +1</button></div><p id="classicStatus" role="status"></p></form>
 <div class="classical-panel"><h3>클래식 TOP 100</h3><div class="classical-actions"><label>종류<select id="classicKind"><option value="PLAY">많이 들은 연주</option><option value="COMPOSER">좋아하는 작곡가</option><option value="WORK">좋아하는 작품</option><option value="PERFORMER">좋아하는 연주자</option><option value="CONDUCTOR">좋아하는 지휘자</option><option value="ORCHESTRA">좋아하는 오케스트라</option><option value="RECORDING">좋아하는 연주 버전</option></select></label><label>기간<select id="classicPeriod"><option value="ALL">누적</option><option value="MONTH">월별</option></select></label><label id="classicMonthWrap" hidden>기록 월<input type="month" id="classicMonth"></label><button id="classicRefresh" class="button button-outline button-small" type="button">새로고침</button></div><p id="classicRankStatus" role="status"></p><div id="classicRanks"></div><small>월별 재생수는 해당 월의 재생 기록, 선호도는 월말 누적 하트 점수 기준입니다.</small></div>
-<h3>클래식 연주 기록</h3><label>검색<input id="classicFilter" type="search" placeholder="작곡가·작품·연주자"></label><p id="classicCount"></p><div id="classicRows"></div></div></section>
+<h3>클래식 연주 기록</h3><label>검색<input id="classicFilter" type="search" placeholder="작곡가·작품·연주자"></label><p id="classicCount"></p><p id="classicActionStatus" role="status" aria-live="polite"></p><div id="classicRows"></div></div></section>
     <section id="favorites" class="favorites-section">
       <div class="container">
         <div class="section-heading favorites-heading"><div><div class="eyebrow dark">CURRENT FAVORITES · MY MUSIC TASTE</div><h2>지금 좋아하는 음악</h2><p>소장 여부와 관계없이 좋아하는 가수, 노래, 음반을 따로 모아둡니다.</p></div><span class="favorites-caption">ARTISTS & SONGS</span></div>
@@ -1928,12 +1929,12 @@ window.SOUND_ARCHIVE_CONFIG = {
     updateGenreChoices();render();
     $('loginHelper').textContent=DEMO?'이 페이지는 디자인 시안입니다. 실제 관리는 Supabase 연결 및 관리자 등록 후 가능합니다.':'승인된 관리자 계정으로 로그인하세요.';
   }
-  const classic={rows:[],counts:new Map(),busy:false,req:0,rankReq:0};
+  const classic={rows:[],counts:new Map(),scores:new Map(),busy:false,req:0,rankReq:0};
   const classicKeys=['composer','work','movement','performer','conductor','orchestra','edition'];
   const classicRoles=[['COMPOSER','작곡가','composer'],['WORK','작품','work_title'],['PERFORMER','연주자','performer'],['CONDUCTOR','지휘자','conductor'],['ORCHESTRA','오케스트라','orchestra'],['RECORDING','연주 버전','work_title']];
   function classicVisibility(){
     $('classical').hidden=!state.isAdmin;$('classicalNav').hidden=!state.isAdmin;
-    if(!state.isAdmin){classic.req++;classic.rankReq++;classic.rows=[];classic.counts.clear();for(const id of ['classicRanks','classicRows','classicCount','classicRankStatus','classicStatus'])$(id).replaceChildren();$('classicalForm').reset();$('classicFilter').value='';$('classicalHint').textContent='작곡가와 작품을 분리합니다. 실제 역할을 확인하세요.';}
+    if(!state.isAdmin){classic.req++;classic.rankReq++;classic.rows=[];classic.counts.clear();classic.scores.clear();for(const id of ['classicRanks','classicRows','classicCount','classicRankStatus','classicStatus','classicActionStatus'])$(id).replaceChildren();$('classicalForm').reset();$('classicFilter').value='';$('classicalHint').textContent='작곡가와 작품을 분리합니다. 실제 역할을 확인하세요.';}
   }
   function assignClassicalGuess(artist,title){
     const known=classic.rows.some(r=>r.composer.trim().toLocaleLowerCase()===String(artist).trim().toLocaleLowerCase());
@@ -1963,7 +1964,10 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('classicRows').innerHTML=list.slice(0,150).map(r=>{
       const meta=[r.composer,r.movement,r.performer?'연주: '+r.performer:'연주자 미상',r.conductor?'지휘: '+r.conductor:'',r.orchestra,r.edition].filter(Boolean).join(' · ');
       const b=(k,d,l)=>'<button type="button" data-classic-id="'+escaped(r.id)+'" data-classic-kind="'+k+'" data-classic-delta="'+d+'">'+l+'</button>';
-      const hearts=classicRoles.filter(x=>r[x[2]]).map(([k,l])=>'<span class="classic-hearts">'+b(k,1,'♡ '+l+' +1')+b(k,-1,'−1')+'</span>').join('');
+      const hearts=classicRoles.filter(x=>r[x[2]]).map(([k,l])=>{
+        const score=classic.scores.get(r.id+'|'+k);
+        return '<span class="classic-hearts"><span class="classic-heart-score" aria-live="polite">♥ '+l+' <strong>'+ (score==null?'—':Number(score)) +'</strong></span>'+b(k,1,'+1')+b(k,-1,'−1')+'</span>';
+      }).join('');
       return '<article class="classical-record"><div class="classical-record-head"><div><strong>'+escaped(r.work_title)+'</strong><small>'+escaped(meta)+'</small></div><strong>'+Number(classic.counts.get(r.id)||0)+'회</strong></div><div class="classical-actions">'+b('PLAY',1,'재생 +1')+'<a href="'+escaped(classicURL(r))+'" target="_blank" rel="noopener noreferrer">유튜브 검색만</a><button type="button" data-classic-copy="'+escaped(r.id)+'">입력창에 복사</button><button type="button" class="classic-delete" data-classic-delete="'+escaped(r.id)+'">삭제</button></div><div class="classical-actions">'+hearts+'</div></article>';
     }).join('')||'<p>등록된 클래식 연주가 없습니다.</p>';
   }
@@ -1983,10 +1987,11 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   async function classicLoad(){
     classicVisibility();if(!state.isAdmin||!state.client)return;const req=++classic.req;
-    try{const rows=[],counts=new Map();
+    try{const rows=[],counts=new Map(),scores=new Map();
       for(let i=0;;i+=500){const {data,error}=await state.client.from('classical_records').select('id,composer,work_title,movement,performer,conductor,orchestra,edition').order('created_at',{ascending:false}).order('id').range(i,i+499);if(error)throw error;rows.push(...(data||[]));if(!data||data.length<500)break;}
       for(let i=0;;i+=500){const {data,error}=await state.client.rpc('classical_play_counts').order('record_id').range(i,i+499);if(error)throw error;for(const x of data||[])counts.set(x.record_id,Number(x.total_plays));if(!data||data.length<500)break;}
-      if(req!==classic.req||!state.isAdmin)return;classic.rows=rows;classic.counts=counts;classicRender();await classicRank();if(isUnifiedRank())renderTop100();
+      for(let i=0;;i+=500){const {data,error}=await state.client.rpc('classical_role_scores').order('record_id').order('kind').range(i,i+499);if(error)throw error;for(const x of data||[])scores.set(x.record_id+'|'+x.kind,Number(x.score));if(!data||data.length<500)break;}
+      if(req!==classic.req||!state.isAdmin)return;classic.rows=rows;classic.counts=counts;classic.scores=scores;classicRender();await classicRank();if(isUnifiedRank())renderTop100();
     }catch(e){if(req===classic.req&&state.isAdmin)$('classicCount').textContent='기록 조회 실패: '+e.message;}
   }
   async function classicSave(play,search){
@@ -2010,8 +2015,20 @@ window.SOUND_ARCHIVE_CONFIG = {
       return;
     }
     if(!b.dataset.classicId)return;classic.busy=true;b.disabled=true;
-    try{const {data,error}=await state.client.rpc('classical_change',{p_record:b.dataset.classicId,p_kind:b.dataset.classicKind,p_delta:Number(b.dataset.classicDelta)});if(error)throw error;if(data==null)throw Error('저장 결과 미확인');toast((b.dataset.classicKind==='PLAY'?'재생 횟수 ':'선호도 점수 ')+data+' 저장');await classicLoad();}
-    catch(e){toast('클래식 저장 실패: '+e.message);}finally{classic.busy=false;b.disabled=false;}
+    const kind=b.dataset.classicKind,id=b.dataset.classicId,delta=Number(b.dataset.classicDelta);
+    const message=$('classicActionStatus');message.textContent='저장 중…';
+    try{
+      const {data,error}=await state.client.rpc('classical_change',{p_record:id,p_kind:kind,p_delta:delta});if(error)throw error;if(data==null)throw Error('저장 결과 미확인');if(!state.isAdmin)return;
+      if(kind==='PLAY')classic.counts.set(id,Number(data));else{
+        const role=classicRoles.find(x=>x[0]===kind),record=classic.rows.find(x=>x.id===id);
+        const key=r=>kind==='WORK'?r.composer.trim().toLowerCase()+'|'+r.work_title.trim().toLowerCase():kind==='RECORDING'?r.id:String(r[role[2]]||'').trim().toLowerCase();
+        if(record&&role)for(const r of classic.rows)if(key(r)===key(record))classic.scores.set(r.id+'|'+kind,Number(data));
+      }
+      classicRender();
+      const label=kind==='PLAY'?'재생 횟수':classicRoles.find(x=>x[0]===kind)?.[1]+' 하트';
+      message.textContent=label+' '+data+(kind==='PLAY'?'회':'점')+' · 저장 완료';toast(message.textContent);
+      await classicLoad();
+    }catch(e){if(state.isAdmin)message.textContent='클래식 저장 실패: '+e.message;toast('클래식 저장 실패: '+e.message);}finally{classic.busy=false;b.disabled=false;}
   }
   async function refreshAuth() {
     if(!state.client)return;
