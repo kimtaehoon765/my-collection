@@ -389,6 +389,20 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
 .lyrics-lookup{border:1px solid var(--line);border-radius:7px;padding:12px}.lyrics-lookup-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#lyricsLookupStatus{font-size:12px;line-height:1.6;margin:8px 0}#lyricsCandidates{display:grid;gap:5px}.lyrics-candidate{border:1px solid var(--line);border-radius:5px;background:#fff;padding:9px;text-align:left;color:var(--ink);font-size:13px;overflow-wrap:anywhere}.lyrics-candidate:hover{background:#eff3ec}.lyrics-lookup small{display:block;margin-top:8px;line-height:1.6}
 </style>
 <style>.recovery-snapshot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}#recoveryModal .form-actions{flex-wrap:wrap;gap:8px}#recoveryStatus{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}</style>
+<style>
+.mobile-quick-nav{display:none}.mobile-menu-label{display:none}
+@media(max-width:800px){
+  :root{--mobile-nav-height:64px}
+  body{padding-bottom:calc(var(--mobile-nav-height) + env(safe-area-inset-bottom,0px) + 12px)}
+  .site-header .nav{height:auto;min-height:66px;flex-wrap:nowrap;gap:8px;padding:10px 16px}.site-header .brand{min-width:0;gap:9px}.site-header .brand-text strong{letter-spacing:.08em}.site-header .brand-text small{letter-spacing:.12em}
+  .mobile-menu-label{display:block;font-size:12px;color:#c5c9bd;text-align:right;max-width:42%;overflow-wrap:anywhere}
+  .site-header #archiveNavigation{display:none;position:fixed;bottom:calc(var(--mobile-nav-height) + env(safe-area-inset-bottom,0px));left:0;right:0;z-index:24;width:100%;max-height:65vh;max-height:65dvh;overflow:auto;padding:12px 14px;gap:7px;background:var(--dark);border-top:1px solid #516052;box-shadow:0 -8px 24px #0004;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+  .site-header #archiveNavigation[data-open="true"]{display:grid}.site-header #archiveNavigation .nav-link,.site-header #archiveNavigation #adminButton{display:flex;align-items:center;justify-content:center;white-space:normal;text-align:center;min-height:44px;border:1px solid #526052;border-radius:6px;padding:8px;color:#f5f1e7;font-size:13px;line-height:1.35}.site-header #archiveNavigation a[aria-current="page"]{background:#344b39;text-decoration:none;border-color:#d4a86c}
+  .mobile-quick-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;bottom:0;left:0;right:0;z-index:24;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));height:calc(var(--mobile-nav-height) + env(safe-area-inset-bottom,0px));background:var(--dark);color:#f4f2ea;border-top:1px solid #526052;gap:2px;box-shadow:0 -5px 15px #0002}.mobile-quick-nav a,.mobile-quick-nav button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;min-height:44px;min-width:0;line-height:1.2;font-size:12px;font-weight:600;background:transparent;border:0;border-radius:6px;color:inherit;text-align:center;padding:4px 1px}.mobile-quick-nav a[aria-current="page"],.mobile-quick-nav button[aria-expanded="true"]{background:#344b39;color:#fff}.mobile-quick-nav .quick-symbol{font-size:19px;line-height:1}.mobile-quick-nav .quick-caption{white-space:nowrap}
+  #ownerBar:not([data-expanded="true"]){bottom:calc(var(--mobile-nav-height) + env(safe-area-inset-bottom,0px) + 8px);right:8px}#ownerBar[data-expanded="true"]{bottom:calc(var(--mobile-nav-height) + env(safe-area-inset-bottom,0px) + 8px);max-height:45vh;max-height:45dvh}#ownerBarToggle{min-height:40px}.toast{bottom:calc(var(--mobile-nav-height) + env(safe-area-inset-bottom,0px) + 60px)}
+  .container{padding-left:14px;padding-right:14px}.stack-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),.stack-form textarea,.stack-form select,input[type="search"],input[type="month"]{font-size:16px}.record-shortcuts .button{min-height:44px}.quick-owned-add,.rank-song-info button{min-height:44px}.modal-backdrop{padding:10px}.modal{width:min(100%,680px);max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);padding:20px 16px}.modal .form-actions button{min-height:44px}
+}
+</style>
 </head>
 <body>
 <div class="preview-note" role="note">실제 소장품 목록과 개인 기록을 관리하는 취향수집록입니다. 공개 항목만 방문자에게 표시됩니다.</div>
@@ -398,7 +412,8 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
         <span class="brand-icon"><span></span></span>
         <span class="brand-text"><strong>취향수집록</strong><small>MY COLLECTION ARCHIVE</small></span>
       </a>
-      <div class="nav-actions">
+      <span id="mobileCurrentView" class="mobile-menu-label" aria-hidden="true">홈</span>
+      <div class="nav-actions" id="archiveNavigation" data-open="false">
         <a href="#record" class="nav-link" id="recordNav" hidden>음악 감상 등록</a><a href="#top100" class="nav-link" id="top100Nav" hidden>나의 TOP 100</a><a href="#annual" class="nav-link" id="annualNav" hidden>감상 결산</a><a href="#taste" class="nav-link" id="tasteNav" hidden>음악 취향</a><a href="#classical" class="nav-link" id="classicalNav" hidden>클래식 기록</a><a href="#search" class="nav-link">통합 검색</a><a href="#collection" class="nav-link">소장품</a>
         <a href="#favorites" class="nav-link">좋아하는 음악</a><a href="#artists" class="nav-link">가수별 모아보기</a>
         <a href="#concerts" class="nav-link">관람한 공연</a><a href="#watched" class="nav-link">감상한 영화</a><a href="#objects" class="nav-link">책 · 레고</a>
@@ -408,6 +423,7 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
       </div>
     </div>
   </header>
+  <nav id="mobileQuickNav" class="mobile-quick-nav" aria-label="모바일 빠른 메뉴"><a href="#record" id="mobileRecordNav" hidden><span class="quick-symbol" aria-hidden="true">♫</span><span class="quick-caption">감상 등록</span></a><a href="#top100" id="mobileRankNav" hidden><span class="quick-symbol" aria-hidden="true">▥</span><span class="quick-caption">TOP 100</span></a><a href="#top" id="mobileHomeNav"><span class="quick-symbol" aria-hidden="true">⌂</span><span class="quick-caption">홈</span></a><a href="#collection" id="mobileCollectionNav"><span class="quick-symbol" aria-hidden="true">▤</span><span class="quick-caption">소장품</span></a><a href="#search"><span class="quick-symbol" aria-hidden="true">⌕</span><span class="quick-caption">검색</span></a><button id="mobileMenuToggle" type="button" aria-expanded="false" aria-controls="archiveNavigation"><span class="quick-symbol" aria-hidden="true">☰</span><span class="quick-caption">전체 메뉴</span></button></nav>
   <main id="top">
     <section class="hero container">
       <div class="hero-copy">
@@ -884,16 +900,20 @@ window.SOUND_ARCHIVE_CONFIG = {
     const requested=archiveViews.includes(raw)?raw:(state.isAdmin?'record':'top');
     return adminViews.has(requested)&&!state.isAdmin?'top':requested;
   }
+  const mobileViewLabels={top:'홈',record:'음악 감상 등록',collection:'소장품',top100:'나의 TOP 100',annual:'감상 결산',taste:'음악 취향',rediscover:'다시 듣는 음반',classical:'클래식 기록',favorites:'좋아하는 음악',artists:'가수별 모아보기',concerts:'관람한 공연',watched:'감상한 영화',objects:'책 · 레고',search:'통합 검색'};
+  function toggleMobileMenu(open){const panel=$('archiveNavigation'),toggle=$('mobileMenuToggle');panel.dataset.open=String(!!open);toggle.setAttribute('aria-expanded',String(!!open));if(open&&state.isAdmin)toggleOwnerBar(false);}
+  function syncMobileNavigation(view){const admin=state.isAdmin;$('mobileRecordNav').hidden=!admin;$('mobileRankNav').hidden=!admin;$('mobileHomeNav').hidden=admin;$('mobileCollectionNav').hidden=admin;$('mobileCurrentView').textContent=mobileViewLabels[view]||'홈';document.querySelectorAll('#mobileQuickNav a').forEach(a=>{if(!a.hidden&&a.getAttribute('href')==='#'+view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
   function syncArchiveView(){
-    const view=archiveView();$('top').dataset.archiveView=view;
+    const view=archiveView();$('top').dataset.archiveView=view;syncMobileNavigation(view);
     $('record').hidden=!state.isAdmin;$('recordNav').hidden=!state.isAdmin;$('annual').hidden=!state.isAdmin;$('annualNav').hidden=!state.isAdmin;$('rediscover').hidden=!state.isAdmin;$('taste').hidden=!state.isAdmin;$('tasteNav').hidden=!state.isAdmin;
     $('quickSongSearch').hidden=!state.isAdmin;
     document.querySelectorAll('.nav-actions a[href^="#"],.brand[href="#top"]').forEach(a=>{if(a.getAttribute('href')==='#'+view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
     return view;
   }
-  function toggleOwnerBar(expanded){const bar=$('ownerBar'),b=$('ownerBarToggle');bar.dataset.expanded=String(expanded);b.setAttribute('aria-expanded',String(expanded));b.textContent=expanded?'관리자 메뉴 접기 ▾':'관리자 메뉴 펼치기 ▴';}
+  function toggleOwnerBar(expanded){if(expanded)toggleMobileMenu(false);const bar=$('ownerBar'),b=$('ownerBarToggle');bar.dataset.expanded=String(expanded);b.setAttribute('aria-expanded',String(expanded));b.textContent=expanded?'관리자 메뉴 접기 ▾':'관리자 메뉴 펼치기 ▴';}
   function goArchiveView(view,scroll=true){
     if(!archiveViews.includes(view)||adminViews.has(view)&&!state.isAdmin)return;
+    toggleMobileMenu(false);
     if(location.hash!=='#'+view)history.pushState(null,'','#'+view);
     render();
     if(scroll)window.scrollTo({top:0,behavior:'instant'});
@@ -2264,7 +2284,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       await fetchSongs();toast(`${saved}곡 추가·${skipped}곡 건너뜀`);
     }catch(e){toast('곡별 CSV 가져오기 실패: '+e.message);await fetchSongs().catch(()=>{});}
   }
-  function openModal(id) { $(id).hidden=false; document.body.style.overflow='hidden'; const first=$(id).querySelector('button,input'); first?.focus(); }
+  function openModal(id) { toggleMobileMenu(false); $(id).hidden=false; document.body.style.overflow='hidden'; const first=$(id).querySelector('button,input'); first?.focus(); }
   function closeModal(id) { if(id==='recoveryModal'){clearChangeHistory();clearDeletedItems();clearPlayUndo();clearRecoveryCapacity();} if(id==='lyricsModal')resetLyricLookup(); $(id).hidden=true; if(![...document.querySelectorAll('.modal-backdrop')].some(x=>!x.hidden)) document.body.style.overflow=''; }
   function openDetail(id) {
     const a=state.records.find(x=>x.id===id); if(!a||(!a.published&&!state.isAdmin))return;
@@ -2484,7 +2504,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       if(!error&&data===true) state.isAdmin=true;
     }
     if(!state.isAdmin){state.concertView='public';state.watchedView='public';}
-    if(!state.isAdmin){clearTaste();clearRediscover();clearAnnual();clearArtistHub();clearGlobalSearch();clearLyrics();clearStories();clearRecovery();}
+    if(!state.isAdmin){toggleMobileMenu(false);syncMobileNavigation(archiveView());clearTaste();clearRediscover();clearAnnual();clearArtistHub();clearGlobalSearch();clearLyrics();clearStories();clearRecovery();}
     if($('storageUsagePanel'))$('storageUsagePanel').hidden=!state.isAdmin;
     classicVisibility();
   }
@@ -4319,8 +4339,12 @@ window.SOUND_ARCHIVE_CONFIG = {
     // Section tabs preserve existing deep links and browser back/forward.
     syncArchiveView();
     document.addEventListener('click',ev=>{const a=ev.target.closest('a[href^="#"]');if(!a||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey)return;const view=a.getAttribute('href').slice(1);if(!archiveViews.includes(view))return;ev.preventDefault();goArchiveView(view);});
-    window.addEventListener('hashchange',()=>{render();window.scrollTo({top:0,behavior:'instant'});});
-    window.addEventListener('popstate',()=>{render();window.scrollTo({top:0,behavior:'instant'});});
+    window.addEventListener('hashchange',()=>{toggleMobileMenu(false);render();window.scrollTo({top:0,behavior:'instant'});});
+    window.addEventListener('popstate',()=>{toggleMobileMenu(false);render();window.scrollTo({top:0,behavior:'instant'});});
+    $('mobileMenuToggle').addEventListener('click',()=>toggleMobileMenu($('archiveNavigation').dataset.open!=='true'));
+    document.addEventListener('click',ev=>{if($('archiveNavigation').dataset.open==='true'&&!ev.target.closest('#archiveNavigation,#mobileMenuToggle'))toggleMobileMenu(false);});
+    document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('archiveNavigation').dataset.open==='true'){toggleMobileMenu(false);$('mobileMenuToggle').focus();}});
+    window.matchMedia('(max-width:800px)').addEventListener('change',()=>toggleMobileMenu(false));
     $('collectionPrev').addEventListener('click',()=>{if(collectionPage>1){collectionPage--;render();$('collectionHeading').scrollIntoView({block:'start'});}});
     $('collectionNext').addEventListener('click',()=>{collectionPage++;render();$('collectionHeading').scrollIntoView({block:'start'});});
     $('quickOwnedInput').addEventListener('input',quickOwnedSearch);
