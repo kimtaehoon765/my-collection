@@ -331,6 +331,7 @@
 .rank-song-remove{color:#a12b36!important;border-color:#d9a4aa!important;background:#fff4f4!important}.top100-song-row{flex-wrap:wrap}.top100-song-row .top100-title{min-width:105px}.rank-song-remove{white-space:nowrap}
 .top100-tabs{grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}@media(max-width:650px){.top100-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.top100-tabs button{font-size:12px;padding:10px 6px}}
 .classic-hearts{display:inline-flex;align-items:center;gap:3px;border:1px solid #e1b6c1;border-radius:5px;padding:3px;background:#fff9fa}.classic-heart-score{padding:3px 5px;color:#a32747;font-size:12px;white-space:nowrap}.classic-heart-score strong{font-size:15px}#classicActionStatus{position:sticky;top:6px;z-index:2;background:#f3f5ed;color:#334b39;font-weight:700}#classicActionStatus:empty{display:none}
+.classic-rank-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin:12px 0}.classic-rank-tabs button{padding:10px 6px;border:1px solid #c8d2c5;border-radius:5px;background:#f5f7f1;color:#354f3b;font-size:12px;font-weight:700}.classic-rank-tabs button.active{background:#354f3b;color:white;border-color:#354f3b}.classical-panel select[hidden]{display:none!important}.classic-role-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0 8px}.classic-role-card{min-width:0;border:1px solid #dce3d7;border-radius:7px;padding:12px;background:#fafbf7}.classic-role-header{display:flex;align-items:center;justify-content:space-between;gap:6px}.classic-role-header button{border:1px solid #c8d2c5;border-radius:4px;padding:5px 7px;background:white;font-size:11px;color:#354f3b;white-space:nowrap}.classic-role-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:6px;padding:8px 0;border-bottom:1px solid #e1e8dd;font-size:12px}.classic-role-row strong{overflow-wrap:anywhere}.classic-role-row span:last-child{color:#a32747}#classicRankHeading{margin:15px 0 5px}@media(max-width:650px){.classic-rank-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.classic-role-overview{grid-template-columns:1fr}}
 </style>
 
 
@@ -482,7 +483,7 @@
     </section>
 <section id="classical" class="classical-section" hidden><div class="container"><div class="section-heading"><div><div class="eyebrow dark">CLASSICAL MUSIC ARCHIVE</div><h2>나의 클래식 감상 기록</h2><p>작곡가·작품·연주자를 일반 노래와 별도로 기록합니다.</p></div><span class="top100-private-mark">관리자 전용</span></div>
 <form id="classicalForm" class="stack-form classical-panel"><label>유튜브 제목 붙여넣기<input id="classicalPaste" maxlength="700" placeholder="작곡가 - 작품명" autocomplete="off"></label><small id="classicalHint">작곡가와 작품을 분리합니다. 실제 역할을 확인하세요.</small><div class="classical-fields"><label>작곡가 *<input id="classic_composer" maxlength="200" required></label><label>작품명 *<input id="classic_work" maxlength="250" required></label><label>악장<input id="classic_movement" maxlength="200" ></label><label>연주자<input id="classic_performer" maxlength="250" ></label><label>지휘자<input id="classic_conductor" maxlength="200" ></label><label>오케스트라·합주단<input id="classic_orchestra" maxlength="250" ></label><label>녹음 연도·음반·연주 버전<input id="classic_edition" maxlength="250" ></label></div><div class="classical-actions"><button class="button button-accent button-small" type="submit">등록하고 재생 +1</button><button class="button button-outline button-small" id="classicOnly" type="button">등록만</button><button class="button button-outline button-small" id="classicSearch" type="button">검색하고 재생 +1</button></div><p id="classicStatus" role="status"></p></form>
-<div class="classical-panel"><h3>클래식 TOP 100</h3><div class="classical-actions"><label>종류<select id="classicKind"><option value="PLAY">많이 들은 연주</option><option value="COMPOSER">좋아하는 작곡가</option><option value="WORK">좋아하는 작품</option><option value="PERFORMER">좋아하는 연주자</option><option value="CONDUCTOR">좋아하는 지휘자</option><option value="ORCHESTRA">좋아하는 오케스트라</option><option value="RECORDING">좋아하는 연주 버전</option></select></label><label>기간<select id="classicPeriod"><option value="ALL">누적</option><option value="MONTH">월별</option></select></label><label id="classicMonthWrap" hidden>기록 월<input type="month" id="classicMonth"></label><button id="classicRefresh" class="button button-outline button-small" type="button">새로고침</button></div><p id="classicRankStatus" role="status"></p><div id="classicRanks"></div><small>월별 재생수는 해당 월의 재생 기록, 선호도는 월말 누적 하트 점수 기준입니다.</small></div>
+<div class="classical-panel"><h3>클래식 TOP 100</h3><div class="classic-rank-tabs" role="group" aria-label="클래식 순위 종류"><button type="button" data-classic-rank-kind="PLAY" aria-pressed="true" class="active">많이 들은 연주</button><button type="button" data-classic-rank-kind="COMPOSER" aria-pressed="false">작곡가 TOP 100</button><button type="button" data-classic-rank-kind="PERFORMER" aria-pressed="false">연주자 TOP 100</button><button type="button" data-classic-rank-kind="WORK" aria-pressed="false">작품 TOP 100</button><button type="button" data-classic-rank-kind="CONDUCTOR" aria-pressed="false">지휘자 TOP 100</button><button type="button" data-classic-rank-kind="ORCHESTRA" aria-pressed="false">오케스트라 TOP 100</button><button type="button" data-classic-rank-kind="RECORDING" aria-pressed="false">연주 버전 TOP 100</button></div><select id="classicKind" hidden aria-label="클래식 순위 종류"><option value="PLAY">많이 들은 연주</option><option value="COMPOSER">작곡가 TOP 100</option><option value="PERFORMER">연주자 TOP 100</option><option value="WORK">작품 TOP 100</option><option value="CONDUCTOR">지휘자 TOP 100</option><option value="ORCHESTRA">오케스트라 TOP 100</option><option value="RECORDING">연주 버전 TOP 100</option></select><div class="classical-actions"><label>기간<select id="classicPeriod"><option value="ALL">누적</option><option value="MONTH">월별</option></select></label><label id="classicMonthWrap" hidden>기록 월<input type="month" id="classicMonth"></label><button id="classicRefresh" class="button button-outline button-small" type="button">새로고침</button></div><h4 id="classicRankHeading">많이 들은 연주 TOP 100</h4><p id="classicRankStatus" role="status"></p><div id="classicRanks" aria-live="polite"></div><div id="classicRoleOverview" class="classic-role-overview" aria-label="작곡가 및 연주자 순위 미리보기"></div><small>월별 재생수는 해당 월의 재생 기록, 선호도는 월말 누적 하트 점수 기준입니다.</small></div>
 <h3>클래식 연주 기록</h3><label>검색<input id="classicFilter" type="search" placeholder="작곡가·작품·연주자"></label><p id="classicCount"></p><p id="classicActionStatus" role="status" aria-live="polite"></p><div id="classicRows"></div></div></section>
     <section id="favorites" class="favorites-section">
       <div class="container">
@@ -1934,7 +1935,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   const classicRoles=[['COMPOSER','작곡가','composer'],['WORK','작품','work_title'],['PERFORMER','연주자','performer'],['CONDUCTOR','지휘자','conductor'],['ORCHESTRA','오케스트라','orchestra'],['RECORDING','연주 버전','work_title']];
   function classicVisibility(){
     $('classical').hidden=!state.isAdmin;$('classicalNav').hidden=!state.isAdmin;
-    if(!state.isAdmin){classic.req++;classic.rankReq++;classic.rows=[];classic.counts.clear();classic.scores.clear();for(const id of ['classicRanks','classicRows','classicCount','classicRankStatus','classicStatus','classicActionStatus'])$(id).replaceChildren();$('classicalForm').reset();$('classicFilter').value='';$('classicalHint').textContent='작곡가와 작품을 분리합니다. 실제 역할을 확인하세요.';}
+    if(!state.isAdmin){classic.req++;classic.rankReq++;classic.rows=[];classic.counts.clear();classic.scores.clear();for(const id of ['classicRanks','classicRows','classicCount','classicRankStatus','classicStatus','classicActionStatus','classicRoleOverview'])$(id).replaceChildren();$('classicalForm').reset();$('classicFilter').value='';$('classicalHint').textContent='작곡가와 작품을 분리합니다. 실제 역할을 확인하세요.';}
   }
   function assignClassicalGuess(artist,title){
     const known=classic.rows.some(r=>r.composer.trim().toLocaleLowerCase()===String(artist).trim().toLocaleLowerCase());
@@ -1971,11 +1972,20 @@ window.SOUND_ARCHIVE_CONFIG = {
       return '<article class="classical-record"><div class="classical-record-head"><div><strong>'+escaped(r.work_title)+'</strong><small>'+escaped(meta)+'</small></div><strong>'+Number(classic.counts.get(r.id)||0)+'회</strong></div><div class="classical-actions">'+b('PLAY',1,'재생 +1')+'<a href="'+escaped(classicURL(r))+'" target="_blank" rel="noopener noreferrer">유튜브 검색만</a><button type="button" data-classic-copy="'+escaped(r.id)+'">입력창에 복사</button><button type="button" class="classic-delete" data-classic-delete="'+escaped(r.id)+'">삭제</button></div><div class="classical-actions">'+hearts+'</div></article>';
     }).join('')||'<p>등록된 클래식 연주가 없습니다.</p>';
   }
+  function selectClassicRank(kind){
+    const select=$('classicKind');if(!Array.from(select.options).some(o=>o.value===kind))return;
+    select.value=kind;void classicRank();
+  }
+  function classicRankHeading(kind){
+    return ({PLAY:'많이 들은 연주',COMPOSER:'좋아하는 작곡가',PERFORMER:'좋아하는 연주자',WORK:'좋아하는 작품',CONDUCTOR:'좋아하는 지휘자',ORCHESTRA:'좋아하는 오케스트라',RECORDING:'좋아하는 연주 버전'})[kind]+' TOP 100';
+  }
   async function classicRank(){
     const req=++classic.rankReq;if(!state.isAdmin||!state.client)return;
     const kind=$('classicKind').value,monthly=$('classicPeriod').value==='MONTH',now=currentSeoulMonth(),m=$('classicMonth');
+    document.querySelectorAll('[data-classic-rank-kind]').forEach(b=>{const active=b.dataset.classicRankKind===kind;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
+    $('classicRankHeading').textContent=classicRankHeading(kind);
     m.max=now;if(!m.value||m.value>now)m.value=now;$('classicMonthWrap').hidden=!monthly;
-    $('classicRanks').replaceChildren();$('classicRankStatus').textContent='불러오는 중…';
+    $('classicRanks').replaceChildren();$('classicRoleOverview').replaceChildren();$('classicRankStatus').textContent='불러오는 중…';
     try{const {data,error}=await state.client.rpc('classical_rank',{p_kind:kind,p_month:monthly?m.value+'-01':null});
       if(req!==classic.rankReq||!state.isAdmin)return;if(error)throw error;
       $('classicRankStatus').textContent=(monthly?monthLabel(m.value)+' · '+(m.value===now?'진행 중':'월말 기준'):'누적')+' · '+(data||[]).length+'개';
@@ -1983,6 +1993,13 @@ window.SOUND_ARCHIVE_CONFIG = {
         const p=a.previous_rank==null?null:Number(a.previous_rank),n=Number(a.rank),change=!monthly?'':p===null?'이전 순위 없음 / NEW':p===n?'→ 유지':p>n?'↑ '+(p-n):'↓ '+(n-p);
         return '<div class="classical-rank-row"><strong>'+n+'위</strong><span><strong>'+escaped(a.label)+'</strong><small>'+escaped(a.detail||'')+'</small></span><span>'+(kind==='PLAY'?Number(a.score)+'회':'♥ '+Number(a.score)+'점')+'<small>'+escaped(change)+(monthly&&kind!=='PLAY'?' · 월간 +'+Number(a.added):'')+'</small></span></div>';
       }).join('')||'<p>순위에 표시할 기록이 없습니다.</p>';
+      const roles=['COMPOSER','PERFORMER'];
+      const results=await Promise.all(roles.map(k=>k===kind?Promise.resolve({data,error:null}):state.client.rpc('classical_rank',{p_kind:k,p_month:monthly?m.value+'-01':null})));
+      if(req!==classic.rankReq||!state.isAdmin)return;
+      $('classicRoleOverview').innerHTML=roles.map((k,i)=>{
+        const result=results[i];const rows=(result.data||[]).slice(0,5);
+        return '<section class="classic-role-card"><div class="classic-role-header"><strong>'+classicRankHeading(k)+'</strong><button type="button" data-classic-overview-kind="'+k+'">전체 보기</button></div><small>'+ (monthly?escaped(monthLabel(m.value)):'누적') +' · 하트 점수 기준</small>'+ (result.error?'<p>순위 조회 실패</p>':rows.map(a=>'<div class="classic-role-row"><span>'+Number(a.rank)+'위</span><strong>'+escaped(a.label)+'</strong><span>♥ '+Number(a.score)+'점</span></div>').join('')||'<p>아직 선호도 기록이 없습니다.</p>')+'</section>';
+      }).join('');
     }catch(e){if(req===classic.rankReq&&state.isAdmin)$('classicRankStatus').textContent='순위 조회 실패: '+e.message;}
   }
   async function classicLoad(){
@@ -3433,6 +3450,8 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('classicFilter').addEventListener('input',classicRender);
     $('classicRows').addEventListener('click',classicAction);
     for(const id of ['classicKind','classicPeriod','classicMonth'])$(id).addEventListener('change',classicRank);
+    document.querySelectorAll('[data-classic-rank-kind]').forEach(b=>b.addEventListener('click',()=>selectClassicRank(b.dataset.classicRankKind)));
+    $('classicRoleOverview').addEventListener('click',ev=>{const b=ev.target.closest('[data-classic-overview-kind]');if(b){selectClassicRank(b.dataset.classicOverviewKind);$('classicRankHeading').scrollIntoView({behavior:'smooth',block:'center'});}});
     $('classicRefresh').addEventListener('click',classicLoad);
     window.addEventListener('pageshow',updateQuickSongButtons);
     updateQuickSongButtons();
