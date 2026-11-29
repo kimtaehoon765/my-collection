@@ -321,6 +321,7 @@
 .album-track-tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.album-track-tools button,.album-track-row button{border:1px solid #96aa99;background:#f0f5ee;color:#355c42;padding:6px 9px;border-radius:4px;font-size:12px;cursor:pointer}.album-track-tools select{width:100%;padding:7px;border:1px solid #bac7ba}.album-track-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px;border:1px solid #d8e0d6;border-radius:4px}.album-track-row span{min-width:0;overflow-wrap:anywhere}.album-track-row button{flex-shrink:0}
 .rank-heart-controls{display:inline-flex;flex:0 0 auto;gap:4px;align-items:center}.rank-heart-plus{border:1px solid #d9a4b0;background:#fff1f4;color:#a32747;border-radius:4px;font-size:11px;padding:5px 7px;min-height:28px;white-space:nowrap;cursor:pointer}.rank-heart-plus:disabled{opacity:.55;cursor:default}@media(max-width:650px){.rank-heart-controls{flex-direction:column;gap:3px;align-items:stretch}.rank-heart-plus{font-size:10px;padding:4px 5px}.rank-heart-controls .heart-minus-button{min-height:22px;padding:2px 4px}.top100-song-row .top100-play{min-width:45px}}
 .youtube-title-paste{padding:9px;border:1px solid #c6d3c4;background:#f0f5ee;border-radius:6px;display:grid;gap:5px}.youtube-title-paste>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.youtube-title-paste input{flex:1 1 180px;min-width:0}.youtube-title-paste button{white-space:nowrap}.youtube-title-paste small{font-size:11px;color:#52604f}
+.artist-heart-controls{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto}.artist-heart-plus{border:1px solid #d9a4b0;background:#fff1f4;color:#a32747;border-radius:4px;font-size:11px;padding:5px 7px;white-space:nowrap;cursor:pointer}.artist-heart-plus:disabled{opacity:.55}@media(max-width:700px){.artist-heart-plus{font-size:10px;padding:4px 5px}.artist-heart-controls{gap:3px}}
 </style>
 
 
@@ -1078,6 +1079,31 @@ window.SOUND_ARCHIVE_CONFIG = {
   const favoriteTrackPending=new Set();
   let heartScores=new Map();
   let albumHeartScores=new Map();
+  let artistHeartScores=new Map();
+  const artistHeartPending=new Set();
+  const artistHeartScore=f=>Number(artistHeartScores.get(f?.id))||0;
+  const artistHeartKey=a=>safeText(a.name||a.artist_name).trim().toLocaleLowerCase();
+  const artistHeartRow=a=>state.favorites.ARTISTS.find(f=>artistHeartKey(f)===artistHeartKey(a));
+  function artistHeartMarkup(a,attr){
+    const f=artistHeartRow(a),n=artistHeartScore(f);
+    return '<span class="artist-heart-controls"><button type="button" class="artist-heart-plus" '+attr+'="'+escaped(a.id)+'" aria-label="'+escaped((a.name||a.artist_name)+' 가수 선호도 1점 증가')+'">'+(f?'♥ 가수 '+n+' · +1':'♡ 가수 +1')+'</button>'+minusHeartButton(a.id,attr==='data-tracker-artist-heart'?'data-tracker-artist-minus':'data-favorite-artist-minus',n)+'</span>';
+  }
+  async function changeArtistHeart(a,button,delta){
+    if(!state.isAdmin||!state.client||!a||button.disabled)return;
+    const key=artistHeartKey(a),name=safeText(a.name||a.artist_name).trim(),f=artistHeartRow(a);
+    if(!name||artistHeartPending.has(key)||(delta<0&&!f))return;
+    artistHeartPending.add(key);button.disabled=true;const old=button.textContent;button.textContent='저장 중…';
+    try{
+      const {data,error}=delta>0?await state.client.rpc('add_favorite_artist_heart',{p_name:f?.name||name,p_genre:a.genre||null,p_scope:cleanOrigin(a.origin_scope),p_favorite_id:f?.id||null}):await state.client.rpc('decrease_favorite_artist_heart',{p_favorite_id:f.id});
+      if(error)throw error;
+      const row=delta>0?(Array.isArray(data)?data[0]:data):{favorite_id:f.id,heart_score:data};
+      if(!row?.favorite_id||row.heart_score===null||!Number.isInteger(Number(row.heart_score))||Number(row.heart_score)<0)throw Error('저장 결과 미확인');
+      artistHeartScores.set(row.favorite_id,Number(row.heart_score));
+      if(!state.favorites.ARTISTS.some(x=>x.id===row.favorite_id))state.favorites.ARTISTS.push({id:row.favorite_id,name,genre:a.genre||null,origin_scope:cleanOrigin(a.origin_scope),published:true,sort_order:1000});
+      toast('가수 선호도 '+(delta>0?'+1':'−1')+' · '+row.heart_score+'점');
+    }catch(e){toast('가수 선호도 저장 실패: '+(e.message||'다시 시도해 주세요.'));}
+    finally{artistHeartPending.delete(key);button.disabled=false;button.textContent=old;renderFavorites();renderSongManager();}
+  }
   const albumHeartPending=new Set();
   const albumHeartScore=f=>Number(albumHeartScores.get(f?.id))||0;
   const favoriteAlbumKey=a=>songIdentity({artist_name:a.artist_name||a.artist,title:a.title});
@@ -1463,11 +1489,14 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('songTrackerList').innerHTML=matches.slice(0,150).map(x=>`<div class="song-tracker-row">
       <div class="song-tracker-description"><strong><a data-tracker-listen="${escaped(x.id)}" href="${escaped(youtubeSongURL(x.artist_name,x.title))}" target="_blank" rel="noopener noreferrer">${escaped(x.title)}</a></strong><small>${escaped(x.artist_name)} · ${escaped(x.album_title||'수록앨범 미입력')} ${!x.is_active?'· 기록 중단':''}</small></div>
       <span class="song-tracker-count">${Number(x.total_plays||0).toLocaleString('ko-KR')}회</span>
+      ${artistHeartMarkup(x,'data-tracker-artist-heart')}
       <button type="button" class="song-track-edit" data-song-edit="${escaped(x.id)}">수정</button>
       <button type="button" class="song-track-add" data-song-add="${escaped(x.id)}" ${x.is_active?'':'disabled'}>재생 +1</button>
     </div>`).join('')||'<p class="song-tracker-empty">등록된 노래가 없습니다. 노래를 직접 등록하거나 좋아하는 노래에서 가져오세요.</p>';
     $('songTrackerHint').textContent=matches.length>150?'최대 150곡 표시 중입니다. 검색어로 다른 곡을 찾을 수 있습니다.':'노래와 음반은 별도 집계합니다. 노래는 공개하지 않는 관리자 전용 기록입니다.';
     root.querySelectorAll('[data-tracker-listen]').forEach(link=>link.addEventListener('click',ev=>{const x=state.songs.find(s=>s.id===link.dataset.trackerListen);if(x)listenFromLink(ev,{artist_name:x.artist_name,title:x.title,album_title:x.album_title||null,genre:x.genre||null,origin_scope:cleanOrigin(x.origin_scope)});}));
+    root.querySelectorAll('[data-tracker-artist-heart]').forEach(b=>b.addEventListener('click',()=>changeArtistHeart(state.songs.find(x=>x.id===b.dataset.trackerArtistHeart),b,1)));
+    root.querySelectorAll('[data-tracker-artist-minus]').forEach(b=>b.addEventListener('click',()=>changeArtistHeart(state.songs.find(x=>x.id===b.dataset.trackerArtistMinus),b,-1)));
     root.querySelectorAll('[data-song-edit]').forEach(b=>b.addEventListener('click',()=>openSongEditor(b.dataset.songEdit)));
     root.querySelectorAll('[data-song-add]').forEach(b=>b.addEventListener('click',()=>recordSongPlay(b.dataset.songAdd,b)));
   }
@@ -1845,7 +1874,15 @@ window.SOUND_ARCHIVE_CONFIG = {
         if(!data||data.length<size)break;
       }
       albumHeartScores=albumScores;
-    }else{heartScores.clear();albumHeartScores.clear();}
+      const artistScores=new Map();
+      for(let start=0;;start+=size){
+        const {data,error}=await state.client.from('favorite_artist_heart_scores').select('favorite_artist_id,score').order('favorite_artist_id').range(start,start+size-1);
+        if(error)throw error;
+        for(const row of data||[])artistScores.set(row.favorite_artist_id,Number(row.score)||0);
+        if(!data||data.length<size)break;
+      }
+      artistHeartScores=artistScores;
+    }else{heartScores.clear();albumHeartScores.clear();artistHeartScores.clear();}
     refreshAlbumHeartButtons();
     refreshRankHeartButtons();
     renderFavorites();
@@ -1908,7 +1945,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));
     });
     updateFavoriteGenreChoices();
-    const compareFavorites=(a,b)=>(state.isAdmin?(type==='SONGS'?heartScore(b)-heartScore(a):type==='ALBUMS'?albumHeartScore(b)-albumHeartScore(a):0):0)||(a.sort_order??1000)-(b.sort_order??1000)||safeText(type==='ARTISTS'?a.name:a.title).localeCompare(safeText(type==='ARTISTS'?b.name:b.title),'ko');
+    const compareFavorites=(a,b)=>(state.isAdmin?(type==='SONGS'?heartScore(b)-heartScore(a):type==='ALBUMS'?albumHeartScore(b)-albumHeartScore(a):artistHeartScore(b)-artistHeartScore(a)):0)||(a.sort_order??1000)-(b.sort_order??1000)||safeText(type==='ARTISTS'?a.name:a.title).localeCompare(safeText(type==='ARTISTS'?b.name:b.title),'ko');
     const overallRanks=new Map(visibleFavorites(type).slice().sort(compareFavorites).map((f,i)=>[f.id,i+1]));
     const favs=visibleFavorites(type).filter(a=>{
       if(state.favoriteScope!=='ALL'&&cleanOrigin(a.origin_scope)!==state.favoriteScope)return false;
@@ -1926,10 +1963,10 @@ window.SOUND_ARCHIVE_CONFIG = {
       )).slice(0,3);
       const links=matches.length?`<div class="favorite-links">${matches.map(a=>`<button type="button" data-fav-album="${escaped(a.id)}">소장 ${escaped(a.format)} · ${escaped(a.title)}</button>`).join('')}</div>`:'';
       const displayTitle=type==='ARTISTS'?item.name:item.title;
-      const rankLabel=type!=='ARTISTS'&&state.isAdmin?'<p class="favorite-heart-rank">'+overallRanks.get(item.id)+'위 · ♥ '+(type==='ALBUMS'?albumHeartScore(item):heartScore(item))+'점</p>':'';
+      const rankLabel=state.isAdmin?'<p class="favorite-heart-rank">'+overallRanks.get(item.id)+'위 · ♥ '+(type==='ALBUMS'?albumHeartScore(item):type==='ARTISTS'?artistHeartScore(item):heartScore(item))+'점</p>':'';
       const subtitle=type==='ARTISTS'?[originText(item.origin_scope),item.genre||'좋아하는 아티스트'].join(' · '):
         [item.artist_name,originText(item.origin_scope),item.genre,item.album_title?`수록 앨범: ${item.album_title}`:'',item.release_year||''].filter(Boolean).join(' · ');
-      return `<article class="favorite-card ${type!=='SONGS'?'favorite-artist-card':''}"><span class="favorite-type">${type==='ARTISTS'?'FAVORITE ARTIST':type==='ALBUMS'?'FAVORITE ALBUM':'FAVORITE SONG'}</span>${!item.published?'<span class="favorite-badge-private">비공개</span>':''}<h3>${type==='SONGS'?'<a data-favorite-listen="'+escaped(item.id)+'" href="'+escaped(youtubeSongURL(item.artist_name,item.title))+'" target="_blank" rel="noopener noreferrer">'+escaped(displayTitle)+'</a>':escaped(displayTitle)+favoriteArtistYoutube(type==='ALBUMS'?item.artist_name+' '+item.title+' full album':item.name)}</h3>${rankLabel}<p class="favorite-sub">${escaped(subtitle)}</p>${item.note?`<p class="favorite-note">${escaped(item.note)}</p>`:''}${links}${state.isAdmin?`<div class="favorite-actions"><button type="button" class="favorite-edit" data-edit-favorite="${escaped(item.id)}">수정</button>${type==='SONGS'?`<button type="button" class="favorite-edit track-heart" data-favorite-heart="${escaped(item.id)}">♥ ${heartScore(item)} · +1</button>${minusHeartButton(item.id,'data-favorite-song-minus',heartScore(item))}<a class="favorite-edit youtube-play-link" data-favorite-listen="${escaped(item.id)}" href="${escaped(youtubeSongURL(item.artist_name,item.title))}" target="_blank" rel="noopener noreferrer" aria-label="${escaped(item.title)} 유튜브 검색 및 재생 횟수 1회 추가">▶ 유튜브 재생 +1</a><button type="button" class="favorite-edit" data-song-favorite="${escaped(item.id)}">재생 기록에 추가</button><button type="button" class="favorite-edit favorite-count-only" data-favorite-count-only="${escaped(item.id)}" aria-label="${escaped(item.title)} 재생 횟수만 1회 추가">재생수만 +1</button>`:type==='ALBUMS'?albumHeartButton(item,'data-favorite-album-heart'):''}</div>`:''}</article>`;
+      return `<article class="favorite-card ${type!=='SONGS'?'favorite-artist-card':''}"><span class="favorite-type">${type==='ARTISTS'?'FAVORITE ARTIST':type==='ALBUMS'?'FAVORITE ALBUM':'FAVORITE SONG'}</span>${!item.published?'<span class="favorite-badge-private">비공개</span>':''}<h3>${type==='SONGS'?'<a data-favorite-listen="'+escaped(item.id)+'" href="'+escaped(youtubeSongURL(item.artist_name,item.title))+'" target="_blank" rel="noopener noreferrer">'+escaped(displayTitle)+'</a>':escaped(displayTitle)+favoriteArtistYoutube(type==='ALBUMS'?item.artist_name+' '+item.title+' full album':item.name)}</h3>${rankLabel}<p class="favorite-sub">${escaped(subtitle)}</p>${item.note?`<p class="favorite-note">${escaped(item.note)}</p>`:''}${links}${state.isAdmin?`<div class="favorite-actions"><button type="button" class="favorite-edit" data-edit-favorite="${escaped(item.id)}">수정</button>${type==='SONGS'?`<button type="button" class="favorite-edit track-heart" data-favorite-heart="${escaped(item.id)}">♥ ${heartScore(item)} · +1</button>${minusHeartButton(item.id,'data-favorite-song-minus',heartScore(item))}<a class="favorite-edit youtube-play-link" data-favorite-listen="${escaped(item.id)}" href="${escaped(youtubeSongURL(item.artist_name,item.title))}" target="_blank" rel="noopener noreferrer" aria-label="${escaped(item.title)} 유튜브 검색 및 재생 횟수 1회 추가">▶ 유튜브 재생 +1</a><button type="button" class="favorite-edit" data-song-favorite="${escaped(item.id)}">재생 기록에 추가</button><button type="button" class="favorite-edit favorite-count-only" data-favorite-count-only="${escaped(item.id)}" aria-label="${escaped(item.title)} 재생 횟수만 1회 추가">재생수만 +1</button>`:type==='ALBUMS'?albumHeartButton(item,'data-favorite-album-heart'):artistHeartMarkup(item,'data-favorite-artist-heart')}</div>`:''}</article>`;
     }).join('');
     $('favoritesGrid').querySelectorAll('[data-favorite-count-only]').forEach(b=>b.addEventListener('click',async()=>{
       if(!state.isAdmin||!state.client||b.disabled)return;
@@ -1941,6 +1978,8 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('favoritesGrid').querySelectorAll('[data-favorite-listen]').forEach(link=>link.addEventListener('click',ev=>{const f=state.favorites.SONGS.find(x=>x.id===link.dataset.favoriteListen);if(f)listenFromLink(ev,{artist_name:f.artist_name,title:f.title,album_title:f.album_title||null,genre:f.genre||null,origin_scope:cleanOrigin(f.origin_scope),favorite_song_id:f.id});}));
     document.querySelectorAll('[data-fav-album]').forEach(b=>b.addEventListener('click',()=>openDetail(b.dataset.favAlbum)));
     document.querySelectorAll('[data-edit-favorite]').forEach(b=>b.addEventListener('click',()=>openFavoriteEditor(type,b.dataset.editFavorite)));
+    $('favoritesGrid').querySelectorAll('[data-favorite-artist-heart]').forEach(b=>b.addEventListener('click',()=>changeArtistHeart(state.favorites.ARTISTS.find(x=>x.id===b.dataset.favoriteArtistHeart),b,1)));
+    $('favoritesGrid').querySelectorAll('[data-favorite-artist-minus]').forEach(b=>b.addEventListener('click',()=>changeArtistHeart(state.favorites.ARTISTS.find(x=>x.id===b.dataset.favoriteArtistMinus),b,-1)));
     $('favoritesGrid').querySelectorAll('[data-favorite-album-minus]').forEach(b=>b.addEventListener('click',()=>decreaseHeart('ALBUMS',state.favorites.ALBUMS.find(x=>x.id===b.dataset.favoriteAlbumMinus),b)));
     $('favoritesGrid').querySelectorAll('[data-favorite-song-minus]').forEach(b=>b.addEventListener('click',()=>decreaseHeart('SONGS',state.favorites.SONGS.find(x=>x.id===b.dataset.favoriteSongMinus),b)));
     $('favoritesGrid').querySelectorAll('[data-favorite-album-heart]').forEach(b=>b.addEventListener('click',()=>{const f=state.favorites.ALBUMS.find(x=>x.id===b.dataset.favoriteAlbumHeart);if(f)addAlbumHeart(f,b,f.id);}));
