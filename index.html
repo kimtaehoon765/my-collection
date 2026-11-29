@@ -1421,7 +1421,7 @@ window.SOUND_ARCHIVE_CONFIG = {
         catch(e){status.textContent='좋아하는 노래 저장 실패 · 재생 횟수는 추가하지 않았습니다: '+(e.message||'다시 시도해 주세요.');return false;}
       }
       const saved=await countCollectionSong(base);
-      status.textContent=saved?'곡별 재생 +1 저장 완료'+(favoriteResult?(favoriteResult.added?' · 좋아하는 노래 추가 완료':' · 좋아하는 노래에 이미 등록됨'):''): (favoriteResult?'좋아하는 노래는 저장되어 있습니다. 재생 +1은 저장하지 못했습니다.':'재생 +1 저장 실패. 화면에 표시된 오류를 확인해 주세요.');
+      status.textContent=saved?'곡별 재생 +1 저장 완료'+(favoriteResult?(favoriteResult.added?' · 좋아하는 노래 추가 완료':' · 좋아하는 노래에 이미 등록됨'):''): (favoriteResult?'좋아하는 노래는 저장되어 있습니다. 재생 +1 결과 미확인 · 다시 누르기 전에 순위를 확인하세요.':'재생 +1 결과 미확인 · 다시 누르기 전에 순위를 확인하세요.');
       if(saved&&raw){
         $('quickSongPaste').value='';$('quickSongArtist').value='';$('quickSongTitle').value='';delete $('quickSongTitle').dataset.lookupAlbum;
         $('quickSongPasteHint').textContent='등록 및 재생 +1 완료'+(favoriteResult?' · 좋아하는 노래 등록 확인':'')+'. 다음 제목을 붙여넣으세요.';
@@ -2321,22 +2321,44 @@ window.SOUND_ARCHIVE_CONFIG = {
     state.rankKind='SONGS';state.rankFormat='ALL';state.rankScope='ALL';state.rankGenre='ALL';state.rankMonth=currentSeoulMonth();
     $('rankScope').value='ALL';rememberRankView();
   }
+  // A confirmed write is distinct from a subsequent read failure. Never repeat the write automatically.
+  async function readRecordedMonth(kind,id,serverDate){
+    const month=typeof serverDate==='string'?serverDate.slice(0,7):'';
+    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))throw Error('서버 감상 월 미확인');
+    const song=kind==='song',table=song?'monthly_song_play_counts':'monthly_play_counts',column=song?'song_id':'album_id';
+    const {data,error}=await state.client.from(table).select('play_count').eq(column,id).eq('month',month+'-01').maybeSingle();
+    if(error)throw error;
+    if(!data||data.play_count===null||!Number.isSafeInteger(Number(data.play_count))||Number(data.play_count)<1)throw Error('월별 저장 횟수 미확인');
+    return {month,count:Number(data.play_count)};
+  }
+  async function reconcileRecordedMonth(kind,id,date){
+    const owner=state.session?.user?.id,active=()=>state.isAdmin&&state.session?.user?.id===owner;
+    try{
+      const row=await readRecordedMonth(kind,id,date);if(!active())return false;
+      (kind==='song'?state.songMonthlyCounts:state.monthlyCounts).set(monthlyKey(row.month,id),row.count);
+      return true;
+    }catch(e){
+      if(active()){if(kind==='song'){state.songMonthlyLoaded=false;lastSongRankRefresh=0;}else state.monthlyLoaded=false;}
+      console.error('Monthly count verification:',e);return false;
+    }
+  }
   async function recordSongPlay(id,clickedButton=null){
     if(!state.isAdmin||!state.client||quickSongWrites.has(id))return false;
     quickSongWrites.add(id);if(clickedButton){clickedButton.disabled=true;clickedButton.textContent='저장 중…';}
-    activeSongWrites++;
+    activeSongWrites++;let confirmed=false;
     try{
       if(songRankRefresh)await songRankRefresh;
       const {data,error}=await state.client.rpc('collection_record_play',{p_kind:'song',p_target:id});
       if(error)throw error;
       const row=Array.isArray(data)?data[0]:data;
-      if(!row||!Number.isSafeInteger(Number(row.total_plays)))throw Error('저장 결과를 확인하지 못했습니다.');
+      if(!row||row.total_plays===null||!Number.isSafeInteger(Number(row.total_plays))||Number(row.total_plays)<1)throw Error('저장 응답 미확인');
+      confirmed=true;
       if(!state.isAdmin)return false;
       const song=state.songs.find(s=>s.id===id);
       if(song){song.total_plays=Number(row.total_plays);song.last_played_on=row.last_played_on;}
-      if(state.songMonthlyLoaded){const key=monthlyKey(currentSeoulMonth(),id);state.songMonthlyCounts.set(key,(state.songMonthlyCounts.get(key)||0)+1);}
-      if(archiveView()!=='top100')showCurrentSongRanks();renderTop100();calendarLoadedMonth='';calendarReq++;calendarLoadingMonth='';renderCalendar(true);toast('노래 1회 재생 기록을 저장했습니다.');return true;
-    }catch(e){toast('곡별 횟수 저장 실패: '+(e.message||'다시 시도해 주세요.'));return false;}
+      const monthlyOK=await reconcileRecordedMonth('song',id,row.last_played_on);if(!state.isAdmin)return false;
+      if(archiveView()!=='top100')showCurrentSongRanks();renderTop100();calendarLoadedMonth='';calendarReq++;calendarLoadingMonth='';renderCalendar(true);toast(monthlyOK?'노래 1회 재생 기록을 저장했습니다.':'노래 1회 저장 완료 · 월별 횟수 확인 필요. 순위 새로고침을 이용하세요.');return true;
+    }catch(e){lastSongRankRefresh=0;if(confirmed){toast('노래 기록 저장 완료 · 화면 갱신 확인 필요. 다시 +1 하지 마세요.');return true;}toast('노래 저장 결과 미확인 · 중복 방지를 위해 순위 새로고침 또는 백업·복구의 감상 기록을 먼저 확인하세요.');console.error('Song write:',e);return false;}
     finally{activeSongWrites--;quickSongWrites.delete(id);if(clickedButton?.isConnected){clickedButton.disabled=false;clickedButton.textContent='재생 +1';}renderRecentListening();renderArtistHub();}
   }
   function openSongEditor(id=null){
@@ -2589,22 +2611,23 @@ window.SOUND_ARCHIVE_CONFIG = {
   async function recordPlay(id,clickedButton=null) {
     if(!state.isAdmin||!state.client||quickAlbumWrites.has(id))return;
     const button=clickedButton||$('recordPlayButton');if(!button||button.disabled)return;
-    const originalLabel=button.textContent;quickAlbumWrites.add(id);button.disabled=true;button.textContent='기록 중…';
+    const originalLabel=button.textContent;quickAlbumWrites.add(id);button.disabled=true;button.textContent='기록 중…';let confirmed=false;
     try{
       const {data,error}=await state.client.rpc('collection_record_play',{p_kind:'album',p_target:id});
       if(error)throw error;
       const row=Array.isArray(data)?data[0]:data;
-      if(!row||!Number.isInteger(Number(row.play_count)))throw new Error('저장 결과를 확인하지 못했습니다. 새로고침 후 확인해 주세요.');
+      if(!row||row.play_count===null||!Number.isSafeInteger(Number(row.play_count))||Number(row.play_count)<1)throw new Error('저장 응답 미확인');
+      confirmed=true;
       if(!state.isAdmin)return;
       const old=state.privateData.get(id)||{album_id:id};
       state.privateData.set(id,{...old,play_count:Number(row.play_count),last_consumed_on:row.last_consumed_on});
       if($('recordPlayButton')?.dataset.albumId===id){$('detailPlayCount').textContent=Number(row.play_count).toLocaleString('ko-KR');$('detailLastPlayed').textContent='마지막 '+(isVideo(state.records.find(a=>a.id===id))?'시청':'감상')+'일: '+(row.last_consumed_on||'미기록');}
       const rowInGrid=document.querySelector(`.album-card[data-id="${CSS.escape(id)}"] .play-mini`);
       if(rowInGrid)rowInGrid.textContent=(isVideo(state.records.find(a=>a.id===id))?'시청 ':'감상 ')+row.play_count+'회';
-      if(state.monthlyLoaded){const key=monthlyKey(currentSeoulMonth(),id);state.monthlyCounts.set(key,(state.monthlyCounts.get(key)||0)+1);}
+      const monthlyOK=await reconcileRecordedMonth('album',id,row.last_consumed_on);if(!state.isAdmin)return;
       renderTop100();
-      calendarLoadedMonth='';calendarReq++;calendarLoadingMonth='';renderCalendar(true);toast('누적 및 이번 달 감상 횟수 1회를 기록했습니다.');
-    }catch(e){toast('감상 횟수 저장 실패: '+(e.message||'잠시 후 다시 시도하세요.'));}
+      calendarLoadedMonth='';calendarReq++;calendarLoadingMonth='';renderCalendar(true);toast(monthlyOK?'누적 및 월별 감상 횟수 1회를 기록했습니다.':'음반 감상 1회 저장 완료 · 월별 횟수 확인 필요. 순위 새로고침을 이용하세요.');
+    }catch(e){toast(confirmed?'음반 감상 저장 완료 · 화면 갱신 확인 필요. 다시 +1 하지 마세요.':'음반 감상 저장 결과 미확인 · 중복 방지를 위해 순위 새로고침 또는 백업·복구의 감상 기록을 먼저 확인하세요.');console.error('Album write:',e);}
     finally{quickAlbumWrites.delete(id);if(button.isConnected){button.disabled=false;button.textContent=originalLabel;}if(state.isAdmin){const detail=$('recordPlayButton');if(detail?.dataset.albumId===id)detail.disabled=false;quickOwnedSearch();}renderRecentListening();renderArtistHub();}
   }
   async function loadSupabaseSDK() {
