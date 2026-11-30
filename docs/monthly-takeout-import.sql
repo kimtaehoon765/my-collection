@@ -14,6 +14,7 @@ create policy takeout_import_admin_read on public.takeout_play_imports for selec
 create index takeout_import_target_time_idx on public.takeout_play_imports(kind,target_id,watched_at);
 create or replace function collection_recovery.takeout_import(p_rows jsonb,p_account text,p_apply boolean)
 returns jsonb language plpgsql security definer set search_path='' as $$
+#variable_conflict use_variable
 declare j jsonb; result jsonb:='[]'::jsonb; status text; video text; ts timestamptz; d date; mo date; k text; tid uuid; artist text; title text; n int; prev int; imported int; dated int; rec public.classical_records%rowtype; reason text; did_apply boolean; proposed boolean; archive_exists boolean;
 begin
 if auth.uid() is null or not public.is_collection_admin() then raise exception 'Administrator required' using errcode='42501';end if;
