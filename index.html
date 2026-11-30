@@ -3106,23 +3106,23 @@ window.SOUND_ARCHIVE_CONFIG = {
   const visibleFavorites = type => (state.favorites[type]||[]).filter(a=>a.published||state.isAdmin);
   const comparable = value => safeText(value).trim().toLocaleLowerCase();
   async function fetchFavorites() {
-    favoriteListsReady=false;if(!state.client)return;
+    favoriteListsReady=false;if(!state.client)return;const admin=state.isAdmin,owner=state.session?.user?.id,active=()=>state.isAdmin===admin&&state.session?.user?.id===owner;
     for(const type of ['ARTISTS','SONGS','ALBUMS']) {
       const all=[], table=favoriteTable(type), perPage=500;
       for(let start=0;;start+=perPage){
         const {data,error}=await state.client.from(table).select(type==='SONGS'?'id,artist_name,title,album_title,genre,origin_scope,release_year,note,sort_order,published,created_at':type==='ALBUMS'?'id,artist_name,title,genre,origin_scope,release_year,note,sort_order,published,created_at':'id,name,genre,origin_scope,note,sort_order,published,created_at')
           .order('sort_order',{ascending:true}).order('created_at',{ascending:true}).order('id',{ascending:true}).range(start,start+perPage-1);
-        if(error)throw Error('좋아하는 음악 목록 DB 구조를 확인해 주세요: '+error.message);
+        if(!active())return;if(error)throw Error('좋아하는 음악 목록 DB 구조를 확인해 주세요: '+error.message);
         all.push(...(data||[]));if(!data||data.length<perPage)break;
       }
-      state.favorites[type]=all;
+      state.favorites[type]=admin?all:all.filter(x=>x.published===true);
     }
-    favoriteListsReady=state.isAdmin;await fetchLyrics();await fetchStories();
+    if(!active())return;favoriteListsReady=admin;await fetchLyrics();if(!active())return;await fetchStories();if(!active())return;
     if(state.isAdmin){
       const scores=new Map(),size=500;
       for(let start=0;;start+=size){
         const {data,error}=await state.client.from('favorite_song_heart_scores').select('favorite_song_id,score').order('favorite_song_id').range(start,start+size-1);
-        if(error)throw error;
+        if(!active())return;if(error)throw error;
         for(const row of data||[])scores.set(row.favorite_song_id,Number(row.score)||0);
         if(!data||data.length<size)break;
       }
@@ -3130,7 +3130,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const albumScores=new Map();
       for(let start=0;;start+=size){
         const {data,error}=await state.client.from('favorite_album_heart_scores').select('favorite_album_id,score').order('favorite_album_id').range(start,start+size-1);
-        if(error)throw error;
+        if(!active())return;if(error)throw error;
         for(const row of data||[])albumScores.set(row.favorite_album_id,Number(row.score)||0);
         if(!data||data.length<size)break;
       }
@@ -3138,7 +3138,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const artistScores=new Map();
       for(let start=0;;start+=size){
         const {data,error}=await state.client.from('favorite_artist_heart_scores').select('favorite_artist_id,score').order('favorite_artist_id').range(start,start+size-1);
-        if(error)throw error;
+        if(!active())return;if(error)throw error;
         for(const row of data||[])artistScores.set(row.favorite_artist_id,Number(row.score)||0);
         if(!data||data.length<size)break;
       }
@@ -3738,24 +3738,24 @@ window.SOUND_ARCHIVE_CONFIG = {
   };
   async function fetchConcerts() {
     annualConcertLoaded=false;if(!state.client)return;
-    const result=[];const perPage=500;
+    const result=[];const perPage=500,admin=state.isAdmin,owner=state.session?.user?.id,active=()=>state.isAdmin===admin&&state.session?.user?.id===owner;
     for(let start=0;;start+=perPage){
       // Defense in depth: ask the server for published rows only for guests.
       // PostgreSQL RLS must ALSO deny every unpublished row to non-admins.
       let query=state.client.from('concert_events')
         .select('id,title,artist,event_date,venue,city,origin_scope,kind,genre,setlist,note,published,created_at,blog_url,external_image_url');
-      if(!state.isAdmin)query=query.eq('published',true);
+      if(!admin)query=query.eq('published',true);
       const {data,error}=await query
         .order('event_date',{ascending:false}).order('id',{ascending:true}).range(start,start+perPage-1);
-      if(error)throw Error('공연 일기 DB 연결을 확인해 주세요: '+error.message);
+      if(!active())return;if(error)throw Error('공연 일기 DB 연결을 확인해 주세요: '+error.message);
       result.push(...(data||[]));if(!data||data.length<perPage)break;
     }
-    state.concerts=result;state.concertPrivate.clear();
-    await fetchConcertAttachments();
-    if(state.isAdmin){
+    state.concerts=admin?result:result.filter(x=>x.published===true);state.concertPrivate.clear();
+    await fetchConcertAttachments();if(!active())return;
+    if(admin){
       for(let start=0;;start+=perPage){
         const {data,error}=await state.client.from('concert_private').select('concert_id,seat_info,ticket_price').order('concert_id',{ascending:true}).range(start,start+perPage-1);
-        if(error)throw error;
+        if(!active())return;if(error)throw error;
         for(const row of data||[])state.concertPrivate.set(row.concert_id,row);
         if(!data||data.length<perPage)break;
       }
@@ -3772,13 +3772,14 @@ window.SOUND_ARCHIVE_CONFIG = {
   async function fetchConcertAttachments(){
     releaseAttachmentPreviews();state.attachments.clear();
     if(!state.client)return;
-    const perPage=500;
+    const perPage=500,admin=state.isAdmin,owner=state.session?.user?.id,active=()=>state.isAdmin===admin&&state.session?.user?.id===owner;
     for(let start=0;;start+=perPage){
       const {data,error}=await state.client.from('concert_attachments')
         .select('id,concert_id,storage_path,file_name,mime_type,kind,is_public,created_at')
         .order('created_at',{ascending:true}).order('id',{ascending:true}).range(start,start+perPage-1);
-      if(error)throw Error('공연 첨부파일 데이터베이스 업그레이드가 필요합니다: '+error.message);
+      if(!active())return;if(error)throw Error('공연 첨부파일 데이터베이스 업그레이드가 필요합니다: '+error.message);
       for(const att of data||[]){
+        if(!admin&&(!att.is_public||!state.concerts.some(c=>c.id===att.concert_id&&c.published===true)))continue;
         if(!state.attachments.has(att.concert_id))state.attachments.set(att.concert_id,[]);
         state.attachments.get(att.concert_id).push(att);
       }
@@ -4389,20 +4390,20 @@ window.SOUND_ARCHIVE_CONFIG = {
   const visibleObjects=()=>state.isAdmin?state.objects:state.objects.filter(x=>x.published);
   async function fetchObjects(){
     if(!state.client)return;
-    const rows=[],size=500;
+    const rows=[],size=500,admin=state.isAdmin,owner=state.session?.user?.id,active=()=>state.isAdmin===admin&&state.session?.user?.id===owner;
     for(let start=0;;start+=size){
       const {data,error}=await state.client.from('hobby_objects')
         .select('id,kind,title,author,publisher,isbn,set_number,pieces,category,year,status,notes,cover_url,published,created_at,blog_url,external_image_url')
         .order('created_at',{ascending:true}).order('id',{ascending:true}).range(start,start+size-1);
-      if(error)throw Error('책·레고 DB 구조를 확인해 주세요: '+error.message);
+      if(!active())return;if(error)throw Error('책·레고 DB 구조를 확인해 주세요: '+error.message);
       rows.push(...(data||[]));if(!data||data.length<size)break;
     }
-    state.objects=rows;state.objectPrivate.clear();
+    state.objects=admin?rows:rows.filter(x=>x.published===true);state.objectPrivate.clear();
     if(state.isAdmin){
       for(let start=0;;start+=size){
         const {data,error}=await state.client.from('hobby_object_private')
           .select('object_id,shelf_code,purchase_price,read_count,aladin_list_price,aladin_sale_price').order('object_id',{ascending:true}).range(start,start+size-1);
-        if(error)throw error;
+        if(!active())return;if(error)throw error;
         for(const v of data||[])state.objectPrivate.set(v.object_id,v);
         if(!data||data.length<size)break;
       }
@@ -4601,20 +4602,20 @@ window.SOUND_ARCHIVE_CONFIG = {
   const MOVIE_SOURCES = new Set(['미입력','극장','OTT','TV','DVD','블루레이','기타']);
   async function fetchWatched(){
     annualWatchedLoaded=false;if(!state.client)return;
-    const rows=[],page=500;
+    const rows=[],page=500,admin=state.isAdmin,owner=state.session?.user?.id,active=()=>state.isAdmin===admin&&state.session?.user?.id===owner;
     for(let start=0;;start+=page){
       const {data,error}=await state.client.from('watched_movies')
         .select('id,title,director,release_year,genre,origin_scope,watch_source,watch_platform,watched_on,score,notes,published,created_at,blog_url,external_image_url')
         .order('created_at',{ascending:true}).order('id',{ascending:true}).range(start,start+page-1);
-      if(error)throw Error('감상한 영화 DB 업그레이드를 확인해 주세요: '+error.message);
+      if(!active())return;if(error)throw Error('감상한 영화 DB 업그레이드를 확인해 주세요: '+error.message);
       rows.push(...(data||[]));if(!data||data.length<page)break;
     }
-    state.watched=rows;state.watchedPrivate.clear();
+    state.watched=admin?rows:rows.filter(x=>x.published===true);state.watchedPrivate.clear();
     if(state.isAdmin){
       for(let start=0;;start+=page){
         const {data,error}=await state.client.from('watched_movie_private').select('movie_id,view_count,last_viewed_on')
           .order('movie_id',{ascending:true}).range(start,start+page-1);
-        if(error)throw error;
+        if(!active())return;if(error)throw error;
         for(const r of data||[])state.watchedPrivate.set(r.movie_id,r);
         if(!data||data.length<page)break;
       }
