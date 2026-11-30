@@ -1031,6 +1031,7 @@ window.SOUND_ARCHIVE_CONFIG = {
   function chartMarkup(t){return (Array.isArray(t.charts)?t.charts:[]).filter(c=>c&&Number.isInteger(c.peak)&&c.peak>0&&typeof c.name==='string').map(c=>{const label=escaped(c.name+' #'+c.peak);let link='';try{const u=new URL(c.source);if(u.protocol==='https:')link=u.href;}catch(e){}return link?'<a href="'+escaped(link)+'" target="_blank" rel="noopener noreferrer">'+label+'</a>':label;}).join(' · ');}
   const songPlayInFlight=new Set();
   const youtubeSongURL=(artist,title)=>'https://www.youtube.com/results?search_query='+encodeURIComponent((artist||'')+' '+title);
+  const youtubeAlbumURL=(artist,title)=>'https://www.youtube.com/results?search_query='+encodeURIComponent([artist,title,'full album'].filter(Boolean).join(' '));
   async function countCollectionSong(base){
     if(!state.isAdmin||!state.client)return false;
     const identity=songIdentity(base);
@@ -2057,6 +2058,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const sorted=[...totals].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ko'));
     return sorted[0]?.[0]||'기록 없음';
   }
+  function rankAlbumLink(a){return '<a class="rank-song-listen" href="'+escaped(youtubeAlbumURL(a.artist,a.title))+'" target="_blank" rel="noopener noreferrer" title="유튜브에서 전체 음반 검색"><strong>'+escaped(a.title)+'</strong></a><small class="rank-song-hint">▶ 유튜브 · 음반 검색</small>';}
   function rankSongLink(a,live){
     const song=live||a, artist=song.artist_name||song.artist||'';
     const active=!!live&&live.is_active===true;
@@ -2157,11 +2159,11 @@ window.SOUND_ARCHIVE_CONFIG = {
     const active=state.isAdmin&&archiveView()==='top100'&&state.rankKind==='MUSIC';panel.hidden=!active;root.replaceChildren();more.hidden=true;status.textContent='';
     if(!active)return;
     const query=$('rankAlbumSearch').value.trim();
-    if(!query){status.textContent='순위에 있는 음반은 아래 감상 +1 버튼을 누르세요. 다른 소장 음반도 여기서 검색할 수 있습니다.';return;}
+    if(!query){status.textContent='음반 제목을 누르면 유튜브에서 전체 음반을 검색합니다. 감상 +1은 별도로 누르세요. 다른 소장 음반도 여기서 검색할 수 있습니다.';return;}
     if(!rediscoverLoaded){status.textContent='소장 음반 목록 조회 중 또는 미확인 · 새로고침 후 이용하세요.';return;}
     const rows=state.records.filter(a=>isMusic(a)&&globalSearchMatches(collectionSearchFields(a),query)).sort((a,b)=>safeText(a.artist).localeCompare(safeText(b.artist),'ko')||safeText(a.title).localeCompare(safeText(b.title),'ko')||a.id.localeCompare(b.id));
     status.textContent=rows.length+'개 음반 · 오늘 감상 1회 추가 (노래 재생 횟수에는 합산하지 않음)';
-    for(const a of rows.slice(0,rankAlbumSearchLimit)){const row=document.createElement('div'),info=document.createElement('span'),title=document.createElement('strong'),meta=document.createElement('small'),button=document.createElement('button');row.className='quick-owned-row';title.textContent=a.title;const n=state.privateData.get(a.id)?.play_count;meta.textContent=[a.artist,displayFormat(a.format),a.edition,n==null?'누적 미확인':'누적 '+Number(n).toLocaleString('ko-KR')+'회'].filter(Boolean).join(' · ');info.append(title,meta);info.style.display='flex';info.style.flexDirection='column';button.type='button';button.className='rank-song-play-only';button.disabled=quickAlbumWrites.has(a.id);button.textContent=button.disabled?'기록 중…':'감상 +1';button.setAttribute('aria-label',a.title+' 감상 1회 추가');button.addEventListener('click',()=>recordPlay(a.id,button));row.append(info,button);root.append(row);}
+    for(const a of rows.slice(0,rankAlbumSearchLimit)){const row=document.createElement('div'),info=document.createElement('span'),title=document.createElement('a'),meta=document.createElement('small'),button=document.createElement('button');row.className='quick-owned-row';title.textContent=a.title;title.className='rank-song-listen';title.style.fontWeight='bold';title.href=youtubeAlbumURL(a.artist,a.title);title.target='_blank';title.rel='noopener noreferrer';title.title='유튜브에서 전체 음반 검색';const n=state.privateData.get(a.id)?.play_count;meta.textContent=[a.artist,displayFormat(a.format),a.edition,n==null?'누적 미확인':'누적 '+Number(n).toLocaleString('ko-KR')+'회'].filter(Boolean).join(' · ');info.append(title,meta);info.style.display='flex';info.style.flexDirection='column';button.type='button';button.className='rank-song-play-only';button.disabled=quickAlbumWrites.has(a.id);button.textContent=button.disabled?'기록 중…':'감상 +1';button.setAttribute('aria-label',a.title+' 감상 1회 추가');button.addEventListener('click',()=>recordPlay(a.id,button));row.append(info,button);root.append(row);}
     if(!rows.length)root.textContent='일치하는 소장 음반이 없습니다.';more.hidden=rows.length<=rankAlbumSearchLimit;
   }
   function renderTop100() {
@@ -2210,7 +2212,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const list=rankedItems();
     $('rankSummary').textContent=`${monthly?monthLabel(state.rankMonth)+' · ':''}${isSong?'노래':isMovie?'영상':'음반'} ${list.length.toLocaleString('ko-KR')}개 · TOP 100`;
     $('rankSummaryHelp').textContent=monthly?'선택한 달의 +1 횟수로 집계 · 지난달 순위와 비교':'누적 감상·재생 횟수 1회 이상만 표시 · 최대 100위';
-    if(!isSong&&!isMovie)$('rankSummaryHelp').textContent+=' · 감상 +1은 오늘 기록에 추가하며 노래 순위와 별도 집계';
+    if(!isSong&&!isMovie)$('rankSummaryHelp').textContent+=' · 음반 제목: 유튜브 전체 음반 검색 / 감상 +1: 오늘 음반 감상 기록 / 상세: 소장 정보';
     if(isSong)$('rankSummaryHelp').textContent+=' · 감상 +1: 유튜브 없이 오늘 재생 기록 / 곡 제목: 유튜브·재생 +1 / 하트: 선호도만 ±1 / 가사·해설: 재생 횟수 변경 없음';
     $('rankEmpty').hidden=list.length>0;
     const prevMonth=previousMonth(state.rankMonth);
@@ -2226,7 +2228,7 @@ window.SOUND_ARCHIVE_CONFIG = {
       const change=monthly?(hasPrev?(prior===undefined?'NEW':prior===i+1?'→ 유지':prior>i+1?`↑ ${prior-(i+1)}`:`↓ ${(i+1)-prior}`):'비교 자료 없음'):'';
       const exists=isSong?state.songs.some(r=>r.id===a.id):state.records.some(r=>r.id===a.id);
       const live=isSong?state.songs.find(s=>s.id===a.id):null;
-      const inner=`<span class="top100-rank">${String(i+1).padStart(2,'0')}</span><span class="top100-title">${isSong?rankSongLink(a,live):`<strong>${escaped(a.title)}</strong>`}<small>${escaped(byline)} · ${isSong?escaped(a.album_title||'노래'):escaped(displayFormat(a.format))} · ${originText(a.origin_scope)}</small></span><span class="top100-play"><strong>${n.toLocaleString('ko-KR')}회</strong><small>${monthly?`${escaped(monthLabel(state.rankMonth))} · ${escaped(change)}`:((isSong?priv.last_played_on:priv.last_consumed_on)?`최근 ${escaped(isSong?priv.last_played_on:priv.last_consumed_on)}`:'날짜 미기록')}</small></span>`;
+      const inner=`<span class="top100-rank">${String(i+1).padStart(2,'0')}</span><span class="top100-title">${isSong?rankSongLink(a,live):isMovie?`<strong>${escaped(a.title)}</strong>`:rankAlbumLink(a)}<small>${escaped(byline)} · ${isSong?escaped(a.album_title||'노래'):escaped(displayFormat(a.format))} · ${originText(a.origin_scope)}</small></span><span class="top100-play"><strong>${n.toLocaleString('ko-KR')}회</strong><small>${monthly?`${escaped(monthLabel(state.rankMonth))} · ${escaped(change)}`:((isSong?priv.last_played_on:priv.last_consumed_on)?`최근 ${escaped(isSong?priv.last_played_on:priv.last_consumed_on)}`:'날짜 미기록')}</small></span>`;
       if(isSong)return `<div class="top100-row top100-song-row">${inner}${rankPlayOnlyMarkup(live,monthly)}${rankHeartMarkup(a,live)}${rankSongInfoMarkup(a.id,rankHeartBase(a,live))}${live?`<button type="button" class="rank-song-edit" data-rank-song="${escaped(live.id)}" aria-label="${escaped(live.title)} 수정">수정</button>${(!monthly||state.rankMonth===currentSeoulMonth())&&!live.rank_excluded_from?`<button type="button" class="rank-song-edit rank-song-remove" data-rank-remove="${escaped(live.id)}">제거</button>`:''}`:''}</div>`;
       if(exists&&!isMovie)return `<div class="top100-row top100-song-row">${inner}<button type="button" class="rank-song-play-only" data-rank-album-play="${escaped(a.id)}" aria-label="${escaped(a.title)} 오늘 감상 1회 추가" ${quickAlbumWrites.has(a.id)?'disabled':''}>${quickAlbumWrites.has(a.id)?'기록 중…':monthly&&state.rankMonth!==currentSeoulMonth()?'오늘 감상 +1':'감상 +1'}</button><button type="button" class="rank-song-edit" data-rank-id="${escaped(a.id)}" aria-label="${escaped(a.title)} 상세보기">상세</button></div>`;
       return exists?`<button type="button" class="top100-row" data-rank-id="${escaped(a.id)}" aria-label="${i+1}위 ${escaped(a.title)} 상세보기">${inner}</button>`
