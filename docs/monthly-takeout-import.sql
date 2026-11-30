@@ -109,3 +109,48 @@ grant execute on function collection_recovery.takeout_import(jsonb,text,boolean)
 create or replace function public.takeout_import(p_rows jsonb,p_account text,p_apply boolean default false) returns jsonb language sql security invoker set search_path='' as $$select collection_recovery.takeout_import(p_rows,p_account,p_apply)$$;
 revoke all on function public.takeout_import(jsonb,text,boolean) from public,anon,authenticated;
 grant execute on function public.takeout_import(jsonb,text,boolean) to authenticated;
+
+create table collection_recovery.takeout_rank_revisions(
+ id bigint generated always as identity primary key,
+ month date not null, kind text not null check(kind in ('song','album')),
+ previous_rows jsonb not null, revised_at timestamptz not null default now(), revised_by uuid not null
+);
+alter table collection_recovery.takeout_rank_revisions enable row level security;
+revoke all on collection_recovery.takeout_rank_revisions from public,anon,authenticated;
+create or replace function collection_recovery.takeout_revise_ranks(p_month date)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare old_rows jsonb; new_rows jsonb; song_n int:=0; album_n int:=0; k text; 
+begin
+if auth.uid() is null or not public.is_collection_admin() then raise exception 'Administrator required' using errcode='42501';end if;
+if p_month is null or extract(day from p_month)<>1 or p_month>=date_trunc('month',now() at time zone 'Asia/Seoul')::date then raise exception '종료된 월만 정정 가능';end if;
+foreach k in array array['song','album'] loop
+ if not exists(select 1 from public.takeout_play_imports x where x.kind=k and x.watched_at>=p_month::timestamp at time zone 'Asia/Seoul' and x.watched_at<(p_month+interval '1 month') at time zone 'Asia/Seoul') then continue;end if;
+ if k='song' then
+  perform pg_advisory_xact_lock(hashtext('collection-songs'),(p_month-date '2000-01-01')::int);
+  if not exists(select 1 from public.monthly_song_top100_status where month=p_month) then continue;end if;
+  select coalesce(jsonb_agg(to_jsonb(a) order by rank),'[]'::jsonb) into old_rows from public.monthly_song_top100_archive a where month=p_month;
+  select coalesce(jsonb_agg(to_jsonb(t) order by rank),'[]'::jsonb) into new_rows from (select p_month as month,row_number() over(order by m.play_count desc,s.title collate "C",s.id)::int as rank,s.id as song_id,s.artist_name,s.title,s.album_title,s.genre,s.origin_scope,m.play_count from public.monthly_song_play_counts m join public.song_listening_records s on s.id=m.song_id where m.month=p_month and m.play_count>0 and (s.rank_excluded_from is null or p_month<s.rank_excluded_from) order by m.play_count desc,s.title collate "C",s.id limit 100) t;
+  if old_rows=new_rows then continue;end if;
+  insert into collection_recovery.takeout_rank_revisions(month,kind,previous_rows,revised_by) values(p_month,k,old_rows,auth.uid());
+  delete from public.monthly_song_top100_archive where month=p_month;
+  insert into public.monthly_song_top100_archive select * from jsonb_populate_recordset(null::public.monthly_song_top100_archive,new_rows);
+  get diagnostics song_n=row_count;
+ else
+  perform pg_advisory_xact_lock(hashtext('collection-albums'),(p_month-date '2000-01-01')::int);
+  if not exists(select 1 from public.monthly_top100_status where month=p_month) then continue;end if;
+  select coalesce(jsonb_agg(to_jsonb(a) order by rank),'[]'::jsonb) into old_rows from public.monthly_top100_archive a where month=p_month and kind='MUSIC';
+  select coalesce(jsonb_agg(to_jsonb(t) order by rank),'[]'::jsonb) into new_rows from (select p_month as month,'MUSIC'::text as kind,row_number() over(order by m.play_count desc,a.title collate "C",a.id)::int as rank,a.id as album_id,a.artist,a.title,a.format,a.genre,a.origin_scope,m.play_count from public.monthly_play_counts m join public.album_records a on a.id=m.album_id where m.month=p_month and m.play_count>0 and a.format in ('LP','CD','CASSETTE','DIGITAL') order by m.play_count desc,a.title collate "C",a.id limit 100) t;
+  if old_rows=new_rows then continue;end if;
+  insert into collection_recovery.takeout_rank_revisions(month,kind,previous_rows,revised_by) values(p_month,k,old_rows,auth.uid());
+  delete from public.monthly_top100_archive where month=p_month and kind='MUSIC';
+  insert into public.monthly_top100_archive select * from jsonb_populate_recordset(null::public.monthly_top100_archive,new_rows);
+  get diagnostics album_n=row_count;
+ end if;
+end loop;
+return jsonb_build_object('songs',song_n,'albums',album_n);
+end $$;
+revoke all on function collection_recovery.takeout_revise_ranks(date) from public,anon,authenticated;
+grant execute on function collection_recovery.takeout_revise_ranks(date) to authenticated;
+create or replace function public.takeout_revise_ranks(p_month date) returns jsonb language sql security invoker set search_path='' as $$select collection_recovery.takeout_revise_ranks(p_month)$$;
+revoke all on function public.takeout_revise_ranks(date) from public,anon,authenticated;
+grant execute on function public.takeout_revise_ranks(date) to authenticated;
