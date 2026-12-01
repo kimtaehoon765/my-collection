@@ -2223,7 +2223,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const req=++unifiedRankRequest,kind=state.rankKind,monthly=state.rankPeriod==='MONTHLY',month=state.rankMonth,combined=kind==='COMBINED';
     const active=()=>req===unifiedRankRequest&&state.isAdmin&&archiveView()==='top100'&&state.rankKind===kind&&state.rankPeriod===(monthly?'MONTHLY':'ALL_TIME')&&state.rankMonth===month;
     $('rankList').replaceChildren();unifiedRankRows=[];$('rankExport').disabled=true;$('rankEmpty').hidden=true;$('rankTasteCompare').hidden=true;$('songRankManager').hidden=true;
-    $('rankSummary').textContent='순위 불러오는 중…';$('rankSummaryHelp').textContent='재생 기록만 합산 · 음반 감상 및 선호도 하트는 제외'+(combined?' · 일반 노래 감상 +1(유튜브 없이) · 가사·해설 바로 열기':'');
+    $('rankSummary').textContent='순위 불러오는 중…';$('rankSummaryHelp').textContent='재생 기록만 합산 · 음반 감상 및 선호도 하트는 제외'+(combined?' · 일반 노래 감상 +1(유튜브 없이) · 가사·해설 바로 열기':'')+' · 클래식 제목: 저장된 유튜브 영상 또는 검색 (감상 횟수 변경 없음)';
     if(monthly)$('rankMonthStatus').textContent=monthLabel(month)+(month===currentSeoulMonth()?' · 진행 중':' · 과거 월 기록 기준');
     if(!state.client){$('rankSummary').textContent='데이터베이스 연결 필요';return;}
     const songsFor=m=>m?monthEntries(m,'SONGS'):state.songs.filter(s=>!s.rank_excluded_from);
@@ -2243,7 +2243,7 @@ window.SOUND_ARCHIVE_CONFIG = {
         const n=previous.get(s.id),change=!monthly?'':!prev.length?'비교 자료 없음':n===undefined?'NEW':n===i+1?'→ 유지':n>i+1?'↑ '+(n-i-1):'↓ '+(i+1-n);
         const live=s.source==='SONG'?state.songs.find(x=>x.id===s.liveId):null;
         const info=s.source==='SONG'?rankSongInfoMarkup(s.id,rankHeartBase(s,live)):'';
-        return '<div class="top100-row'+(info?' top100-song-row':'')+'"><span class="top100-rank">'+String(i+1).padStart(2,'0')+'</span><span class="top100-title"><strong>'+escaped(s.title)+'</strong><small>'+escaped(s.artist)+' · '+(s.source==='CLASSICAL'?'클래식':'일반 노래')+'</small></span><span class="top100-play"><strong>'+s.count.toLocaleString('ko-KR')+'회</strong><small>'+escaped(change)+'</small></span>'+rankPlayOnlyMarkup(live,monthly)+info+'</div>';
+        return '<div class="top100-row'+(info?' top100-song-row':'')+'"><span class="top100-rank">'+String(i+1).padStart(2,'0')+'</span><span class="top100-title"><strong>'+(s.source==='CLASSICAL'?classicRankLink(s.liveId,s.artist,s.title):escaped(s.title))+'</strong><small>'+escaped(s.artist)+' · '+(s.source==='CLASSICAL'?'클래식':'일반 노래')+'</small></span><span class="top100-play"><strong>'+s.count.toLocaleString('ko-KR')+'회</strong><small>'+escaped(change)+'</small></span>'+rankPlayOnlyMarkup(live,monthly)+info+'</div>';
       }).join('');
       bindRankSongInfo($('rankList'));bindRankPlayOnly($('rankList'));
       $('rankExport').disabled=false;
@@ -3094,7 +3094,17 @@ function archiveCSVCell(v){let x=String(v??'');if(/^\s*[=+\-@]/.test(x)||/^[\t\r
     if(raw){$('classicalPaste').value=raw;classicPaste();}else{assignClassicalGuess($('quickSongArtist').value,$('quickSongTitle').value);}
     goArchiveView('classical');
   }
-  function classicURL(r){return youtubeSongURL([r.composer,r.performer,r.conductor,r.orchestra].filter(Boolean).join(' '),[r.work_title,r.movement,r.edition].filter(Boolean).join(' '));}
+  function classicVideoId(value){return String(value||'').match(/(?:^|[\s·|])YouTube:\s*([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/i)?.[1]||'';}
+  function classicLinkInfo(r,rankDetail='',rankTitle=''){
+  const video=classicVideoId(r?.edition)||classicVideoId(rankDetail);
+  if(video)return {url:'https://www.youtube.com/watch?v='+video,direct:true};
+  const artist=r?[r.composer,r.performer,r.conductor,r.orchestra].filter(Boolean).join(' '):String(rankDetail||'');
+  const title=r?[r.work_title,r.movement,r.edition].filter(Boolean).join(' '):String(rankTitle||'');
+  return {url:youtubeSongURL(artist,title),direct:false};
+}
+  function classicURL(r){return classicLinkInfo(r).url;}
+  function classicLinkMarkup(record,detail,title,caption=''){const link=classicLinkInfo(record,detail,title);return '<a class="rank-song-listen" href="'+escaped(link.url)+'" target="_blank" rel="noopener noreferrer" title="'+(link.direct?'저장된 유튜브 영상 열기':'유튜브에서 검색')+'">'+escaped(caption||(link.direct?'유튜브 재생':'유튜브 검색'))+'</a>';}
+  function classicRankLink(subject,detail,title){return classicLinkMarkup(classic.rows.find(r=>r.id===subject),detail,title,title);}
   function classicRender(){
     if(!state.isAdmin)return;
     const q=$('classicFilter').value.trim().toLocaleLowerCase();
@@ -3107,7 +3117,7 @@ function archiveCSVCell(v){let x=String(v??'');if(/^\s*[=+\-@]/.test(x)||/^[\t\r
         const score=classic.scores.get(r.id+'|'+k);
         return '<span class="classic-hearts"><span class="classic-heart-score" aria-live="polite">♥ '+l+' <strong>'+ (score==null?'—':Number(score)) +'</strong></span>'+b(k,1,'+1')+b(k,-1,'−1')+'</span>';
       }).join('');
-      return '<article class="classical-record"><div class="classical-record-head"><div><strong>'+escaped(r.work_title)+'</strong><small>'+escaped(meta)+'</small></div><strong>'+Number(classic.counts.get(r.id)||0)+'회</strong></div><div class="classical-actions">'+b('PLAY',1,'재생 +1')+'<a href="'+escaped(classicURL(r))+'" target="_blank" rel="noopener noreferrer">유튜브 검색만</a><button type="button" data-classic-copy="'+escaped(r.id)+'">입력창에 복사</button><button type="button" class="classic-delete" data-classic-delete="'+escaped(r.id)+'">삭제</button></div><div class="classical-actions">'+hearts+'</div></article>';
+      return '<article class="classical-record"><div class="classical-record-head"><div><strong>'+escaped(r.work_title)+'</strong><small>'+escaped(meta)+'</small></div><strong>'+Number(classic.counts.get(r.id)||0)+'회</strong></div><div class="classical-actions">'+b('PLAY',1,'재생 +1')+classicLinkMarkup(r,'','')+'<button type="button" data-classic-copy="'+escaped(r.id)+'">입력창에 복사</button><button type="button" class="classic-delete" data-classic-delete="'+escaped(r.id)+'">삭제</button></div><div class="classical-actions">'+hearts+'</div></article>';
     }).join('')||'<p>등록된 클래식 연주가 없습니다.</p>';
   }
   function selectClassicRank(kind){
@@ -3129,7 +3139,7 @@ function archiveCSVCell(v){let x=String(v??'');if(/^\s*[=+\-@]/.test(x)||/^[\t\r
       $('classicRankStatus').textContent=(monthly?monthLabel(m.value)+' · '+(m.value===now?'진행 중':'월말 기준'):'누적')+' · '+(data||[]).length+'개';
       $('classicRanks').innerHTML=(data||[]).map(a=>{
         const p=a.previous_rank==null?null:Number(a.previous_rank),n=Number(a.rank),change=!monthly?'':p===null?'이전 순위 없음 / NEW':p===n?'→ 유지':p>n?'↑ '+(p-n):'↓ '+(n-p);
-        return '<div class="classical-rank-row"><strong>'+n+'위</strong><span><strong>'+escaped(a.label)+'</strong><small>'+escaped(a.detail||'')+'</small></span><span>'+(kind==='PLAY'?Number(a.score)+'회':'♥ '+Number(a.score)+'점')+'<small>'+escaped(change)+(monthly&&kind!=='PLAY'?' · 월간 +'+Number(a.added):'')+'</small></span></div>';
+        return '<div class="classical-rank-row"><strong>'+n+'위</strong><span><strong>'+((kind==='PLAY'||kind==='RECORDING')?classicRankLink(a.subject_key,a.detail,a.label):escaped(a.label))+'</strong><small>'+escaped(a.detail||'')+'</small></span><span>'+(kind==='PLAY'?Number(a.score)+'회':'♥ '+Number(a.score)+'점')+'<small>'+escaped(change)+(monthly&&kind!=='PLAY'?' · 월간 +'+Number(a.added):'')+'</small></span></div>';
       }).join('')||'<p>순위에 표시할 기록이 없습니다.</p>';
       const roles=['COMPOSER','PERFORMER'];
       const results=await Promise.all(roles.map(k=>k===kind?Promise.resolve({data,error:null}):state.client.rpc('classical_rank',{p_kind:k,p_month:monthly?m.value+'-01':null})));
