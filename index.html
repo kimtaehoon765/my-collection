@@ -2156,13 +2156,44 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   function rankAlbumLink(a){return '<a class="rank-song-listen" href="'+escaped(youtubeAlbumURL(a.artist,a.title))+'" target="_blank" rel="noopener noreferrer" title="유튜브에서 전체 음반 검색"><strong>'+escaped(a.title)+'</strong></a><small class="rank-song-hint">▶ 유튜브 · 음반 검색</small>';}
   function rankSongLink(a,live){
-    const song=live||a, artist=song.artist_name||song.artist||'';
-    const active=!!live&&live.is_active===true;
-    const url=escaped(youtubeSongURL(artist,song.title));
-    return '<a class="rank-song-listen" href="'+url+'" target="_blank" rel="noopener noreferrer" '+(active?'data-rank-listen="'+escaped(live.id)+'"':'')+' title="'+(active?'유튜브 검색 · 현재 월 재생 +1':'유튜브 검색만')+'"><strong>'+escaped(song.title)+'</strong></a><small class="rank-song-hint">'+(active?'▶ 유튜브 · 재생 +1':'▶ 유튜브 · 검색만')+'</small>';
+    const song=live||a,artist=song.artist_name||song.artist||'';
+    return '<a class="rank-song-listen" href="'+escaped(youtubeSongURL(artist,song.title))+'" target="_blank" rel="noopener noreferrer" title="유튜브 새 탭에서 감상 (클릭 자체는 횟수에 합산하지 않음)"><strong>'+escaped(song.title)+'</strong></a><small class="rank-song-hint">▶ 유튜브 열기</small>';
   }
-  function rankPlayOnlyMarkup(live,monthly){if(!live?.is_active||!state.isAdmin)return '';const old=monthly&&state.rankMonth!==currentSeoulMonth();return '<button type="button" class="rank-song-play-only" data-rank-play-only="'+escaped(live.id)+'" title="유튜브를 열지 않고 오늘 감상 기록을 1회 추가" '+(quickSongWrites.has(live.id)?'disabled':'')+'>'+(quickSongWrites.has(live.id)?'저장 중…':old?'오늘 감상 +1':'감상 +1')+'</button>';}
-  function bindRankPlayOnly(root){root.querySelectorAll('[data-rank-play-only]').forEach(b=>b.addEventListener('click',async()=>{const id=b.dataset.rankPlayOnly,live=state.songs.find(x=>x.id===id);if(!state.isAdmin||!live?.is_active||b.disabled||quickSongWrites.has(id)||songPlayInFlight.has(songIdentity(live)))return;const label=b.textContent;b.disabled=true;b.textContent='저장 중…';try{await recordSongPlay(id,b);}finally{if(b.isConnected){b.disabled=false;b.textContent=label;}const fresh=root.querySelector('[data-rank-play-only="'+CSS.escape(id)+'"]');if(fresh&&fresh!==b&&!quickSongWrites.has(id)){fresh.disabled=false;fresh.textContent=state.rankPeriod==='MONTHLY'&&state.rankMonth!==currentSeoulMonth()?'오늘 감상 +1':'감상 +1';}}}));}
+  function rankPlayOnlyMarkup(live,monthly){
+    if(!live?.is_active||!state.isAdmin)return '';
+    const old=monthly&&state.rankMonth!==currentSeoulMonth(),busy=quickSongWrites.has(live.id),disabled=busy?'disabled':'';
+    return '<span class="rank-play-pair" style="display:inline-flex;gap:4px;flex-wrap:nowrap"><button type="button" class="rank-song-play-only" data-rank-play-only="'+escaped(live.id)+'" title="유튜브를 열지 않고 오늘 감상 기록을 1회 추가" '+disabled+'>'+(busy?'저장 중…':old?'오늘 감상 +1':'감상 +1')+'</button><button type="button" class="rank-song-play-only rank-song-remove" data-rank-play-minus="'+escaped(live.id)+'" title="이 곡의 이번 달 마지막 취소 가능한 감상 1회 취소" aria-label="'+escaped(live.title+' 감상 1회 취소')+'" '+(busy||Number(live.total_plays)<=0?'disabled':'')+'>−1</button></span>';
+  }
+  function bindRankPlayOnly(root){
+    root.querySelectorAll('[data-rank-play-only]').forEach(b=>b.addEventListener('click',async()=>{
+      const id=b.dataset.rankPlayOnly,live=state.songs.find(x=>x.id===id);
+      if(!state.isAdmin||!live?.is_active||b.disabled||quickSongWrites.has(id)||songPlayInFlight.has(songIdentity(live)))return;
+      b.closest('.rank-play-pair')?.querySelectorAll('button').forEach(x=>x.disabled=true);b.textContent='저장 중…';
+      try{await recordSongPlay(id,b);}finally{if(state.isAdmin&&archiveView()==='top100')renderTop100();}
+    }));
+    root.querySelectorAll('[data-rank-play-minus]').forEach(b=>b.addEventListener('click',()=>undoRankSongPlay(b.dataset.rankPlayMinus,b)));
+  }
+  async function undoRankSongPlay(id,b){
+    const live=state.songs.find(x=>x.id===id);
+    if(!state.isAdmin||!state.client||!live?.is_active||b.disabled||quickSongWrites.has(id)||songPlayInFlight.has(songIdentity(live)))return;
+    if(!confirm(live.artist_name+' · '+live.title+'의 이번 달 마지막 취소 가능한 감상 1회를 취소할까요? 누적과 월별 횟수가 함께 감소합니다.'))return;
+    const owner=state.session?.user?.id,active=()=>state.isAdmin&&state.session?.user?.id===owner;
+    quickSongWrites.add(id);activeSongWrites++;b.closest('.rank-play-pair')?.querySelectorAll('button').forEach(x=>x.disabled=true);b.textContent='취소 중…';
+    let confirmed=false;
+    try{
+      if(songRankRefresh)await songRankRefresh;
+      if(!active())return;
+      const {data,error}=await state.client.rpc('collection_undo_latest_song_play',{p_target:id});
+      if(error)throw error;if(data?.undone!==true)throw Error('취소 확인 응답 누락');
+      confirmed=true;if(!active())return;
+      const song=state.songs.find(x=>x.id===id);if(song)song.total_plays=Number(data.count);
+      lastSongRankRefresh=0;state.songMonthlyLoaded=false;
+      await fetchSongs();if(!active())return;await fetchMonthlySongRankings();if(!active())return;
+      calendarLoadedMonth='';calendarReq++;calendarLoadingMonth='';renderCalendar(true);
+      toast('감상 −1 완료 · 누적 '+data.count+'회, 이번 달 '+data.month_count+'회');
+    }catch(e){if(active())toast(confirmed?'감상 취소 저장 완료 · 화면 갱신 미확인. 다시 누르지 말고 새로고침하세요.':'감상 취소 실패: '+(e.message||'최근 기록 확인 필요')+' · 과거 또는 이미 취소된 기록은 보호됩니다.');}
+    finally{activeSongWrites--;quickSongWrites.delete(id);if(active()&&archiveView()==='top100')renderTop100();}
+  }
   const rankHeartRows=new Map();
   function rankHeartBase(a,live){
     const s=live||a;
@@ -2223,7 +2254,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const req=++unifiedRankRequest,kind=state.rankKind,monthly=state.rankPeriod==='MONTHLY',month=state.rankMonth,combined=kind==='COMBINED';
     const active=()=>req===unifiedRankRequest&&state.isAdmin&&archiveView()==='top100'&&state.rankKind===kind&&state.rankPeriod===(monthly?'MONTHLY':'ALL_TIME')&&state.rankMonth===month;
     $('rankList').replaceChildren();unifiedRankRows=[];$('rankExport').disabled=true;$('rankEmpty').hidden=true;$('rankTasteCompare').hidden=true;$('songRankManager').hidden=true;
-    $('rankSummary').textContent='순위 불러오는 중…';$('rankSummaryHelp').textContent='재생 기록만 합산 · 음반 감상 및 선호도 하트는 제외'+(combined?' · 일반 노래 감상 +1(유튜브 없이) · 가사·해설 바로 열기':'')+' · 클래식 제목: 저장된 유튜브 영상 또는 검색 (감상 횟수 변경 없음)';
+    $('rankSummary').textContent='순위 불러오는 중…';$('rankSummaryHelp').textContent='재생 기록만 합산 · 음반 감상 및 선호도 하트는 제외'+(combined?' · 일반 노래 제목: 유튜브 새 탭 · 감상 +1 / −1 별도 · 가사·해설':'')+' · 클래식 제목: 저장된 유튜브 영상 또는 검색 (감상 횟수 변경 없음)';
     if(monthly)$('rankMonthStatus').textContent=monthLabel(month)+(month===currentSeoulMonth()?' · 진행 중':' · 과거 월 기록 기준');
     if(!state.client){$('rankSummary').textContent='데이터베이스 연결 필요';return;}
     const songsFor=m=>m?monthEntries(m,'SONGS'):state.songs.filter(s=>!s.rank_excluded_from);
@@ -2243,7 +2274,7 @@ window.SOUND_ARCHIVE_CONFIG = {
         const n=previous.get(s.id),change=!monthly?'':!prev.length?'비교 자료 없음':n===undefined?'NEW':n===i+1?'→ 유지':n>i+1?'↑ '+(n-i-1):'↓ '+(i+1-n);
         const live=s.source==='SONG'?state.songs.find(x=>x.id===s.liveId):null;
         const info=s.source==='SONG'?rankSongInfoMarkup(s.id,rankHeartBase(s,live)):'';
-        return '<div class="top100-row'+(info?' top100-song-row':'')+'"><span class="top100-rank">'+String(i+1).padStart(2,'0')+'</span><span class="top100-title"><strong>'+(s.source==='CLASSICAL'?classicRankLink(s.liveId,s.artist,s.title):escaped(s.title))+'</strong><small>'+escaped(s.artist)+' · '+(s.source==='CLASSICAL'?'클래식':'일반 노래')+'</small></span><span class="top100-play"><strong>'+s.count.toLocaleString('ko-KR')+'회</strong><small>'+escaped(change)+'</small></span>'+rankPlayOnlyMarkup(live,monthly)+info+'</div>';
+        return '<div class="top100-row'+(info?' top100-song-row':'')+'"><span class="top100-rank">'+String(i+1).padStart(2,'0')+'</span><span class="top100-title">'+(s.source==='CLASSICAL'?'<strong>'+classicRankLink(s.liveId,s.artist,s.title)+'</strong>':rankSongLink(s,live))+'<small>'+escaped(s.artist)+' · '+(s.source==='CLASSICAL'?'클래식':'일반 노래')+'</small></span><span class="top100-play"><strong>'+s.count.toLocaleString('ko-KR')+'회</strong><small>'+escaped(change)+'</small></span>'+rankPlayOnlyMarkup(live,monthly)+info+'</div>';
       }).join('');
       bindRankSongInfo($('rankList'));bindRankPlayOnly($('rankList'));
       $('rankExport').disabled=false;
@@ -2309,7 +2340,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     $('rankSummary').textContent=`${monthly?monthLabel(state.rankMonth)+' · ':''}${isSong?'노래':isMovie?'영상':'음반'} ${list.length.toLocaleString('ko-KR')}개 · TOP 100`;
     $('rankSummaryHelp').textContent=monthly?'선택한 달의 +1 횟수로 집계 · 지난달 순위와 비교':'누적 감상·재생 횟수 1회 이상만 표시 · 최대 100위';
     if(!isSong&&!isMovie)$('rankSummaryHelp').textContent+=' · 음반 제목: 유튜브 전체 음반 검색 / 감상 +1: 오늘 음반 감상 기록 / 상세: 음반 정보';
-    if(isSong)$('rankSummaryHelp').textContent+=' · 감상 +1: 유튜브 없이 오늘 재생 기록 / 곡 제목: 유튜브·재생 +1 / 하트: 선호도만 ±1 / 가사·해설: 재생 횟수 변경 없음';
+    if(isSong)$('rankSummaryHelp').textContent+=' · 곡 제목: 유튜브 새 탭 / 감상 +1: 기록 추가 / −1: 최근 감상 취소 / 하트: 선호도만 ±1 / 가사·해설: 재생 횟수 변경 없음';
     $('rankEmpty').hidden=list.length>0;
     const prevMonth=previousMonth(state.rankMonth);
     const hasPrev=isSong?(state.songFinalized.has(prevMonth)||[...state.songMonthlyCounts.keys()].some(k=>k.startsWith(prevMonth+'|'))):(state.monthlyFinalized.has(prevMonth)||[...state.monthlyCounts.keys()].some(k=>k.startsWith(prevMonth+'|')));
