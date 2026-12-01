@@ -2625,7 +2625,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const fav=state.favorites.SONGS.find(s=>s.id===favoriteId);if(!fav)return;
     const existing=state.songs.find(x=>x.favorite_song_id===favoriteId||songIdentity(x)===songIdentity({artist_name:fav.artist_name,title:fav.title}));
     if(existing){openSongEditor(existing.id);return;}
-    const row={artist_name:fav.artist_name,title:fav.title,album_title:fav.album_title||null,
+    const row={artist_name:canonicalArtistName(fav.artist_name),title:fav.title,album_title:fav.album_title||null,
       genre:fav.genre||null,origin_scope:cleanOrigin(fav.origin_scope),favorite_song_id:fav.id};
     const {error}=await state.client.from('song_listening_records').insert(row);
     if(error){toast('곡 등록 실패: '+error.message);return;}
@@ -2640,7 +2640,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     let saved=0;
     try{
       for(let i=0;i<songs.length;i+=100){
-        const items=songs.slice(i,i+100).map(s=>({artist_name:s.artist_name,title:s.title,
+        const items=songs.slice(i,i+100).map(s=>({artist_name:canonicalArtistName(s.artist_name),title:s.title,
           album_title:s.album_title||null,genre:s.genre||null,origin_scope:cleanOrigin(s.origin_scope),favorite_song_id:s.id}));
         const {error}=await state.client.from('song_listening_records').insert(items);
         if(error)throw error;
