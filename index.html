@@ -2620,34 +2620,47 @@ window.SOUND_ARCHIVE_CONFIG = {
     if(error){$('songSaveError').textContent=error.message;return;}
     closeModal('songEditorModal');await fetchSongs();toast('곡의 기록 상태를 변경했습니다.');
   }
+  let favoriteTrackerBusy=false;
   async function addFavoriteSongToTracker(favoriteId){
-    if(!state.isAdmin||!state.client)return;
-    const fav=state.favorites.SONGS.find(s=>s.id===favoriteId);if(!fav)return;
-    const existing=state.songs.find(x=>x.favorite_song_id===favoriteId||songIdentity(x)===songIdentity({artist_name:fav.artist_name,title:fav.title}));
-    if(existing){openSongEditor(existing.id);return;}
-    const row={artist_name:canonicalArtistName(fav.artist_name),title:fav.title,album_title:fav.album_title||null,
-      genre:fav.genre||null,origin_scope:cleanOrigin(fav.origin_scope),favorite_song_id:fav.id};
-    const {error}=await state.client.from('song_listening_records').insert(row);
-    if(error){toast('곡 등록 실패: '+error.message);return;}
-    await fetchSongs();toast('좋아하는 노래를 개인 재생 기록에 추가했습니다.');
+    if(!state.isAdmin||!state.client||favoriteTrackerBusy)return;
+    const owner=state.session?.user?.id,active=()=>state.isAdmin&&state.session?.user?.id===owner;
+    favoriteTrackerBusy=true;
+    try{
+      await fetchSongs();if(!active())return;
+      if(!tasteSongsLoaded)throw Error('최신 노래 목록 조회 실패 · 중복 확인 전 등록하지 않습니다.');
+      const fav=state.favorites.SONGS.find(s=>s.id===favoriteId);if(!fav)return;
+      const existing=state.songs.find(x=>x.favorite_song_id===favoriteId||songIdentity(x)===songIdentity(fav));
+      if(existing){openSongEditor(existing.id);return;}
+      const row={artist_name:canonicalArtistName(fav.artist_name),title:fav.title,album_title:fav.album_title||null,
+        genre:fav.genre||null,origin_scope:cleanOrigin(fav.origin_scope),favorite_song_id:fav.id};
+      const {error}=await state.client.from('song_listening_records').insert(row);
+      if(error)throw error;
+      if(active()){await fetchSongs();if(active())toast('좋아하는 노래를 개인 재생 기록에 추가했습니다.');}
+    }catch(e){if(active()){toast('곡 등록 실패: '+e.message);await fetchSongs().catch(()=>{});}}
+    finally{favoriteTrackerBusy=false;}
   }
   async function importFavoriteSongsToTracker(){
-    if(!state.isAdmin||!state.client)return;
-    const keys=new Set(state.songs.map(songIdentity));
-    const songs=state.favorites.SONGS.filter(s=>{const key=songIdentity(s);if(keys.has(key))return false;keys.add(key);return true;});
-    if(!songs.length){toast('좋아하는 노래가 모두 기록 목록에 있습니다.');return;}
-    if(!confirm(`좋아하는 노래 ${songs.length}곡을 재생 기록 목록에 추가할까요? 횟수는 0회로 시작합니다.`))return;
-    let saved=0;
+    if(!state.isAdmin||!state.client||favoriteTrackerBusy)return;
+    const owner=state.session?.user?.id,active=()=>state.isAdmin&&state.session?.user?.id===owner;
+    favoriteTrackerBusy=true;let saved=0;
     try{
+      await fetchSongs();if(!active())return;
+      if(!tasteSongsLoaded)throw Error('최신 노래 목록 조회 실패 · 중복 확인 전 등록하지 않습니다.');
+      const keys=new Set(state.songs.map(songIdentity)),ids=new Set(state.songs.map(x=>x.favorite_song_id).filter(Boolean));
+      const songs=state.favorites.SONGS.filter(s=>{const key=songIdentity(s);if(keys.has(key)||ids.has(s.id))return false;keys.add(key);ids.add(s.id);return true;});
+      if(!songs.length){toast('좋아하는 노래가 모두 기록 목록에 있습니다.');return;}
+      if(!confirm(`좋아하는 노래 ${songs.length}곡을 재생 기록 목록에 추가할까요? 횟수는 0회로 시작합니다.`))return;
       for(let i=0;i<songs.length;i+=100){
+        if(!active())return;
         const items=songs.slice(i,i+100).map(s=>({artist_name:canonicalArtistName(s.artist_name),title:s.title,
           album_title:s.album_title||null,genre:s.genre||null,origin_scope:cleanOrigin(s.origin_scope),favorite_song_id:s.id}));
         const {error}=await state.client.from('song_listening_records').insert(items);
         if(error)throw error;
         saved+=items.length;
       }
-      await fetchSongs();toast(`${saved}곡 추가 완료`);
-    }catch(e){toast(`${saved}곡 추가 후 오류: ${e.message}`);await fetchSongs();}
+      if(active()){await fetchSongs();if(active())toast(`${saved}곡 추가 완료`+(tasteSongsLoaded?'':' · 목록 갱신 미확인'));}
+    }catch(e){if(active()){toast(`${saved}곡 추가 후 오류: ${e.message}`);await fetchSongs().catch(()=>{});}}
+    finally{favoriteTrackerBusy=false;}
   }
   const songCSVCell=value=>{const v=safeText(value),s=/^[\s]*[=+\-@\t\r]/.test(v)?"'"+v:v;return '"'+s.replace(/"/g,'""')+'"';};
   function saveSongCSV(filename,rows){
