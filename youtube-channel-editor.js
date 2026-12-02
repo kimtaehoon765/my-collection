@@ -19,7 +19,7 @@ window.initPersonalYouTubeEditor = function(root, adapter) {
   }
   function sync(){
     $('connect').disabled=busy;$('load').disabled=busy||!ready();$('disconnect').disabled=!token&&!busy;
-    for(const id of ['generate','select','backup','apply','import'])$(id).disabled=busy||!ready()||!channel||!videos.length;
+    for(const id of ['generate','select','selectall','unselect','backup','apply','import'])$(id).disabled=busy||!ready()||!channel||!videos.length;
     $('prev').disabled=busy||page<=0;$('next').disabled=busy||((page+1)*pageSize>=filtered().length);
   }
   async function api(path,params,e,body){
@@ -97,6 +97,8 @@ window.initPersonalYouTubeEditor = function(root, adapter) {
   }
   $('search').oninput=()=>{page=0;render();};$('prev').onclick=()=>{page--;render();};$('next').onclick=()=>{page++;render();};
   $('select').onclick=()=>{for(const v of filtered().slice(page*pageSize,(page+1)*pageSize))selected.add(v.id);backupKey='';render();};
+  $('selectall').onclick=()=>{for(const v of filtered())selected.add(v.id);backupKey='';render();};
+  $('unselect').onclick=()=>{selected.clear();backupKey='';render();};
   $('generate').onclick=()=>{let n=0;for(const v of videos)if(selected.has(v.id)&&adapter.metadata(v.id)){drafts.set(v.id,proposed(v,adapter.metadata(v.id)));n++;}backupKey='';render();status(n+'개 초안 생성. 미등록 곡은 자동 추정하지 않습니다.');};
   function batch(){return videos.filter(v=>selected.has(v.id)&&changed(v));}
   function key(items){return JSON.stringify(items.map(v=>[v.id,v.etag,draft(v)]));}
