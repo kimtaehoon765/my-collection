@@ -20,6 +20,7 @@ window.initPersonalYouTubeEditor = function(root, adapter) {
   function sync(){
     $('connect').disabled=busy;$('load').disabled=busy||!ready();$('disconnect').disabled=!token&&!busy;
     for(const id of ['generate','select','selectall','unselect','backup','apply','import'])$(id).disabled=busy||!ready()||!channel||!videos.length;
+    if($('exportall'))$('exportall').disabled=busy||!ready()||!channel||!videos.length;
     $('prev').disabled=busy||page<=0;$('next').disabled=busy||((page+1)*pageSize>=filtered().length);
   }
   async function api(path,params,e,body){
@@ -59,7 +60,7 @@ window.initPersonalYouTubeEditor = function(root, adapter) {
         for(const i of p.items||[])if(i.contentDetails?.videoId)ids.add(i.contentDetails.videoId);next=p.nextPageToken||'';status('영상 ID '+ids.size+'개 확인 중…');
       }while(next);
       const all=[...ids],found=[];
-      for(let i=0;i<all.length;i+=50){const p=await api('videos',{part:'snippet,status',id:all.slice(i,i+50).join(','),maxResults:'50'},e);
+      for(let i=0;i<all.length;i+=50){const p=await api('videos',{part:'snippet,status,contentDetails',id:all.slice(i,i+50).join(','),maxResults:'50'},e);
         for(const v of p.items||[])if(v.snippet?.channelId===channel.id)found.push(v);status('영상 정보 '+found.length+' / '+all.length+' 조회 중…');}
       requireActive(e);videos=found;status('본인 채널 '+videos.length+'개 조회 완료 · 조회 불가 '+(ids.size-videos.length)+'개 · 실제 수정 없음');
     }catch(err){if(active(e))status('조회 실패: '+err.message);}finally{if(active(e)){busy=false;render();}}
@@ -103,6 +104,13 @@ window.initPersonalYouTubeEditor = function(root, adapter) {
   function batch(){return videos.filter(v=>selected.has(v.id)&&changed(v));}
   function key(items){return JSON.stringify(items.map(v=>[v.id,v.etag,draft(v)]));}
   function validate(items){if(!items.length)throw Error('선택한 영상 중 변경된 항목이 없습니다.');if(items.length>maxBatch)throw Error('한 번에 최대 '+maxBatch+'개씩 선택하세요.');for(const v of items){const d=draft(v);if(!d.title.trim()||Array.from(d.title).length>100||new TextEncoder().encode(d.description).length>5000||/[<>]/.test(d.title+d.description))throw Error('제목 1~100자, 설명 5000바이트 이하, 꺾쇠 제외: '+v.id);}}
+  if($('exportall'))$('exportall').onclick=()=>{
+    if(!ready()||busy||!channel||!videos.length)return;
+    // This is a local download, not a write to the archive or YouTube.
+    const data={format:'personal-youtube-source-v1',channel_id:channel.id,channel_title:channel.snippet.title,exported_at:new Date().toISOString(),count:videos.length,videos:videos.map(v=>({video_id:v.id,original_title:v.snippet.title,original_description:v.snippet.description||'',published_at:v.snippet.publishedAt||null,tags:v.snippet.tags||[],duration:v.contentDetails?.duration||null,privacy_status:v.status?.privacyStatus||null,archive_metadata:adapter.metadata(v.id)||null}))};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'}));const a=el('a');a.href=url;a.download='youtube-channel-all-'+channel.id+'-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    status(videos.length+'개 전체 원본 정보 다운로드 요청 완료 · 개인정보가 포함될 수 있으므로 비공개로 보관하세요. 실제 수정 없음');
+  };
   $('backup').onclick=()=>{try{if(!ready()||busy)return;const items=batch();validate(items);const data={channel:channel.id,created:new Date().toISOString(),videos:items.map(v=>({id:v.id,etag:v.etag,snippet:v.snippet,privacyStatus:v.status?.privacyStatus,proposed:draft(v)}))};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='youtube-metadata-backup-'+Date.now()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);backupKey=key(items);status('원본 백업 다운로드 요청 완료. 파일을 확인한 후 적용하세요.');}catch(err){status(err.message);}};
   $('apply').onclick=async()=>{if(!ready()||busy)return;let items;try{items=batch();validate(items);if(backupKey!==key(items))throw Error('현재 선택 및 변경 내용의 원본 백업을 먼저 다운로드하세요.');}catch(err){status(err.message);return;}
     if(!confirm(channel.snippet.title+' 채널의 영상 '+items.length+'개 제목·설명만 실제 수정할까요? 백업 파일을 확인하세요.'))return;
