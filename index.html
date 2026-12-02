@@ -2922,27 +2922,63 @@ function archiveCSVCell(v){let x=String(v??'');if(/^\s*[=+\-@]/.test(x)||/^[\t\r
     const seen=new Set();
     return [...rows].sort((a,b)=>(b.event_date||'').localeCompare(a.event_date||'')||(a.artist||'').localeCompare(b.artist||'','ko')||(a.title||'').localeCompare(b.title||'','ko',{numeric:true})||a.video_id.localeCompare(b.video_id)).filter(x=>{if(!archiveUrl(x.video_id)||seen.has(x.video_id))return false;seen.add(x.video_id);return true;});
   }
-  function pvStopPlayback(){
-    const panel=$('pvPlayback');panel.replaceChildren();panel.hidden=true;
+  let pvPlaybackSession=0,pvYTPlayer=null,pvYTApiPromise=null;
+  function pvDestroyYTPlayer(){const old=pvYTPlayer;pvYTPlayer=null;if(old){try{old.destroy();}catch(e){}}}
+  function pvLoadYTApi(){
+    if(window.YT&&typeof window.YT.Player==='function')return Promise.resolve(window.YT);
+    if(pvYTApiPromise)return pvYTApiPromise;
+    pvYTApiPromise=new Promise((resolve,reject)=>{
+      let timer,script=document.getElementById('pvYoutubeIframeApi');
+      const cleanup=()=>{clearInterval(timer);clearTimeout(deadline);};
+      const check=()=>{if(window.YT&&typeof window.YT.Player==='function'){cleanup();resolve(window.YT);}};
+      const deadline=setTimeout(()=>{cleanup();reject(Error('유튜브 플레이어 연결 시간 초과'));},12000);
+      timer=setInterval(check,100);
+      if(!script){script=document.createElement('script');script.id='pvYoutubeIframeApi';script.src='https://www.youtube.com/iframe_api';script.async=true;document.head.append(script);}
+      check();
+    }).catch(e=>{pvYTApiPromise=null;const script=document.getElementById('pvYoutubeIframeApi');if(script)script.remove();throw e;});
+    return pvYTApiPromise;
   }
+  function pvStopPlayback(){
+    pvPlaybackSession++;pvDestroyYTPlayer();const panel=$('pvPlayback');panel.replaceChildren();panel.hidden=true;
+  }
+  function pvNextPlaybackIndex(index,length){return index+1<length?index+1:null;}
   function pvStartPlayback(rows){
     if(!state.isAdmin||!pvReady)return;
     const list=pvPlaybackRows(rows);if(!list.length)return;
-    const panel=$('pvPlayback');panel.replaceChildren();panel.hidden=false;
+    pvStopPlayback();const session=pvPlaybackSession,owner=state.session?.user?.id;
+    const panel=$('pvPlayback');panel.hidden=false;
     const heading=document.createElement('h3');heading.textContent='공연 연속 감상 · '+list.length+'개 영상';
-    const hint=document.createElement('p');hint.textContent='날짜·가수·제목 순으로 재생합니다. 실제 촬영 순서는 미확인입니다. 이 화면은 감상 횟수를 직접 추가하지 않습니다. 비공개 또는 삽입 제한 영상은 유튜브 새 창에서 확인하세요.';
+    const hint=document.createElement('p');hint.textContent='날짜·가수·제목 순입니다. 실제 촬영 순서는 미확인입니다. 재생 상태만 표시하며 감상 횟수를 직접 추가하지 않습니다.';
     const close=document.createElement('button');close.type='button';close.className='button button-outline button-small';close.textContent='연속 감상 종료';close.onclick=pvStopPlayback;
-    const player=document.createElement('div');const status=document.createElement('p');status.setAttribute('role','status');
+    const player=document.createElement('div'),status=document.createElement('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const tools=document.createElement('div');tools.className='pv-tools';
     const prev=document.createElement('button'),next=document.createElement('button'),select=document.createElement('select'),link=document.createElement('a');
+    const auto=document.createElement('input');auto.type='checkbox';auto.checked=true;auto.style.width='auto';const autoLabel=document.createElement('label');autoLabel.append(auto,document.createTextNode(' 다음 영상 자동 재생'));
     for(const [b,label] of [[prev,'이전 영상'],[next,'다음 영상']]){b.type='button';b.className='button button-outline button-small';b.textContent=label;}
-    select.setAttribute('aria-label','재생 시작 영상');link.target='_blank';link.rel='noopener noreferrer';link.className='button button-outline button-small';link.textContent='현재 선택 영상 유튜브에서 열기';
+    select.setAttribute('aria-label','현재 선택 영상');link.target='_blank';link.rel='noopener noreferrer';link.className='button button-outline button-small';link.textContent='현재 영상 유튜브에서 열기';
     list.forEach((x,i)=>select.add(new Option((i+1)+'. '+[x.event_date,x.artist,x.tracks||x.title||'곡명 미확인'].filter(Boolean).join(' · '),String(i))));
-    tools.append(prev,select,next,link);panel.append(heading,hint,close,tools,status,player);
-    let start=0;
-    function load(i){if(!state.isAdmin||!panel.isConnected||panel.hidden)return;start=Math.min(list.length-1,Math.max(0,i));select.value=String(start);prev.disabled=start===0;next.disabled=start===list.length-1;link.href=archiveUrl(list[start].video_id);status.textContent='선택 '+(start+1)+' / '+list.length+' · 플레이어에서 자동으로 다음 영상 재생을 시도합니다.';
-      const frame=document.createElement('iframe');frame.title='공연 영상 연속 감상';frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';frame.style.cssText='display:block;width:100%;aspect-ratio:16/9;border:0;min-height:200px;max-height:520px;';
-      const url=new URL('https://www.youtube.com/embed/'+list[start].video_id);url.searchParams.set('autoplay','1');url.searchParams.set('playsinline','1');const remaining=list.slice(start+1).map(x=>x.video_id);if(remaining.length)url.searchParams.set('playlist',remaining.join(','));frame.src=url.href;player.replaceChildren(frame);
+    tools.append(prev,select,next,autoLabel,link);panel.append(heading,hint,close,tools,status,player);
+    let start=0,generation=0;
+    const active=()=>state.isAdmin&&state.session?.user?.id===owner&&pvPlaybackSession===session&&!panel.hidden&&panel.isConnected;
+    const show=message=>{status.textContent=(start+1)+' / '+list.length+' · '+[list[start].artist,list[start].tracks||list[start].title||'곡명 미확인'].filter(Boolean).join(' · ')+' · '+message;};
+    function frameFor(id){const frame=document.createElement('iframe');frame.title='공연 영상 재생';frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';frame.style.cssText='display:block;width:100%;aspect-ratio:16/9;border:0;min-height:200px;max-height:520px;';const url=new URL('https://www.youtube.com/embed/'+id);url.searchParams.set('autoplay','1');url.searchParams.set('playsinline','1');url.searchParams.set('enablejsapi','1');url.searchParams.set('origin',location.origin);frame.src=url.href;return frame;}
+    async function load(i){
+      if(!active())return;const gen=++generation;const valid=()=>active()&&generation===gen;
+      pvDestroyYTPlayer();start=Math.min(list.length-1,Math.max(0,i));select.value=String(start);prev.disabled=start===0;next.disabled=start===list.length-1;link.href=archiveUrl(list[start].video_id);show('플레이어 연결 중');
+      const frame=frameFor(list[start].video_id);player.replaceChildren(frame);
+      try{const api=await pvLoadYTApi();if(!valid())return;let finished=false;
+        pvYTPlayer=new api.Player(frame,{events:{
+          onReady:()=>{if(valid())show('재생 준비 완료');},
+          onStateChange:e=>{if(!valid())return;switch(e.data){
+            case 1:finished=false;show('재생 중');break;
+            case 2:show('일시 정지');break;
+            case 3:show('불러오는 중');break;
+            case 0:if(finished)return;finished=true;const n=pvNextPlaybackIndex(start,list.length);if(n===null){show('마지막 영상 재생 완료');}else if(auto.checked){load(n);}else{show('재생 완료 · 다음 영상 선택 가능');}break;
+          }},
+          onError:e=>{if(valid())show('삽입 재생 불가 ('+e.data+') · 유튜브에서 열거나 다음 영상 선택');},
+          onAutoplayBlocked:()=>{if(valid())show('자동 재생 제한 · 플레이어의 재생 버튼을 누르세요');}
+        }});
+      }catch(e){if(valid())show('재생 상태 연동 불가 · 다음 영상은 수동 선택');}
     }
     prev.onclick=()=>load(start-1);next.onclick=()=>load(start+1);select.onchange=()=>load(Number(select.value));load(0);panel.scrollIntoView({block:'start',behavior:'smooth'});
   }
