@@ -428,7 +428,7 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
       </a>
       <span id="mobileCurrentView" class="mobile-menu-label" aria-hidden="true">홈</span>
       <div class="nav-actions" id="archiveNavigation" data-open="false">
-        <a href="#record" class="nav-link" id="recordNav" hidden>음악 감상 등록</a><a href="#top100" class="nav-link" id="top100Nav" hidden>나의 TOP 100</a><a href="#annual" class="nav-link" id="annualNav" hidden>감상 결산</a><a href="#calendar" class="nav-link" id="calendarNav" hidden>감상 달력</a><a href="#wishlist" class="nav-link" id="wishlistNav" hidden>음반 위시리스트</a><a href="#spending" class="nav-link" id="spendingNav" hidden>구입 비용</a><a href="#taste" class="nav-link" id="tasteNav" hidden>음악 취향</a><a href="#classical" class="nav-link" id="classicalNav" hidden>클래식 기록</a><a href="#search" class="nav-link">통합 검색</a><a href="#collection" class="nav-link">소장품</a>
+        <a href="#record" class="nav-link" id="recordNav" hidden>음악 감상 등록</a><a href="#top100" class="nav-link" id="top100Nav" hidden>나의 음악 순위</a><a href="#annual" class="nav-link" id="annualNav" hidden>감상 결산</a><a href="#calendar" class="nav-link" id="calendarNav" hidden>감상 달력</a><a href="#wishlist" class="nav-link" id="wishlistNav" hidden>음반 위시리스트</a><a href="#spending" class="nav-link" id="spendingNav" hidden>구입 비용</a><a href="#taste" class="nav-link" id="tasteNav" hidden>음악 취향</a><a href="#classical" class="nav-link" id="classicalNav" hidden>클래식 기록</a><a href="#search" class="nav-link">통합 검색</a><a href="#collection" class="nav-link">소장품</a>
         <a href="#favorites" class="nav-link">좋아하는 음악</a><a href="#artists" class="nav-link">가수별 모아보기</a>
         <a href="#concerts" class="nav-link">관람한 공연</a><a href="#watched" class="nav-link">감상한 영화</a><a href="#objects" class="nav-link">책 · 레고</a>
 
@@ -537,21 +537,21 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
     <section id="annual" class="collection-section" hidden aria-label="관리자 전용 연간 감상 결산"><div class="container"><div class="section-heading"><div><div class="eyebrow dark">YEAR IN REVIEW</div><h2>나의 연간 감상 결산</h2><p>한 해 동안의 음반, 노래, 영상과 관람 기록을 살펴봅니다.</p></div><span class="top100-private-mark">관리자 전용</span></div><div class="annual-tools"><label for="annualYear">결산 연도</label><select id="annualYear"></select><a href="#classical" class="button button-outline button-small">클래식 기록 별도 보기</a></div><p id="annualStatus" role="status" aria-live="polite"></p><div id="annualContent"></div><p class="annual-note">월별 기록에 실제 저장된 횟수만 합산합니다. 과거 누적 횟수를 연도별로 추정하지 않습니다. 삭제된 음반은 보존된 월별 TOP100에 남은 기록만 보완하므로 누락될 수 있습니다. 클래식 전용 감상 기록은 별도입니다. 공연은 관람일, 영화 일기는 저장된 감상일 기준 기록 건수이며 실제 총 관람 횟수와 다를 수 있습니다.</p></div></section>
     <section id="top100" class="top100-section" hidden aria-label="관리자 전용 감상 시청 TOP 100">
       <div class="container">
-        <div class="section-heading"><div><div class="eyebrow dark">PRIVATE PLAYBACK RANKINGS</div><h2>나의 TOP 100</h2><p>음반과 노래를 각각 월별 TOP 100으로 저장해 취향 변화를 살펴봅니다. 영상 통계도 유지합니다. 관리자 전용입니다.</p></div><span class="top100-private-mark">관리자 전용</span></div>
+        <div class="section-heading"><div><div class="eyebrow dark">PRIVATE PLAYBACK RANKINGS</div><h2>나의 음악 순위</h2><p>누적 노래·전체 음악은 TOP 300 (전체 보기 가능), 음반과 월별 순위는 TOP 100으로 유지합니다. 관리자 전용입니다.</p></div><span class="top100-private-mark">관리자 전용</span></div>
 <details id="measuredRankingPanel" class="quick-owned-search"><summary style="cursor:pointer;font-weight:700">실제 감지 재생시간 TOP100 · 라이브·플레이리스트</summary><p>Brave 확장 v1.2.0 이후 실제 영상 진행이 감지된 시간만 집계합니다. 기존 시청횟수나 추정시간과 합산하지 않습니다. 미분류 영상은 자동 집계하지 않으며 백그라운드 타이머 제한 등으로 일부 시간은 누락될 수 있습니다.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><label>분야 <select id="measuredKind"><option value="live">라이브 공연</option><option value="playlist">플레이리스트</option></select></label><label>기간 <select id="measuredPeriod"><option value="all">전체 누적</option><option value="month">월별</option></select></label><label id="measuredMonthLabel" hidden>월 <input id="measuredMonth" type="month"></label><button id="measuredRefresh" type="button" class="button button-outline button-small">새로고침</button></div><p id="measuredStatus" role="status"></p><div id="measuredRows"></div></details>
 <details id="liveArchivePanel" class="quick-owned-search"><summary style="cursor:pointer;font-weight:700">라이브 공연 전체 기록 · 검색 및 CSV</summary><p>TOP100 제한 없이 모든 저장 영상과 유튜브 시청 시작 기록을 조회합니다. 관리자 전용이며 실제 관람 또는 재생 완료 기록과는 다릅니다.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end"><label>검색 <input id="liveArchiveSearch" type="search" placeholder="가수, 곡명, 공연장, 영상 ID"></label><label>보기 <select id="liveArchiveMode"><option value="video">영상별 전체 목록</option><option value="event">날짜별 시청 이력</option><option value="artist">가수·연주자별</option></select></label><label>월 (선택) <input id="liveArchiveMonth" type="month"></label><label>정렬 <select id="liveArchiveSort"><option value="recent">최근 시청순</option><option value="old">오래된 시청순</option><option value="count">시청횟수순</option><option value="name">이름순</option></select></label><button id="liveArchiveReset" type="button" class="button button-outline button-small">필터 초기화</button><button id="liveArchiveRefresh" type="button" class="button button-outline button-small">새로고침</button><button id="liveArchiveCSV" type="button" class="button button-outline button-small" disabled>현재 목록 CSV</button><button id="liveArchiveEventsCSV" type="button" class="button button-outline button-small" disabled>시청 이력 CSV</button></div><p id="liveArchiveStatus" role="status" aria-live="polite"></p><div id="liveArchiveRows"></div><div style="display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0"><button id="liveArchivePrev" type="button" class="button button-outline button-small" disabled>이전 50개</button><span id="liveArchivePage"></span><button id="liveArchiveNext" type="button" class="button button-outline button-small" disabled>다음 50개</button></div></details>
 <details id="liveRankingPanel" class="quick-owned-search"><summary style="cursor:pointer;font-weight:700">라이브 공연 TOP100 · 유튜브 시청 순위</summary><p>공연 영상·라이브 클립·실황·세션 별도 순위입니다. 실제 관람 기록과 음반·일반 노래·클래식 점수에는 합산하지 않습니다. 같은 영상 ID와 시청 시각은 한 번만 기록합니다. 추정 누적시간은 확인한 영상 길이 × 시청횟수이며 실제 시청시간이 아닙니다. 길이 미등록 기록은 시간 순위에서 제외합니다.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><label>집계 기간 <select id="liveRankPeriod"><option value="all">전체 누적</option><option value="month">월별</option></select></label><label id="liveRankMonthLabel" hidden>월 <input id="liveRankMonth" type="month"></label><label>순위 기준 <select id="liveRankType"><option value="video">공연 영상</option><option value="artist">가수·연주자</option></select></label><label>집계 기준 <select id="liveRankMetric"><option value="count">시청횟수</option><option value="duration">추정 누적시간</option></select></label><button id="liveRankRefresh" type="button" class="button button-outline button-small">새로고침</button><a href="#record" class="button button-outline button-small">테이크아웃 가져오기</a></div><details><summary>영상 길이 직접 등록·수정</summary><p>유튜브에서 확인한 영상 길이를 입력합니다. 예: 52:30 또는 1:02:30. 시청횟수는 바뀌지 않습니다.</p><label>영상 주소 <input id="liveDurationUrl" type="url" placeholder="유튜브 영상 주소"></label> <label>길이 <input id="liveDurationValue" type="text" placeholder="MM:SS 또는 H:MM:SS"></label> <button type="button" class="button button-outline button-small" id="liveDurationSave">길이 저장</button><p id="liveDurationStatus" role="status"></p></details><p id="liveRankStatus" role="status"></p><div id="liveRankRows" aria-live="polite"></div></details>
         <details id="playlistArchivePanel" class="quick-owned-search"><summary style="cursor:pointer;font-weight:700">플레이리스트 전체 기록 · 검색 및 CSV</summary><p>TOP100 제한 없이 모든 저장 영상과 유튜브 시청 시작 기록을 조회합니다. 관리자 전용이며 실제 관람 또는 재생 완료 기록과는 다릅니다.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end"><label>검색 <input id="playlistArchiveSearch" type="search" placeholder="제목, 가수, 영상 ID"></label><label>보기 <select id="playlistArchiveMode"><option value="video">영상별 전체 목록</option><option value="event">날짜별 시청 이력</option></select></label><label>월 (선택) <input id="playlistArchiveMonth" type="month"></label><label>정렬 <select id="playlistArchiveSort"><option value="recent">최근 시청순</option><option value="old">오래된 시청순</option><option value="count">시청횟수순</option><option value="name">이름순</option></select></label><button id="playlistArchiveReset" type="button" class="button button-outline button-small">필터 초기화</button><button id="playlistArchiveRefresh" type="button" class="button button-outline button-small">새로고침</button><button id="playlistArchiveCSV" type="button" class="button button-outline button-small" disabled>현재 목록 CSV</button><button id="playlistArchiveEventsCSV" type="button" class="button button-outline button-small" disabled>시청 이력 CSV</button></div><p id="playlistArchiveStatus" role="status" aria-live="polite"></p><div id="playlistArchiveRows"></div><div style="display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0"><button id="playlistArchivePrev" type="button" class="button button-outline button-small" disabled>이전 50개</button><span id="playlistArchivePage"></span><button id="playlistArchiveNext" type="button" class="button button-outline button-small" disabled>다음 50개</button></div></details>
 <details id="playlistRankingPanel" class="quick-owned-search"><summary style="cursor:pointer;font-weight:700">플레이리스트 TOP100 · 음악 모음 및 공연 예습</summary><p>음악 모음 영상과 공연 예습용 플레이리스트의 독립 순위입니다. 노래·음반·클래식·라이브 공연 점수는 바뀌지 않습니다. 시청 시작 기록 기준입니다. 추정 누적시간은 확인한 영상 길이 × 시청횟수이며 실제 재생시간은 아닙니다. 길이 미등록 기록은 시간 순위에서 제외합니다.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><label>집계 기간 <select id="playlistPeriod"><option value="all">전체 누적</option><option value="month">월별</option></select></label><label id="playlistMonthLabel" hidden>월 <input id="playlistMonth" type="month"></label><label>검색 <input id="playlistSearch" type="search" placeholder="제목, 가수, 페스티벌"></label><label>집계 기준 <select id="playlistMetric"><option value="count">시청횟수</option><option value="duration">추정 누적시간</option></select></label><button id="playlistRefresh" type="button" class="button button-outline button-small">새로고침</button></div><details><summary>유튜브 영상 직접 등록 · 감상 +1</summary><div style="display:flex;gap:8px;flex-wrap:wrap"><label>유튜브 영상 주소 <input id="playlistUrl" type="url" placeholder="https://www.youtube.com/watch?v=…"></label><label>제목 <input id="playlistTitle" type="text" maxlength="500"></label><button id="playlistAdd" type="button" class="button button-outline button-small">감상 +1 저장</button></div></details><details><summary>유튜브 Takeout에서 플레이리스트 가져오기</summary><p>ZIP/시청 기록 HTML 또는 JSON을 읽고 음악 모음 후보만 표시합니다. 실제 공연·단일 음반·반복 재생 영상은 체크를 해제하세요. 같은 영상과 시청 시각은 중복 저장하지 않습니다.</p><label>시청 기록 파일 <input type="file" id="playlistImportFiles" accept=".zip,.html,.json" multiple></label> <button type="button" class="button button-outline button-small" id="playlistImportScan">후보 찾기</button> <button type="button" class="button button-outline button-small" id="playlistImportSave" disabled>선택 기록 저장</button><p id="playlistImportStatus" role="status"></p><div id="playlistImportPreview" style="max-height:360px;overflow:auto"></div></details><details><summary>영상 길이 직접 등록·수정</summary><p>유튜브에서 확인한 영상 길이를 입력합니다. 예: 52:30 또는 1:02:30. 시청횟수는 바뀌지 않습니다.</p><label>영상 주소 <input id="playlistDurationUrl" type="url" placeholder="유튜브 영상 주소"></label> <label>길이 <input id="playlistDurationValue" type="text" placeholder="MM:SS 또는 H:MM:SS"></label> <button type="button" class="button button-outline button-small" id="playlistDurationSave">길이 저장</button><p id="playlistDurationStatus" role="status"></p></details><p id="playlistStatus" role="status"></p><div id="playlistRows" aria-live="polite"></div></details>
         <div class="top100-tabs" role="group" aria-label="TOP 100 분야 선택">
-          <button type="button" data-rank-kind="COMBINED">♫ 전체 음악 TOP 100</button>
+          <button type="button" data-rank-kind="COMBINED">♫ 전체 음악 순위</button>
           <button type="button" class="active" data-rank-kind="MUSIC">♫ 많이 들은 음반 TOP 100</button>
-          <button type="button" data-rank-kind="SONGS">♪ 일반 노래 TOP 100</button>
+          <button type="button" data-rank-kind="SONGS">♪ 일반 노래 순위</button>
           <button type="button" data-rank-kind="CLASSICAL">♪ 클래식 TOP 100</button>
           <button type="button" data-rank-kind="VIDEO">▣ 많이 본 영상 TOP 100</button>
         </div>
         <div class="rank-period-controls" role="group" aria-label="랭킹 집계 기간">
-          <button type="button" class="rank-period active" data-rank-period="ALL_TIME">전체 누적 TOP 100</button>
+          <button type="button" class="rank-period active" data-rank-period="ALL_TIME">전체 누적 순위</button>
           <button type="button" class="rank-period" data-rank-period="MONTHLY">월별 TOP 100 · 취향 변화</button>
           <label class="rank-month-wrap" id="rankMonthWrap" hidden>기록 월
             <input type="month" id="rankMonth" aria-label="월별 TOP 100 기록 월">
@@ -562,7 +562,7 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
           <label id="rankFormatWrap">매체 <select id="rankFormat"><option value="ALL">음악 매체 전체</option><option value="LP">LP만</option><option value="CD">CD만</option><option value="CASSETTE">카세트만</option></select></label>
           <label>국내·국외 <select id="rankScope"><option value="ALL">전체</option><option value="KR">국내</option><option value="GLOBAL">국외</option><option value="UNCLASSIFIED">미분류</option></select></label>
           <label>장르 <select id="rankGenre"><option value="ALL">모든 장르</option></select></label>
-          <button type="button" id="rankRefresh" class="top100-export">순위 새로고침</button><button type="button" id="rankExport" class="top100-export">현재 TOP 100 CSV 저장</button>
+          <label id="rankLimitWrap" hidden>표시 순위 <select id="rankLimit"><option value="50">TOP 50</option><option value="100">TOP 100</option><option value="200">TOP 200</option><option value="300" selected>TOP 300</option><option value="ALL">전체 보기</option></select></label><button type="button" id="rankRefresh" class="top100-export">순위 새로고침</button><button type="button" id="rankExport" class="top100-export">현재 순위 CSV 저장</button>
         </div>
         <section id="rankAlbumQuick" class="quick-owned-search" hidden><h3>음반 감상 바로 등록</h3><a href="#record" class="button button-outline button-small">유튜브 제목으로 음반 등록</a><label for="rankAlbumSearch">소장 음반 검색 (TOP100에 없는 음반도 가능)</label><input type="search" id="rankAlbumSearch" placeholder="가수명 · 음반 제목" autocomplete="off"><p id="rankAlbumSearchStatus" role="status"></p><div id="rankAlbumSearchRows"></div><button type="button" id="rankAlbumSearchMore" class="button button-outline button-small" hidden>더 보기</button></section>
         <div class="top100-summary"><strong id="rankSummary">기록된 작품 0개</strong><span id="rankSummaryHelp">감상 횟수 1회 이상인 작품만 표시 · 최대 100위</span></div>
@@ -608,7 +608,7 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
           <label class="search-wrap favorite-search"><span class="sr-only">좋아하는 음악 검색</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg><input id="favoritesSearch" type="search" placeholder="가수 또는 노래 찾기..." autocomplete="off"></label>
           <label class="sr-only" for="favoriteScopeSelect">좋아하는 음악 국내·국외 분류</label><select id="favoriteScopeSelect" title="가수 출신·활동 기반 기준"><option value="ALL">국내·국외 전체</option><option value="KR">국내</option><option value="GLOBAL">국외</option><option value="UNCLASSIFIED">미분류</option></select>
           <label class="sr-only" for="favoriteGenreSelect">좋아하는 음악 장르</label><select id="favoriteGenreSelect"><option value="ALL">모든 장르</option></select>
-          <button id="exportFavoritesButton" class="favorite-export" type="button">이 목록 CSV 저장 ↗</button>
+          <label id="favoriteSongRankLimitWrap" hidden>선호도 표시 <select id="favoriteSongRankLimit"><option value="50">TOP 50</option><option value="100">TOP 100</option><option value="200">TOP 200</option><option value="300" selected>TOP 300</option><option value="ALL">전체 보기</option></select></label><button id="exportFavoritesButton" class="favorite-export" type="button">이 목록 CSV 저장 ↗</button>
         </div>
         <details id="favoriteMonthlyPanel" class="favorite-monthly-panel" hidden>
           <summary>♡ 월별 선호도 TOP 100 · 관리자 전용</summary>
@@ -2123,12 +2123,17 @@ window.SOUND_ARCHIVE_CONFIG = {
     }
     return safeText(a.title).localeCompare(safeText(b.title),'ko')||safeText(a.id).localeCompare(safeText(b.id));
   }
+  let songRankLimit='300', favoriteSongRankLimit='300';
+  function canExpandSongRank(){return state.rankPeriod==='ALL_TIME'&&['SONGS','COMBINED'].includes(state.rankKind);}
+  function currentRankLimit(){return canExpandSongRank()?(songRankLimit==='ALL'?Infinity:Number(songRankLimit)):100;}
+  function currentRankLabel(){const limit=currentRankLimit();return Number.isFinite(limit)?'TOP '+limit:'전체 순위';}
+  function currentRankFileLabel(){const limit=currentRankLimit();return Number.isFinite(limit)?'top'+limit:'all-ranks';}
   function scopedRankList(list){
     return list.filter(a=>rankCount(a)>0 &&
       (state.rankFormat==='ALL'||a.format===state.rankFormat) &&
       (state.rankScope==='ALL'||cleanOrigin(a.origin_scope)===state.rankScope) &&
       (state.rankGenre==='ALL'||a.genre===state.rankGenre))
-      .sort(rankSort).slice(0,100);
+      .sort(rankSort).slice(0,currentRankLimit());
   }
   function rankedItems() {
     if(!state.isAdmin)return [];
@@ -2245,13 +2250,25 @@ window.SOUND_ARCHIVE_CONFIG = {
   }
   let unifiedRankRequest=0,unifiedRankRows=[];
   const isUnifiedRank=()=>state.rankKind==='COMBINED'||state.rankKind==='CLASSICAL';
-  function mergeMusicRanks(songs,classicalRows,combined=true){
+  function mergeMusicRanks(songs,classicalRows,combined=true,limit=100){
     const a=combined?songs.map(s=>({id:'song:'+s.id,source:'SONG',title:s.title,artist:s.artist_name||s.artist||'',count:Number(s._monthlyCount??s.total_plays)||0,liveId:s.id})):[];
     const b=classicalRows.map(s=>({id:'classic:'+s.subject_key,source:'CLASSICAL',title:s.label,artist:s.detail||'',count:Number(s.score)||0,liveId:s.subject_key}));
-    return [...a,...b].filter(s=>s.count>0).sort((x,y)=>y.count-x.count||x.id.localeCompare(y.id)).slice(0,100);
+    return [...a,...b].filter(s=>s.count>0).sort((x,y)=>y.count-x.count||x.id.localeCompare(y.id)).slice(0,limit);
+  }
+  async function allClassicalPlaybackRanks(){
+    const records=[],counts=new Map();
+    for(let i=0;;i+=500){
+      const {data,error}=await state.client.from('classical_records').select('id,composer,work_title,movement,performer,conductor,orchestra,edition').order('id').range(i,i+499);
+      if(error)throw error;records.push(...(data||[]));if(!data||data.length<500)break;
+    }
+    for(let i=0;;i+=500){
+      const {data,error}=await state.client.rpc('classical_play_counts').order('record_id').range(i,i+499);
+      if(error)throw error;for(const row of data||[])counts.set(row.record_id,Number(row.total_plays)||0);if(!data||data.length<500)break;
+    }
+    return {data:records.map(r=>({subject_key:r.id,label:[r.work_title,r.movement].filter(Boolean).join(' · '),detail:[r.composer,r.performer,r.conductor,r.orchestra,r.edition].filter(Boolean).join(' · '),score:counts.get(r.id)||0})).filter(r=>r.score>0),error:null};
   }
   async function renderUnifiedMusicRank(){
-    const req=++unifiedRankRequest,kind=state.rankKind,monthly=state.rankPeriod==='MONTHLY',month=state.rankMonth,combined=kind==='COMBINED';
+    const req=++unifiedRankRequest,kind=state.rankKind,monthly=state.rankPeriod==='MONTHLY',month=state.rankMonth,combined=kind==='COMBINED',limit=currentRankLimit();
     const active=()=>req===unifiedRankRequest&&state.isAdmin&&archiveView()==='top100'&&state.rankKind===kind&&state.rankPeriod===(monthly?'MONTHLY':'ALL_TIME')&&state.rankMonth===month;
     $('rankList').replaceChildren();unifiedRankRows=[];$('rankExport').disabled=true;$('rankEmpty').hidden=true;$('rankTasteCompare').hidden=true;$('songRankManager').hidden=true;
     $('rankSummary').textContent='순위 불러오는 중…';$('rankSummaryHelp').textContent='재생 기록만 합산 · 음반 감상 및 선호도 하트는 제외'+(combined?' · 일반 노래 제목: 유튜브 새 탭 · 감상 +1 / −1 별도 · 가사·해설':'')+' · 클래식 제목: 저장된 유튜브 영상 또는 검색 (감상 횟수 변경 없음)';
@@ -2260,14 +2277,14 @@ window.SOUND_ARCHIVE_CONFIG = {
     const songsFor=m=>m?monthEntries(m,'SONGS'):state.songs.filter(s=>!s.rank_excluded_from);
     try{
       const getClassic=m=>state.client.rpc('classical_rank',{p_kind:'PLAY',p_month:m?m+'-01':null});
-      const results=await Promise.all([getClassic(monthly?month:null),...(monthly?[getClassic(previousMonth(month))]:[])]);
+      const results=await Promise.all([combined&&!monthly?allClassicalPlaybackRanks():getClassic(monthly?month:null),...(monthly?[getClassic(previousMonth(month))]:[])]);
       if(!active())return;
       if(results.some(r=>r.error))throw results.find(r=>r.error).error;
       if(combined&&monthly&&!state.songMonthlyLoaded){$('rankSummary').textContent='일반 노래 월별 기록을 불러오는 중입니다. 새로고침해 주세요.';return;}
-      const rows=mergeMusicRanks(songsFor(monthly?month:null),results[0].data||[],combined);
+      const rows=mergeMusicRanks(songsFor(monthly?month:null),results[0].data||[],combined,limit);
       const prev=monthly?mergeMusicRanks(songsFor(previousMonth(month)),results[1].data||[],combined):[];
       const previous=new Map(prev.map((s,i)=>[s.id,i+1]));
-      unifiedRankRows=rows;$('rankSummary').textContent=(monthly?monthLabel(month)+' · ':'')+(combined?'전체 음악':'클래식')+' '+rows.length+'개 · TOP 100';
+      unifiedRankRows=rows;$('rankSummary').textContent=(monthly?monthLabel(month)+' · ':'')+(combined?'전체 음악':'클래식')+' '+rows.length+'개 · '+currentRankLabel();
       $('rankEmpty').hidden=rows.length>0;
       rankSongInfoRows.clear();
       $('rankList').innerHTML=rows.map((s,i)=>{
@@ -2310,6 +2327,7 @@ window.SOUND_ARCHIVE_CONFIG = {
     const monthly=state.rankPeriod==='MONTHLY';
     const isMovie=state.rankKind==='VIDEO';
     const isSong=state.rankKind==='SONGS';
+    $('rankLimitWrap').hidden=!canExpandSongRank();$('rankLimit').value=songRankLimit;
     $('rankMonthWrap').hidden=!monthly;
     $('rankMonthStatus').hidden=!monthly;
     $('rankMonth').max=currentSeoulMonth();
@@ -2337,8 +2355,8 @@ window.SOUND_ARCHIVE_CONFIG = {
     select.value=state.rankFormat;
     updateRankGenreChoices();
     const list=rankedItems();
-    $('rankSummary').textContent=`${monthly?monthLabel(state.rankMonth)+' · ':''}${isSong?'노래':isMovie?'영상':'음반'} ${list.length.toLocaleString('ko-KR')}개 · TOP 100`;
-    $('rankSummaryHelp').textContent=monthly?'선택한 달의 +1 횟수로 집계 · 지난달 순위와 비교':'누적 감상·재생 횟수 1회 이상만 표시 · 최대 100위';
+    $('rankSummary').textContent=`${monthly?monthLabel(state.rankMonth)+' · ':''}${isSong?'노래':isMovie?'영상':'음반'} ${list.length.toLocaleString('ko-KR')}개 · ${currentRankLabel()}`;
+    $('rankSummaryHelp').textContent=monthly?'선택한 달의 +1 횟수로 집계 · 지난달 순위와 비교':'누적 감상·재생 횟수 1회 이상만 표시 · '+currentRankLabel();
     if(!isSong&&!isMovie)$('rankSummaryHelp').textContent+=' · 음반 제목: 유튜브 전체 음반 검색 / 감상 +1: 오늘 음반 감상 기록 / 상세: 음반 정보';
     if(isSong)$('rankSummaryHelp').textContent+=' · 곡 제목: 유튜브 새 탭 / 감상 +1: 기록 추가 / −1: 최근 감상 취소 / 하트: 선호도만 ±1 / 가사·해설: 재생 횟수 변경 없음';
     $('rankEmpty').hidden=list.length>0;
@@ -2391,13 +2409,13 @@ window.SOUND_ARCHIVE_CONFIG = {
     const monthly=state.rankPeriod==='MONTHLY';
     if(isUnifiedRank()){
       if($('rankExport').disabled)return;
-      saveSongCSV('private-'+state.rankKind.toLowerCase()+'-top100-'+(monthly?state.rankMonth:'all-time')+'.csv',[['순위','분류','가수·작곡가·연주 정보','제목','재생 횟수'],...unifiedRankRows.map((s,i)=>[i+1,s.source==='CLASSICAL'?'클래식':'일반 노래',s.artist,s.title,s.count])]);return;
+      saveSongCSV('private-'+state.rankKind.toLowerCase()+'-'+currentRankFileLabel()+'-'+(monthly?state.rankMonth:'all-time')+'.csv',[['순위','분류','가수·작곡가·연주 정보','제목','재생 횟수'],...unifiedRankRows.map((s,i)=>[i+1,s.source==='CLASSICAL'?'클래식':'일반 노래',s.artist,s.title,s.count])]);return;
     }
     const rows=rankedItems().map((a,i)=>[i+1,a.artist_name||a.artist||'',a.title,state.rankKind==='SONGS'?'노래':displayFormat(a.format),originText(a.origin_scope),a.genre||'',rankCount(a),monthly?state.rankMonth:(state.rankKind==='SONGS'?(a.last_played_on||''):(state.privateData.get(a.id)?.last_consumed_on||''))]);
     const cell=v=>{const s=safeText(v);const x=/^[\s]*[=+\-@\t\r]/.test(s)?"'"+s:s;return '"'+x.replace(/"/g,'""')+'"';};
     const csv='\ufeff'+[['순위','아티스트','제목','매체','국내국외','장르','감상시청횟수(관리자)',monthly?'기록월(관리자)':'최근감상일(관리자)'],...rows].map(row=>row.map(cell).join(',')).join('\r\n');
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
-    const a=document.createElement('a');a.href=url;a.download=`private-${state.rankKind.toLowerCase()}-top100-${monthly?state.rankMonth:'all-time'}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
+    const a=document.createElement('a');a.href=url;a.download=`private-${state.rankKind.toLowerCase()}-${currentRankFileLabel()}-${monthly?state.rankMonth:'all-time'}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
   }
   async function fetchMonthlyRankings(){
     state.monthlyCounts.clear();state.monthlyArchived.clear();state.monthlyFinalized.clear();state.monthlyLoaded=false;
@@ -2448,12 +2466,12 @@ window.SOUND_ARCHIVE_CONFIG = {
   async function changeSongRankExcluded(id,excluded,b){
     if(!state.isAdmin||!state.client||songRankPending.has(id))return;
     const song=state.songs.find(s=>s.id===id);if(!song)return;
-    if(!confirm(song.artist_name+' · '+song.title+(excluded?'\n누적 및 이번 달부터 TOP 100에서 제외할까요? 재생 기록, 하트 점수와 이미 보관된 월별 순위는 유지됩니다.':'\nTOP 100에 다시 포함할까요?')))return;
+    if(!confirm(song.artist_name+' · '+song.title+(excluded?'\n누적 및 이번 달부터 재생 순위에서 제외할까요? 재생 기록, 하트 점수와 이미 보관된 월별 순위는 유지됩니다.':'\n재생 순위에 다시 포함할까요?')))return;
     songRankPending.add(id);b.disabled=true;
     try{
       const {data,error}=await state.client.rpc('set_song_rank_excluded',{p_song_id:id,p_excluded:excluded});
       if(error)throw error;if(excluded&&!data)throw Error('제거 결과 미확인');
-      song.rank_excluded_from=data||null;renderTop100();toast(excluded?'TOP 100에서 제거했습니다.':'TOP 100에 다시 포함했습니다.');
+      song.rank_excluded_from=data||null;renderTop100();toast(excluded?'재생 순위에서 제거했습니다.':'재생 순위에 다시 포함했습니다.');
     }catch(e){toast('순위 변경 실패: '+e.message);}
     finally{songRankPending.delete(id);b.disabled=false;}
   }
@@ -3610,6 +3628,7 @@ function archiveCSVCell(v){let x=String(v??'');if(/^\s*[=+\-@]/.test(x)||/^[\t\r
     $('favoritesSearch').placeholder=type==='SONGS'&&state.isAdmin?'가수 · 노래 · 가사 · 해설 검색':'가수 또는 노래 찾기...';
     const monthlyPanel=$('favoriteMonthlyPanel');monthlyPanel.hidden=!state.isAdmin;
     if(!state.isAdmin){favoriteMonthlyRequest++;monthlyPanel.open=false;$('favoriteMonthlyRows').replaceChildren();$('favoriteMonthlyStatus').textContent='';$('favoriteMonthlyMonth').value='';}
+    $('favoriteSongRankLimitWrap').hidden=!(state.isAdmin&&type==='SONGS');$('favoriteSongRankLimit').value=favoriteSongRankLimit;
     $('favoritesGrid').classList.toggle('artist-compact',type!=='SONGS');
     $('quickFavoriteForm').hidden=!state.isAdmin;
     $('quickFavoriteTitle').hidden=type==='ARTISTS';
@@ -3639,7 +3658,11 @@ function archiveCSVCell(v){let x=String(v??'');if(/^\s*[=+\-@]/.test(x)||/^[\t\r
     $('favoritesResultCount').textContent=DEMO?`${favs.length}개 · 시연용 예시 (실제 취향 아님)`:`${favs.length}개 ${favoriteKindLabel(type)}`;
     $('favoritesEmpty').hidden=favs.length>0;
     $('favoritesEmpty').querySelector('p').textContent=state.favoriteSearch?'다른 검색어로 찾아보세요.':DEMO?'현재 화면은 예시 목록입니다. 관리 기능은 DB 연결 후 이용할 수 있습니다.':'관리자가 좋아하는 음악을 등록하면 이곳에 표시됩니다.';
-    $('favoritesGrid').innerHTML=favs.map(item=>{
+    const showFavoriteRanks=state.isAdmin&&type==='SONGS';
+    const favoriteLimit=showFavoriteRanks&&favoriteSongRankLimit!=='ALL'?Number(favoriteSongRankLimit):Infinity;
+    const shownFavorites=favs.slice(0,favoriteLimit);
+    if(showFavoriteRanks)$('favoritesResultCount').textContent=favs.length+'곡 중 '+shownFavorites.length+'곡 표시 · '+(Number.isFinite(favoriteLimit)?'선호도 TOP '+favoriteLimit:'전체 보기')+' · 순위는 전체 등록곡 기준';
+    $('favoritesGrid').innerHTML=shownFavorites.map(item=>{
       const artist=type==='ARTISTS'?item.name:item.artist_name;
       const matches=visibleData().filter(a=>!isVideo(a)&&comparable(a.artist)===comparable(artist)&&(
         type==='ARTISTS'||(type==='ALBUMS'?comparable(a.title)===comparable(item.title):!item.album_title||comparable(a.title)===comparable(item.album_title))
@@ -5307,6 +5330,7 @@ function archiveCSVCell(v){let x=String(v??'');if(/^\s*[=+\-@]/.test(x)||/^[\t\r
     $('deleteFavoriteButton').addEventListener('click',deleteFavorite);
     $('editFormat').addEventListener('change',updateEditorFields);
     $('scopeSelect').addEventListener('change',ev=>{state.scope=ev.target.value;render();});
+    $('favoriteSongRankLimit').addEventListener('change',e=>{if(!state.isAdmin)return;favoriteSongRankLimit=e.target.value;renderFavorites();});
     $('favoriteScopeSelect').addEventListener('change',ev=>{state.favoriteScope=ev.target.value;renderFavorites();});
     $('favoriteGenreSelect').addEventListener('change',ev=>{state.favoriteGenre=ev.target.value;renderFavorites();});
     $('genreSelect').addEventListener('change',ev=>{state.genre=ev.target.value;render();});
@@ -5314,6 +5338,7 @@ function archiveCSVCell(v){let x=String(v??'');if(/^\s*[=+\-@]/.test(x)||/^[\t\r
     document.querySelectorAll('[data-rank-kind]').forEach(btn=>btn.addEventListener('click',()=>{if(!state.isAdmin)return;state.rankKind=btn.dataset.rankKind;state.rankFormat='ALL';state.rankGenre='ALL';rememberRankView();renderTop100();if(state.rankKind==='SONGS'||state.rankKind==='COMBINED')refreshSongRanks();}));
     for(const [id,key] of [['rankFormat','rankFormat'],['rankScope','rankScope'],['rankGenre','rankGenre']])$(id).addEventListener('change',ev=>{if(!state.isAdmin)return;state[key]=ev.target.value;renderTop100();});
     document.querySelectorAll('[data-rank-period]').forEach(btn=>btn.addEventListener('click',()=>{if(!state.isAdmin)return;state.rankPeriod=btn.dataset.rankPeriod;state.rankMonth=currentSeoulMonth();state.rankGenre='ALL';rememberRankView();renderTop100();}));
+    $('rankLimit').addEventListener('change',e=>{if(!state.isAdmin)return;songRankLimit=e.target.value;renderTop100();});
     $('rankMonth').addEventListener('change',e=>{if(!state.isAdmin)return;const v=e.target.value;if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(v)||v>currentSeoulMonth())return;state.rankMonth=v;state.rankGenre='ALL';renderTop100();});
     restoreRankView();
     const refreshVisibleSongData=()=>{if(!document.hidden&&state.isAdmin&&['record','top100','artists','search','calendar','annual','taste'].includes(archiveView()))void refreshSongRanks();};
