@@ -332,6 +332,8 @@
 .top100-tabs{grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}@media(max-width:650px){.top100-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.top100-tabs button{font-size:12px;padding:10px 6px}}
 .classic-hearts{display:inline-flex;align-items:center;gap:3px;border:1px solid #e1b6c1;border-radius:5px;padding:3px;background:#fff9fa}.classic-heart-score{padding:3px 5px;color:#a32747;font-size:12px;white-space:nowrap}.classic-heart-score strong{font-size:15px}#classicActionStatus{position:sticky;top:6px;z-index:2;background:#f3f5ed;color:#334b39;font-weight:700}#classicActionStatus:empty{display:none}
 .classic-rank-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin:12px 0}.classic-rank-tabs button{padding:10px 6px;border:1px solid #c8d2c5;border-radius:5px;background:#f5f7f1;color:#354f3b;font-size:12px;font-weight:700}.classic-rank-tabs button.active{background:#354f3b;color:white;border-color:#354f3b}.classical-panel select[hidden]{display:none!important}.classic-role-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0 8px}.classic-role-card{min-width:0;border:1px solid #dce3d7;border-radius:7px;padding:12px;background:#fafbf7}.classic-role-header{display:flex;align-items:center;justify-content:space-between;gap:6px}.classic-role-header button{border:1px solid #c8d2c5;border-radius:4px;padding:5px 7px;background:white;font-size:11px;color:#354f3b;white-space:nowrap}.classic-role-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:6px;padding:8px 0;border-bottom:1px solid #e1e8dd;font-size:12px}.classic-role-row strong{overflow-wrap:anywhere}.classic-role-row span:last-child{color:#a32747}#classicRankHeading{margin:15px 0 5px}@media(max-width:650px){.classic-rank-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.classic-role-overview{grid-template-columns:1fr}}
+
+.top100-title .rank-youtube-button{display:inline-flex;align-items:center;align-self:flex-start;min-height:30px;padding:2px 7px;border:1px solid #a7b6a6;border-radius:5px;text-decoration:none;font-size:12px}
 </style>
 
 
@@ -2206,14 +2208,17 @@ window.SOUND_ARCHIVE_CONFIG = {
     const a=ev.target.closest?.('a[data-rank-new-tab]');
     if(!a||ev.defaultPrevented||ev.button!==0||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey)return;
     if(!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))return;
+    // Open the destination directly during the tap; do not redirect a blank tab.
     let tab=null;
-    try{tab=window.open('about:blank','_blank');if(!tab)return;tab.opener=null;tab.location.replace(a.href);ev.preventDefault();ev.stopPropagation();}
-    catch(e){try{if(tab&&!tab.closed)tab.close();}catch(_){}/* native target=_blank fallback */}
+    try{tab=window.open(a.href,'_blank');}catch(e){}
+    if(!tab)return; // retain native anchor fallback
+    ev.preventDefault();ev.stopPropagation();
+    try{tab.opener=null;}catch(e){}
   }
   document.addEventListener('click',openRankYoutubeTab,true);
   function rankSongLink(a,live){
-    const song=live||a,artist=song.artist_name||song.artist||'';
-    return '<a class="rank-song-listen" data-rank-new-tab href="'+escaped(rankYoutubeURL(youtubeSongURL(artist,song.title)))+'" target="_blank" rel="noopener noreferrer" title="취향수집록 유지 · 유튜브 새 탭에서 감상 (클릭 자체는 횟수에 합산하지 않음)"><strong>'+escaped(song.title)+'</strong></a><small class="rank-song-hint">▶ 유튜브 새 탭 열기</small>';
+    const song=live||a,artist=song.artist_name||song.artist||'',url=escaped(rankYoutubeURL(youtubeSongURL(artist,song.title)));
+    return '<a class="rank-song-listen" data-rank-new-tab href="'+url+'" target="_blank" rel="noopener noreferrer" title="취향수집록 유지 · 유튜브 새 탭에서 감상 (클릭 자체는 횟수에 합산하지 않음)"><strong>'+escaped(song.title)+'</strong></a><a class="rank-song-hint rank-youtube-button" href="'+url+'" target="_blank" rel="noopener noreferrer" title="새 탭으로 열기 · 길게 누르면 브라우저의 새 탭 메뉴 사용 가능">▶ 유튜브 새 탭 ↗</a>';
   }
   function rankPlayOnlyMarkup(live,monthly){
     if(!live?.is_active||!state.isAdmin)return '';
