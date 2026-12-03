@@ -1,4 +1,4 @@
-/* Administrator-only YouTube channel editor. No credentials or tokens stored on disk. */
+/* Administrator-only YouTube channel editor. Only the public OAuth client ID is stored locally per owner; no tokens or secrets are persisted. */
 window.initPersonalYouTubeEditor = function(root, adapter) {
   'use strict';
   if (!root || root.dataset.ready) return null;
@@ -9,6 +9,13 @@ window.initPersonalYouTubeEditor = function(root, adapter) {
   let token='',expiry=0,channel=null,videos=[],drafts=new Map(),selected=new Set(),page=0,epoch=0,busy=false,owner=null,backupKey='';
   const pageSize=20, maxBatch=20, scope='https://www.googleapis.com/auth/youtube.force-ssl';
   const status=t=>{$('status').textContent=t;};
+  const validClient=v=>/^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$/.test(v);
+  const clientKey=()=>{const id=adapter.owner();return id?'collection.yte.client.v1.'+id:null;};
+  function savedClient(){try{const k=clientKey(),v=k?localStorage.getItem(k)||'':'';return validClient(v)?v:'';}catch(e){return '';}}
+  function rememberClient(v){try{const k=clientKey();if(!k||!validClient(v))return false;localStorage.setItem(k,v);return localStorage.getItem(k)===v;}catch(e){return false;}}
+  function restoreClient(){if(adapter.owner()&&!$('client').value.trim())$('client').value=savedClient();}
+  function clientHint(){return savedClient()?'저장된 OAuth 클라이언트 ID 사용 · 구글 계정 연결을 누르세요.':'OAuth 클라이언트 ID를 처음 한 번 입력하세요. 이 브라우저에 저장됩니다.';}
+  $('client').addEventListener('change',()=>{const v=$('client').value.trim();if(validClient(v)&&adapter.owner())status(rememberClient(v)?'OAuth 클라이언트 ID 저장 완료 · 구글 계정 연결을 누르세요.':'이 브라우저에 ID 저장 불가 · 연결은 가능합니다.');});
   const active=(e=epoch)=>adapter.owner() && adapter.owner()===owner && e===epoch;
   const ready=()=>active()&&token&&Date.now()<expiry;
   const requireActive=e=>{if(!ready()||!active(e))throw Error('연결이 종료되었습니다. 다시 연결하세요.');};
@@ -35,10 +42,11 @@ window.initPersonalYouTubeEditor = function(root, adapter) {
     return new Promise((resolve,reject)=>{const s=el('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=resolve;s.onerror=()=>{s.remove();reject(Error('Google 로그인 로드 실패. Brave 차단 설정을 확인하세요.'));};document.head.append(s);});
   }
   // Load GIS before the connect click so the popup is initiated directly by the user gesture.
-  root.addEventListener('toggle',()=>{if(root.open&&adapter.owner())loadGIS().then(()=>status(token?'연결됨':'OAuth 클라이언트 ID를 입력하고 연결하세요.')).catch(e=>status(e.message));});
+  root.addEventListener('toggle',()=>{if(root.open&&adapter.owner()){restoreClient();loadGIS().then(()=>{if(adapter.owner()&&root.open&&!busy)status(token?'연결됨':clientHint());}).catch(e=>status(e.message));}});
   $('connect').onclick=()=>{
     if(!adapter.owner()||busy)return;const client=$('client').value.trim();
-    if(!/^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$/.test(client)){status('Google Cloud 웹 OAuth 클라이언트 ID를 입력하세요.');return;}
+    if(!validClient(client)){status('Google Cloud 웹 OAuth 클라이언트 ID를 입력하세요.');return;}
+    rememberClient(client);
     if(!window.google?.accounts?.oauth2){status('Google 로그인 준비 중입니다. 준비 후 연결 버튼을 다시 누르세요.');loadGIS().then(()=>status('준비 완료. 연결 버튼을 다시 누르세요.')).catch(e=>status(e.message));return;}
     const e=++epoch;owner=adapter.owner();token='';expiry=0;channel=null;videos=[];drafts.clear();selected.clear();backupKey='';page=0;busy=true;render();status('Google 계정에서 본인 채널과 권한을 선택하세요.');
     const fail=err=>{if(active(e)){busy=false;status(err?.error_description||err?.message||err?.type||err?.error||'권한 승인 실패');sync();}};
@@ -123,5 +131,5 @@ window.initPersonalYouTubeEditor = function(root, adapter) {
     }}catch(err){results.push('중단: '+err.message);}finally{if(active(e)){busy=false;backupKey='';render();status('성공 '+done+' / '+items.length+'개. '+results.join(' · '));}}
   };
   $('import').onclick=async()=>{if(!ready()||busy||!selected.size)return;const list=videos.filter(v=>selected.has(v.id));if(!confirm('선택한 '+list.length+'개를 개인 영상 목록에 등록할까요? 기존 기록은 덮어쓰지 않고 시청 횟수도 추가하지 않습니다.'))return;const e=epoch;busy=true;render();try{const result=await adapter.import(list,channel,()=>active(e));if(active(e))status(result);}catch(err){if(active(e))status('등록 실패 또는 중단: '+err.message);}finally{if(active(e)){busy=false;render();}}};
-  sync();return {clear,refresh:()=>{if(active())render();}};
+  restoreClient();sync();return {clear,refresh:()=>{if(root.open)restoreClient();if(active())render();}};
 };
