@@ -9,6 +9,44 @@ window.initPersonalYouTubeEditor = function(root, adapter) {
   let token='',expiry=0,channel=null,videos=[],drafts=new Map(),selected=new Set(),page=0,epoch=0,busy=false,owner=null,backupKey='';
   const pageSize=20, maxBatch=20, scope='https://www.googleapis.com/auth/youtube.force-ssl';
   const status=t=>{$('status').textContent=t;};
+  // Local, title-only patch import. No patch is uploaded to the website or YouTube until the existing backup + apply flow.
+  const patchBox=el('div');patchBox.className='quick-owned-search';
+  const patchLabel=el('label','검수 완료 제목 수정 파일 (JSON)');const patchInput=el('input');patchInput.type='file';patchInput.accept='.json,application/json';patchLabel.append(patchInput);
+  const patchToggle=el('input');patchToggle.type='checkbox';const patchFilter=el('label',' 수정 후보만 보기');patchFilter.prepend(patchToggle);
+  const patchHint=el('p','채널과 원본 제목·설명·공개상태가 일치하는 영상만 선택합니다. 파일을 불러와도 실제 수정하지 않습니다. 한 번에 최대 20개.');
+  patchBox.append(patchLabel,patchFilter,patchHint);$('rows').before(patchBox);
+  function inspectTitlePatch(p,c,loaded){
+    if(!p||p.format!=='personal-youtube-title-patch-v1'||p.channel_id!==c.id)throw Error('수정 파일과 연결된 채널이 다릅니다.');
+    if(!Array.isArray(p.videos)||!Number.isInteger(p.count)||p.count!==p.videos.length||p.count<1||p.count>maxBatch)throw Error('한 파일에 1~'+maxBatch+'개만 허용됩니다.');
+    const byId=new Map(loaded.map(v=>[v.id,v])),seen=new Set(),eligible=[],skipped=[];
+    for(const x of p.videos){
+      if(!x||typeof x.video_id!=='string'||!/^[A-Za-z0-9_-]{11}$/.test(x.video_id)||seen.has(x.video_id))throw Error('잘못된 영상 ID 또는 중복 ID');
+      seen.add(x.video_id);
+      if(typeof x.original_title!=='string'||typeof x.original_description!=='string'||typeof x.proposed_title!=='string'||x.proposed_description!==x.original_description||!['public','private','unlisted'].includes(x.privacy_status)||!x.proposed_title.trim()||Array.from(x.proposed_title).length>100||/[<>]/.test(x.proposed_title+x.original_description)||new TextEncoder().encode(x.original_description).length>5000)throw Error('제목 전용 수정 규칙 위반: '+x.video_id);
+      const v=byId.get(x.video_id);
+      if(!v||v.snippet.channelId!==c.id||v.status?.privacyStatus!==x.privacy_status||(v.snippet.description||'')!==x.original_description){skipped.push(x.video_id+' 원본 정보 불일치');continue;}
+      if(v.snippet.title===x.proposed_title){skipped.push(x.video_id+' 이미 반영 또는 변경 없음');continue;}
+      if(v.snippet.title!==x.original_title){skipped.push(x.video_id+' 기존 제목 변경됨');continue;}
+      eligible.push({v,title:x.proposed_title,description:x.original_description});
+    }
+    return {eligible,skipped};
+  }
+  function resetPatch(){patchInput.value='';patchToggle.checked=false;}
+  patchToggle.onchange=()=>{page=0;render();};
+  patchInput.onchange=async()=>{
+    const f=patchInput.files?.[0];if(!f)return;
+    try{
+      if(!ready()||busy||!channel||!videos.length)throw Error('먼저 본인 유튜브 채널의 전체 영상을 불러오세요.');
+      if(f.size>1000000)throw Error('수정 파일은 1MB 이하만 허용됩니다.');
+      const e=epoch,c=channel;const p=JSON.parse(await f.text());requireActive(e);if(busy||channel!==c)throw Error('채널 상태가 바뀌었습니다. 다시 시도하세요.');
+      const {eligible,skipped}=inspectTitlePatch(p,c,videos);
+      if(!eligible.length){status('적용 가능 후보 없음 · '+skipped.join(' · '));return;}
+      if(drafts.size&&videos.some(v=>drafts.has(v.id)&&changed(v))&&!confirm('기존 미적용 초안을 지우고 이 수정 파일로 바꿀까요?'))return;
+      drafts.clear();selected.clear();backupKey='';for(const x of eligible){drafts.set(x.v.id,{title:x.title,description:x.description});selected.add(x.v.id);}
+      $('search').value='';patchToggle.checked=true;page=0;render();
+      status('제목 수정 후보 '+eligible.length+'개 · 보류 '+skipped.length+'개 · 원본 백업 후 실제 적용 버튼을 누르세요. '+skipped.join(' · '));
+    }catch(err){status('수정 파일 불러오기 실패: '+err.message);}finally{patchInput.value='';}
+  };
   const validClient=v=>/^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$/.test(v);
   const clientKey=()=>{const id=adapter.owner();return id?'collection.yte.client.v1.'+id:null;};
   function savedClient(){try{const k=clientKey(),v=k?localStorage.getItem(k)||'':'';return validClient(v)?v:'';}catch(e){return '';}}
@@ -21,10 +59,11 @@ window.initPersonalYouTubeEditor = function(root, adapter) {
   const requireActive=e=>{if(!ready()||!active(e))throw Error('연결이 종료되었습니다. 다시 연결하세요.');};
   function clear(revoke=false){
     const old=token;epoch++;token='';expiry=0;channel=null;videos=[];drafts.clear();selected.clear();page=0;busy=false;owner=null;backupKey='';
-    $('client').value='';$('search').value='';$('channel').textContent='';$('rows').replaceChildren();$('page').textContent='';status('연결되지 않음');sync();root.open=false;
+    resetPatch();$('client').value='';$('search').value='';$('channel').textContent='';$('rows').replaceChildren();$('page').textContent='';status('연결되지 않음');sync();root.open=false;
     if(revoke&&old&&window.google?.accounts?.oauth2)window.google.accounts.oauth2.revoke(old,()=>{});
   }
   function sync(){
+    patchInput.disabled=busy||!ready()||!channel||!videos.length;patchToggle.disabled=busy||!ready()||!videos.length;
     $('connect').disabled=busy;$('load').disabled=busy||!ready();$('disconnect').disabled=!token&&!busy;
     for(const id of ['generate','select','selectall','unselect','backup','apply','import'])$(id).disabled=busy||!ready()||!channel||!videos.length;
     if($('exportall'))$('exportall').disabled=busy||!ready()||!channel||!videos.length;
@@ -48,7 +87,7 @@ window.initPersonalYouTubeEditor = function(root, adapter) {
     if(!validClient(client)){status('Google Cloud 웹 OAuth 클라이언트 ID를 입력하세요.');return;}
     rememberClient(client);
     if(!window.google?.accounts?.oauth2){status('Google 로그인 준비 중입니다. 준비 후 연결 버튼을 다시 누르세요.');loadGIS().then(()=>status('준비 완료. 연결 버튼을 다시 누르세요.')).catch(e=>status(e.message));return;}
-    const e=++epoch;owner=adapter.owner();token='';expiry=0;channel=null;videos=[];drafts.clear();selected.clear();backupKey='';page=0;busy=true;render();status('Google 계정에서 본인 채널과 권한을 선택하세요.');
+    resetPatch();const e=++epoch;owner=adapter.owner();token='';expiry=0;channel=null;videos=[];drafts.clear();selected.clear();backupKey='';page=0;busy=true;render();status('Google 계정에서 본인 채널과 권한을 선택하세요.');
     const fail=err=>{if(active(e)){busy=false;status(err?.error_description||err?.message||err?.type||err?.error||'권한 승인 실패');sync();}};
     try{window.google.accounts.oauth2.initTokenClient({client_id:client,scope,include_granted_scopes:false,callback:r=>{
       if(!active(e))return;if(r.error||!r.access_token||!String(r.scope||'').split(' ').includes(scope)){fail(r);return;}
@@ -57,7 +96,7 @@ window.initPersonalYouTubeEditor = function(root, adapter) {
   };
   $('disconnect').onclick=()=>clear(true);
   async function load(){
-    if(!ready()||busy)return;const e=epoch;busy=true;videos=[];drafts.clear();selected.clear();backupKey='';page=0;render();status('채널 조회 중…');
+    if(!ready()||busy)return;resetPatch();const e=epoch;busy=true;videos=[];drafts.clear();selected.clear();backupKey='';page=0;render();status('채널 조회 중…');
     try{
       const c=await api('channels',{part:'snippet,contentDetails',mine:'true',maxResults:'50'},e);
       if(c.items?.length!==1)throw Error('채널을 하나만 선택하여 다시 연결하세요.');
@@ -87,7 +126,7 @@ window.initPersonalYouTubeEditor = function(root, adapter) {
     const old=String(original.description||'').replace(/\n?\n?\[공연 정보\][\s\S]*?\[\/공연 정보\]/g,'').trimEnd();
     return {title:Array.from(title).length<=100?title:original.title,description:block?[old,block].filter(Boolean).join('\n\n'):original.description||''};
   }
-  function filtered(){const q=clean($('search').value).toLowerCase();return videos.filter(v=>!q||[v.id,v.snippet.title,v.snippet.description,adapter.metadata(v.id)?.artist,adapter.metadata(v.id)?.event_name,adapter.metadata(v.id)?.tracks].join(' ').toLowerCase().includes(q));}
+  function filtered(){const q=clean($('search').value).toLowerCase();return videos.filter(v=>(!patchToggle.checked||selected.has(v.id))&&(!q||[v.id,v.snippet.title,v.snippet.description,adapter.metadata(v.id)?.artist,adapter.metadata(v.id)?.event_name,adapter.metadata(v.id)?.tracks].join(' ').toLowerCase().includes(q)));}
   function draft(v){if(!drafts.has(v.id))drafts.set(v.id,{title:v.snippet.title,description:v.snippet.description||''});return drafts.get(v.id);}
   function changed(v){const d=draft(v);return d.title!==v.snippet.title||d.description!==(v.snippet.description||'');}
   function render(){
@@ -125,7 +164,7 @@ window.initPersonalYouTubeEditor = function(root, adapter) {
     const e=epoch;busy=true;render();let done=0;const results=[];
     try{for(const v of items){requireActive(e);const fresh=(await api('videos',{part:'snippet,status',id:v.id},e)).items?.[0];if(!fresh||fresh.snippet.channelId!==channel.id||fresh.etag!==v.etag){results.push(v.id+' 외부 변경 감지: 보류');continue;}
       const s=fresh.snippet,d=draft(v),snippet={title:d.title.trim(),description:d.description,categoryId:s.categoryId};
-      for(const k of ['tags','defaultLanguage'])if(s[k]!==undefined)snippet[k]=s[k];
+      for(const k of ['tags','defaultLanguage','defaultAudioLanguage'])if(s[k]!==undefined)snippet[k]=s[k];
       const updated=await api('videos',{part:'snippet',},e,{id:v.id,snippet});requireActive(e);
       Object.assign(v,updated,{status:fresh.status});drafts.delete(v.id);selected.delete(v.id);done++;results.push(v.id+' 성공');status(done+'개 수정 완료');
     }}catch(err){results.push('중단: '+err.message);}finally{if(active(e)){busy=false;backupKey='';render();status('성공 '+done+' / '+items.length+'개. '+results.join(' · '));}}
