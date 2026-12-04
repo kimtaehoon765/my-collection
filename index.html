@@ -831,7 +831,8 @@ main[data-archive-view]:not([data-archive-view="objects"])>#objects{display:none
     <div class="form-actions"><button class="button button-accent" type="submit">소장품 저장</button><button id="objectDelete" class="button button-danger" type="button" hidden>삭제</button></div>
     </form>
   </section></div>
-  <div id="ownerBar" class="owner-bar" hidden><button type="button" id="ownerBarToggle" class="button button-outline button-small" aria-expanded="false">관리자 메뉴 펼치기 ▴</button><div><strong>관리자 모드</strong><span>소장품 등록·수정 / 보관 정보 비공개</span><div id="storageUsagePanel" class="storage-usage" hidden><div class="storage-usage-row"><span id="storageUsageText">저장 공간 확인 중…</span><button id="refreshStorageUsage" type="button" aria-label="저장 공간 다시 확인">새로고침</button></div><progress id="storageUsageBar" max="100" aria-label="이미지 및 첨부파일 저장 공간 사용률"></progress><small id="storageUsageNote">관리자 전용 · 예상 한도 1GB</small></div></div><div><button id="newObjectButton" class="button button-outline button-small" type="button">+ 책·레고 등록</button><button id="importObjectsButton" class="button button-outline button-small" type="button">책·레고 CSV 가져오기</button><input id="importObjectsFile" type="file" accept=".csv,text/csv" hidden><button id="newWatchedButton" class="button button-outline button-small" type="button">+ 감상한 영화</button><button id="importWatchedButton" class="button button-outline button-small" type="button">영화 CSV 가져오기</button><input id="importWatchedFile" type="file" accept=".csv,text/csv" hidden><button id="newConcertButton" class="button button-outline button-small" type="button">+ 관람한 공연</button><button id="importConcertsButton" class="button button-outline button-small" type="button">공연 CSV 가져오기</button><input id="importConcertsFile" type="file" accept=".csv,text/csv" hidden><button id="newAlbumButton" class="button button-accent button-small" type="button">+ 작품 등록</button><button id="newFavoriteArtist" class="button button-outline button-small" type="button">+ 좋아하는 가수</button><button id="newFavoriteSong" class="button button-outline button-small" type="button">+ 좋아하는 노래</button><button id="importButton" class="button button-outline button-small" type="button">소장품 CSV 가져오기</button><button id="importFavoritesButton" class="button button-outline button-small" type="button">좋아하는 음악 CSV 가져오기</button><input id="importFavoritesFile" type="file" accept=".csv,text/csv" hidden><input id="importFile" type="file" accept=".csv,text/csv" hidden><button id="openRecovery" class="button button-accent button-small" type="button">전체 백업 · 복구 관리</button><button id="logoutButton" class="button button-outline button-small" type="button">로그아웃</button></div></div>
+  <div id="ownerBar" class="owner-bar" hidden><button type="button" id="ownerBarToggle" class="button button-outline button-small" aria-expanded="false">관리자 메뉴 펼치기 ▴</button><div><strong>관리자 모드</strong><span>소장품 등록·수정 / 보관 정보 비공개</span><div id="storageUsagePanel" class="storage-usage" hidden><div class="storage-usage-row"><span id="storageUsageText">저장 공간 확인 중…</span><button id="refreshStorageUsage" type="button" aria-label="저장 공간 다시 확인">새로고침</button></div><progress id="storageUsageBar" max="100" aria-label="이미지 및 첨부파일 저장 공간 사용률"></progress><small id="storageUsageNote">관리자 전용 · 예상 한도 1GB</small></div></div><div><button id="newObjectButton" class="button button-outline button-small" type="button">+ 책·레고 등록</button><button id="importObjectsButton" class="button button-outline button-small" type="button">책·레고 CSV 가져오기</button><input id="importObjectsFile" type="file" accept=".csv,text/csv" hidden><button id="newWatchedButton" class="button button-outline button-small" type="button">+ 감상한 영화</button><button id="importWatchedButton" class="button button-outline button-small" type="button">영화 CSV 가져오기</button><input id="importWatchedFile" type="file" accept=".csv,text/csv" hidden><button id="newConcertButton" class="button button-outline button-small" type="button">+ 관람한 공연</button><button id="importConcertsButton" class="button button-outline button-small" type="button">공연 CSV 가져오기</button><input id="importConcertsFile" type="file" accept=".csv,text/csv" hidden><button id="newAlbumButton" class="button button-accent button-small" type="button">+ 작품 등록</button><button id="newFavoriteArtist" class="button button-outline button-small" type="button">+ 좋아하는 가수</button><button id="newFavoriteSong" class="button button-outline button-small" type="button">+ 좋아하는 노래</button><button id="importButton" class="button button-outline button-small" type="button">소장품 CSV 가져오기</button><button id="importFavoritesButton" class="button button-outline button-small" type="button">좋아하는 음악 CSV 가져오기</button><input id="importFavoritesFile" type="file" accept=".csv,text/csv" hidden><input id="importFile" type="file" accept=".csv,text/csv" hidden><button id="openCloudPhotos" class="button button-outline button-small" type="button">클라우드 사진 연결</button><button id="openRecovery" class="button button-accent button-small" type="button">전체 백업 · 복구 관리</button><button id="logoutButton" class="button button-outline button-small" type="button">로그아웃</button></div></div>
+  <div id="cloudPhotoModal" class="modal-backdrop" hidden><section class="modal editor-modal" role="dialog" aria-modal="true" aria-labelledby="cloudPhotoTitle"><button type="button" class="modal-close" data-close="cloudPhotoModal" aria-label="닫기">×</button><h2 id="cloudPhotoTitle">클라우드 사진 연결</h2><p>MYBOX 또는 Google Drive에서 PC에 동기화하거나 내려받은 음반·DVD·책·레고 전용 폴더를 선택하세요. 원본 파일은 이동·삭제·공유하지 않습니다. 공개 소장품에 승인한 압축 표지만 저장합니다. 개인 사진·진료 사진 폴더는 선택하지 마세요.</p><div class="stack-form"><label>사진 출처<select id="cloudPhotoProvider"><option value="google">Google Drive</option><option value="mybox">네이버 MYBOX</option></select></label><label>사진 폴더 선택<input id="cloudPhotoFolder" type="file" webkitdirectory multiple></label><p id="cloudPhotoStatus" role="status" aria-live="polite">폴더를 선택하세요.</p><label>사진 검색<input id="cloudPhotoSearch" type="search" placeholder="파일명 또는 폴더명"></label><label>선택한 사진<select id="cloudPhotoFile"></select></label><img id="cloudPhotoPreview" hidden alt="선택한 사진 미리보기" style="max-width:180px;max-height:180px;object-fit:contain"><label>소장품 검색<input id="cloudPhotoTargetSearch" type="search" placeholder="가수명 또는 제목"></label><label>연결할 공개 소장품<select id="cloudPhotoTarget"></select></label><p id="cloudPhotoMatch"></p><button id="cloudPhotoSave" type="button" class="button button-accent" disabled>선택한 표지 연결</button><button id="cloudPhotoBatch" type="button" class="button button-outline" disabled>정확히 일치하는 후보 일괄 승인 (최대 20장)</button><small>파일명 또는 상위 폴더명을 기준으로 후보를 찾습니다. 사진 속 글자 인식은 미지원이며, 로그인한 PC에서 폴더를 다시 선택해야 새 사진을 확인할 수 있습니다. 기존 표지는 덮어쓰지 않습니다.</small></div></section></div>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script src="youtube-channel-editor.js"></script>
 <script>
@@ -3403,7 +3404,7 @@ for(const {x,rank} of (blocks.get(liveRankRange)||[])){const row=document.create
     saveSongCSV('private-youtube-history-review.csv',[['후보 가수명','후보 곡명','후보 시청횟수','최근 시청일(한국시간)','기존 등록 여부','영상 수','검토 상태'],...result.rows.map(row=>[row.artist,row.title,row.count,new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(row.last)),result.existingVerified?(row.existing?'기존 곡':'신규 후보'):'미확인',row.videos.size,'음악 여부 및 기존 집계 중복 확인 필요'])]);
   }
   function openModal(id) { toggleMobileMenu(false); $(id).hidden=false; document.body.style.overflow='hidden'; const first=$(id).querySelector('button,input'); first?.focus(); }
-  function closeModal(id) { if(id==='recoveryModal'){clearChangeHistory();clearDeletedItems();clearPlayUndo();clearRecoveryCapacity();} if(id==='lyricsModal')resetLyricLookup(); if(id==='editorModal')quickAlbumPendingPlay=false; $(id).hidden=true; if(![...document.querySelectorAll('.modal-backdrop')].some(x=>!x.hidden)) document.body.style.overflow=''; }
+  function closeModal(id) { if(id==='cloudPhotoModal')cloudReset(); if(id==='recoveryModal'){clearChangeHistory();clearDeletedItems();clearPlayUndo();clearRecoveryCapacity();} if(id==='lyricsModal')resetLyricLookup(); if(id==='editorModal')quickAlbumPendingPlay=false; $(id).hidden=true; if(![...document.querySelectorAll('.modal-backdrop')].some(x=>!x.hidden)) document.body.style.overflow=''; }
   function openDetail(id) {
     const a=state.records.find(x=>x.id===id); if(!a||(!a.published&&!state.isAdmin))return;
     const priv=state.isAdmin?state.privateData.get(id):null;
@@ -5573,7 +5574,91 @@ for(const {x,rank} of (blocks.get(liveRankRange)||[])){const row=document.create
     }catch(e){toast('영화 CSV 가져오기 오류: '+e.message);await fetchWatched().catch(()=>{});}
   }
 
+
+  // Cloud folder import: browser-selected files only; no credentials or source URLs stored.
+  let cloudFiles=[],cloudTargets=[],cloudPreview='',cloudBusy=false,cloudEpoch=0,cloudSource='google';
+  const cloudNorm=x=>String(x||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
+  const cloudKey=f=>[f.webkitRelativePath||f.name,f.size,f.lastModified].join('|');
+  const cloudImage=f=>/\.(jpe?g|png|webp)$/i.test(f.name)&&f.size>0;
+  function cloudKeys(f){
+    const p=(f.webkitRelativePath||f.name).split('/'),n=p.pop().replace(/\.[^.]+$/,'').replace(/(?:[ _-]+)(?:front|cover|표지|앞면)$/i,'');
+    const parent=p[p.length-1]||'',grand=p[p.length-2]||'';
+    return new Set([cloudNorm(n),cloudNorm(parent+' '+n),cloudNorm(grand+' '+parent)].filter(Boolean));
+  }
+  function cloudIndex(){
+    cloudTargets=[...state.records.filter(x=>x.published===true&&!isDigital(x)&&!x.cover_url&&!x.external_image_url).map(x=>({id:x.id,table:'album_records',artist:x.artist||x.director||'',title:x.title,format:x.format})),...state.objects.filter(x=>x.published===true&&!x.cover_url&&!x.external_image_url).map(x=>({id:x.id,table:'hobby_objects',artist:x.author||'',title:x.title,format:x.kind}))];
+  }
+  function cloudMatches(f){
+    const keys=cloudKeys(f);
+    return cloudTargets.filter(t=>t.artist&&t.title&&keys.has(cloudNorm(t.artist+' '+t.title)));
+  }
+  function cloudUnique(){
+    const byTarget=new Map();
+    for(const f of cloudFiles){const m=cloudMatches(f);if(m.length===1){const key=m[0].table+':'+m[0].id;const rows=byTarget.get(key)||[];rows.push({f,t:m[0]});byTarget.set(key,rows);}}
+    return [...byTarget.values()].filter(x=>x.length===1).map(x=>x[0]);
+  }
+  function cloudRevoke(){if(cloudPreview)URL.revokeObjectURL(cloudPreview);cloudPreview='';$('cloudPhotoPreview').removeAttribute('src');$('cloudPhotoPreview').hidden=true;}
+  function cloudReset(){cloudEpoch++;cloudFiles=[];cloudTargets=[];cloudRevoke();for(const id of ['cloudPhotoFolder','cloudPhotoSearch','cloudPhotoTargetSearch'])$(id).value='';$('cloudPhotoFile').replaceChildren();$('cloudPhotoTarget').replaceChildren();$('cloudPhotoStatus').textContent='폴더를 선택하세요.';$('cloudPhotoMatch').textContent='';$('cloudPhotoSave').disabled=true;$('cloudPhotoBatch').disabled=true;}
+  function cloudOption(select,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o);}
+  function cloudSelected(){return cloudFiles.find(f=>cloudKey(f)===$('cloudPhotoFile').value);}
+  function cloudTargetId(t){return t.table+':'+t.id;}
+  function cloudRenderTargets(){
+    const f=cloudSelected(),sel=$('cloudPhotoTarget'),q=cloudNorm($('cloudPhotoTargetSearch').value),m=f?cloudMatches(f):[],old=sel.value;
+    sel.replaceChildren();cloudOption(sel,'','소장품 선택');
+    const list=cloudTargets.filter(t=>!q||cloudNorm(t.artist+' '+t.title+' '+t.format).includes(q));
+    const ordered=[...m,...list.filter(t=>!m.includes(t))].slice(0,250);
+    for(const t of ordered)cloudOption(sel,cloudTargetId(t),(m.includes(t)?'후보 · ':'')+[t.artist,t.title,t.format].filter(Boolean).join(' · '));
+    if(ordered.some(t=>cloudTargetId(t)===old))sel.value=old;else if(m.length===1)sel.value=cloudTargetId(m[0]);
+    $('cloudPhotoMatch').textContent=m.length===1?'파일명 기준 일치 후보 1개 · 실제 표지인지 확인하세요.':m.length>1?'여러 판본이 일치합니다. 직접 선택하세요.':'자동 일치 없음 · 소장품을 검색해 직접 선택하세요.';
+    $('cloudPhotoSave').disabled=cloudBusy||!f||!sel.value;
+    $('cloudPhotoBatch').disabled=cloudBusy||!cloudUnique().length;
+  }
+  function cloudRenderFiles(){
+    const sel=$('cloudPhotoFile'),old=sel.value,q=cloudNorm($('cloudPhotoSearch').value);sel.replaceChildren();cloudOption(sel,'','사진 선택');
+    const visible=cloudFiles.filter(f=>!q||cloudNorm(f.webkitRelativePath||f.name).includes(q));
+    for(const f of visible.slice(0,300))cloudOption(sel,cloudKey(f),f.webkitRelativePath||f.name);
+    if(visible.slice(0,300).some(f=>cloudKey(f)===old))sel.value=old;
+    $('cloudPhotoStatus').textContent=(cloudSource==='google'?'Google Drive':'네이버 MYBOX')+' · 사진 '+cloudFiles.length+'장 · 일치 후보 '+cloudUnique().length+'장 · 검색 결과 최대 300장 표시';
+    cloudShowFile();
+  }
+  function cloudShowFile(){cloudRevoke();const f=cloudSelected();if(f){cloudPreview=URL.createObjectURL(f);$('cloudPhotoPreview').src=cloudPreview;$('cloudPhotoPreview').hidden=false;}$('cloudPhotoTarget').value='';cloudRenderTargets();}
+  function cloudActive(owner,epoch){return state.isAdmin&&state.session?.user?.id===owner&&cloudEpoch===epoch&&!$('cloudPhotoModal').hidden;}
+  async function cloudWrite(f,t,owner,epoch){
+    const active=()=>cloudActive(owner,epoch);if(!active())throw Error('작업이 중단되었습니다.');
+    const {data:current,error}=await state.client.from(t.table).select('id,published,cover_url,external_image_url').eq('id',t.id).single();
+    if(error)throw error;if(!active()||!current?.published||current.cover_url||current.external_image_url)throw Error('공개 상태 또는 기존 표지가 변경되어 건너뜁니다.');
+    const optimized=await optimizeCover(f);if(!active())throw Error('작업이 중단되었습니다.');
+    const upload=await managedUpload('album-covers','cloud-'+crypto.randomUUID()+'.jpg',optimized,f,true);
+    let saved=false;
+    try{
+      if(!active())throw Error('작업이 중단되었습니다.');
+      const url=state.client.storage.from('album-covers').getPublicUrl(upload.path).data.publicUrl;
+      const {data,error}=await state.client.from(t.table).update({cover_url:url}).eq('id',t.id).eq('published',true).is('cover_url',null).is('external_image_url',null).select('id').maybeSingle();
+      if(error||!data)throw Error(error?.message||'소장품 정보가 변경되었거나 기존 표지가 있습니다.');
+      saved=true;
+    }finally{if(!saved&&!upload.reused&&state.isAdmin&&state.session?.user?.id===owner)await cleanupUnusedCover(state.client.storage.from('album-covers').getPublicUrl(upload.path).data.publicUrl).catch(console.warn);}
+  }
+  async function cloudApply(rows){
+    if(cloudBusy||!state.isAdmin||!state.client||!rows.length)return;
+    const summary=rows.map(x=>x.f.name+' → '+x.t.title).join('\n');
+    if(!confirm('다음 '+rows.length+'장의 압축 표지는 공개 홈페이지에서 볼 수 있습니다. 원본은 변경하지 않습니다.\n\n'+summary+'\n\n연결할까요?'))return;
+    const owner=state.session?.user?.id,epoch=cloudEpoch;cloudBusy=true;$('cloudPhotoSave').disabled=true;$('cloudPhotoBatch').disabled=true;
+    let done=0,errors=[];
+    try{for(const x of rows){if(!cloudActive(owner,epoch))break;try{await cloudWrite(x.f,x.t,owner,epoch);done++;cloudTargets=cloudTargets.filter(t=>cloudTargetId(t)!==cloudTargetId(x.t));}catch(e){errors.push(x.f.name+': '+e.message);}}
+      if(cloudActive(owner,epoch)){try{await fetchRecords();await fetchObjects();}catch(e){errors.push('목록 새로고침 실패: '+e.message);}}
+    }finally{cloudBusy=false;if(cloudActive(owner,epoch)){cloudIndex();cloudRenderFiles();$('cloudPhotoStatus').textContent='연결 '+done+'장 · 미완료 '+errors.length+'건'+(errors.length?' · '+errors.slice(0,3).join(' / '):'');}}
+  }
+  function bindCloudPhotos(){
+    $('openCloudPhotos').onclick=()=>{if(!state.isAdmin||cloudBusy)return;cloudReset();cloudIndex();openModal('cloudPhotoModal');};
+    $('cloudPhotoProvider').onchange=()=>{cloudReset();cloudSource=$('cloudPhotoProvider').value;};
+    $('cloudPhotoFolder').onchange=()=>{if(!state.isAdmin||cloudBusy)return;cloudSource=$('cloudPhotoProvider').value;cloudFiles=[...$('cloudPhotoFolder').files].filter(cloudImage);cloudIndex();cloudRenderFiles();};
+    $('cloudPhotoSearch').oninput=cloudRenderFiles;$('cloudPhotoFile').onchange=cloudShowFile;$('cloudPhotoTargetSearch').oninput=cloudRenderTargets;$('cloudPhotoTarget').onchange=()=>{$('cloudPhotoSave').disabled=cloudBusy||!cloudSelected()||!$('cloudPhotoTarget').value;};
+    $('cloudPhotoSave').onclick=()=>{const f=cloudSelected(),t=cloudTargets.find(x=>cloudTargetId(x)===$('cloudPhotoTarget').value);if(f&&t)void cloudApply([{f,t}]);};
+    $('cloudPhotoBatch').onclick=()=>void cloudApply(cloudUnique().slice(0,20));
+  }
+
   document.addEventListener('DOMContentLoaded',()=>{
+    bindCloudPhotos();
     // Section tabs preserve existing deep links and browser back/forward.
     syncArchiveView();setupYoutubeExtensionBridge();
     document.addEventListener('click',ev=>{const a=ev.target.closest('a[href^="#"]');if(!a||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey)return;const view=a.getAttribute('href').slice(1);if(!archiveViews.includes(view))return;ev.preventDefault();goArchiveView(view);});
