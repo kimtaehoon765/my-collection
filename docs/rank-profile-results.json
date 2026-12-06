@@ -1,0 +1,51 @@
+{
+  "fixture": "5000 songs + 5000 favorites, 4x CPU throttle",
+  "durations": [
+    {
+      "synchronousMs": 634.2000000000116,
+      "throughFrameMs": 739
+    },
+    {
+      "synchronousMs": 605.8999999999651,
+      "throughFrameMs": 699.5999999999767
+    },
+    {
+      "synchronousMs": 504.9000000000233,
+      "throughFrameMs": 596.4000000000233
+    },
+    {
+      "synchronousMs": 531.1999999999534,
+      "throughFrameMs": 631.1999999999534
+    },
+    {
+      "synchronousMs": 548,
+      "throughFrameMs": 649.7000000000116
+    },
+    {
+      "synchronousMs": 482.4000000000233,
+      "throughFrameMs": 566.5
+    },
+    {
+      "synchronousMs": 632.1999999999534,
+      "throughFrameMs": 767.1999999999534
+    },
+    {
+      "synchronousMs": 488.80000000004657,
+      "throughFrameMs": 584
+    },
+    {
+      "synchronousMs": 527.3000000000466,
+      "throughFrameMs": 620.5
+    },
+    {
+      "synchronousMs": 430.0999999999767,
+      "throughFrameMs": 513.8999999999651
+    }
+  ],
+  "cachedFilter100Ms": 1.099999999976717,
+  "baselineNodes": 12000,
+  "archiveUnchanged": true,
+  "unchanged": true,
+  "assertions": "first/second/last page IDs/order, exact search, archived count and records unchanged: PASS",
+  "blockedRequests": 0
+}
