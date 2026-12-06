@@ -1,5 +1,7 @@
 # 저장 안정성 수정 및 TOP500 성능 분석
 
+후속 TOP500 성능 개선 구현·전후 비교는 [rank-performance-review.md](rank-performance-review.md)를 참조하세요. 아래는 최초 저장 안정성 수정 시점의 분석입니다.
+
 기준: `main`의 `de6d1cdcca5767e7815d8e05d7736c8547fd794e` (2026-12-06).
 작업 브랜치: `fix/archive-save-validation`.
 

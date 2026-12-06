@@ -1,0 +1,17 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const fs=require('node:fs');
+const source=fs.readFileSync('index.html','utf8');
+const start=source.indexOf('  const liveRankBlockCache=');
+const end=source.indexOf('  function liveRankResetControls',start);
+const context=vm.createContext({LIVE_RANK_PAGE_SIZE:500});
+vm.runInContext(source.slice(start,end),context);
+const filter=(rows,q)=>context.liveRankFilterBlocks(rows,q);
+const rows=Array.from({length:1201},(_,i)=>({video:String(i),artist:'가수 '+i%5,title:'곡 '+i}));
+test('same array and normalized query reuse blocks',()=>{assert.equal(filter(rows,' ＃１００１ '),filter(rows,'#1001'));});
+test('new ranked array does not reuse old counts/order',()=>{const before=filter(rows,'');const next=filter([...rows].reverse(),'');assert.notEqual(before,next);assert.equal(next.blocks.get(0)[0].x.video,'1200');});
+test('search changes invalidate blocks',()=>{assert.equal(filter(rows,'#1001').matches,1);assert.equal(filter(rows,'').matches,1201);assert.equal(filter(rows,'존재하지않음').matches,0);});
+test('500-row boundaries and final partial page keep global ranks',()=>{const {blocks}=filter(rows,'');assert.equal(blocks.get(0).length,500);assert.equal(blocks.get(1)[0].rank,501);assert.equal(blocks.get(2).length,201);assert.equal(blocks.get(2).at(-1).rank,1201);});
+test('multiterm filter keeps original global rank',()=>{const {blocks}=filter(rows,'가수 3 곡');for(const group of blocks.values())for(const {x,rank} of group){assert.equal(rank,Number(x.video)+1);assert([x.artist,x.title,x.video,rank+'위','#'+rank].join(' ').includes('3'));}});
+test('filtering never mutates source rows',()=>{const before=JSON.stringify(rows);for(const q of ['','#1001','가수','＃５００','없음'])filter(rows,q);assert.equal(JSON.stringify(rows),before);});

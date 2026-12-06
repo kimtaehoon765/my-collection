@@ -1,0 +1,250 @@
+{
+  "fixture": "5000 songs + 5000 favorites; 5000 live videos; Chromium, 1280x900, 4x CPU throttle; 10 transitions each",
+  "checks": [
+    "songFirst",
+    "songSecond",
+    "songLast",
+    "songCSV",
+    "songExact",
+    "songTerms",
+    "songUnicode",
+    "songEmpty",
+    "songFilter",
+    "menu",
+    "menuCountAfterReopen",
+    "effects",
+    "songUnchanged",
+    "monthly",
+    "monthlyCSV",
+    "archiveUnchanged",
+    "liveFirst",
+    "liveSecond",
+    "liveLast",
+    "liveExact",
+    "liveTerms",
+    "liveEmpty",
+    "liveDuration",
+    "durationEffect",
+    "liveArtist",
+    "liveArtistDuration",
+    "logout",
+    "logoutUnchanged"
+  ],
+  "assertions": "PASS",
+  "summary": {
+    "song": {
+      "before": {
+        "median": 563,
+        "p95": 875.8
+      },
+      "after": {
+        "median": 82.3,
+        "p95": 146.8
+      },
+      "beforeFrame": {
+        "median": 673.3,
+        "p95": 966.3
+      },
+      "afterFrame": {
+        "median": 199.6,
+        "p95": 316.8
+      }
+    },
+    "live": {
+      "before": {
+        "median": 313.5,
+        "p95": 401.3
+      },
+      "after": {
+        "median": 51.1,
+        "p95": 53.9
+      },
+      "beforeFrame": {
+        "median": 369,
+        "p95": 467.1
+      },
+      "afterFrame": {
+        "median": 127.5,
+        "p95": 134.4
+      }
+    }
+  },
+  "songNodes": {
+    "before": 11832,
+    "after": 6000
+  },
+  "samples": {
+    "before": {
+      "song": [
+        {
+          "synchronousMs": 630.8000000007451,
+          "throughFrameMs": 728.0999999996275
+        },
+        {
+          "synchronousMs": 573.1999999992549,
+          "throughFrameMs": 678.5
+        },
+        {
+          "synchronousMs": 691.5,
+          "throughFrameMs": 783.2999999988824
+        },
+        {
+          "synchronousMs": 875.8000000007451,
+          "throughFrameMs": 966.3000000007451
+        },
+        {
+          "synchronousMs": 771.0999999996275,
+          "throughFrameMs": 886
+        },
+        {
+          "synchronousMs": 547.3000000007451,
+          "throughFrameMs": 668.0999999996275
+        },
+        {
+          "synchronousMs": 552.9000000003725,
+          "throughFrameMs": 648.0999999996275
+        },
+        {
+          "synchronousMs": 539.5,
+          "throughFrameMs": 636.1000000014901
+        },
+        {
+          "synchronousMs": 437.8999999985099,
+          "throughFrameMs": 511.7999999988824
+        },
+        {
+          "synchronousMs": 449.2000000011176,
+          "throughFrameMs": 533.7000000011176
+        }
+      ],
+      "live": [
+        {
+          "synchronousMs": 401.30000000074506,
+          "throughFrameMs": 467.09999999962747
+        },
+        {
+          "synchronousMs": 306.2000000011176,
+          "throughFrameMs": 362.2000000011176
+        },
+        {
+          "synchronousMs": 285.69999999925494,
+          "throughFrameMs": 337.69999999925494
+        },
+        {
+          "synchronousMs": 315.30000000074506,
+          "throughFrameMs": 366.30000000074506
+        },
+        {
+          "synchronousMs": 319.19999999925494,
+          "throughFrameMs": 378.5
+        },
+        {
+          "synchronousMs": 315.40000000037253,
+          "throughFrameMs": 366.59999999962747
+        },
+        {
+          "synchronousMs": 306.09999999962747,
+          "throughFrameMs": 371.30000000074506
+        },
+        {
+          "synchronousMs": 325.2999999988824,
+          "throughFrameMs": 384
+        },
+        {
+          "synchronousMs": 311.69999999925494,
+          "throughFrameMs": 427.2999999988824
+        },
+        {
+          "synchronousMs": 283,
+          "throughFrameMs": 337.80000000074506
+        }
+      ]
+    },
+    "after": {
+      "song": [
+        {
+          "synchronousMs": 67.09999999962747,
+          "throughFrameMs": 122
+        },
+        {
+          "synchronousMs": 75.09999999962747,
+          "throughFrameMs": 165.7000000011176
+        },
+        {
+          "synchronousMs": 67.19999999925494,
+          "throughFrameMs": 181.89999999850988
+        },
+        {
+          "synchronousMs": 68.40000000037253,
+          "throughFrameMs": 183.10000000149012
+        },
+        {
+          "synchronousMs": 65.79999999888241,
+          "throughFrameMs": 182.89999999850988
+        },
+        {
+          "synchronousMs": 129.5,
+          "throughFrameMs": 300.2999999988824
+        },
+        {
+          "synchronousMs": 89.59999999962747,
+          "throughFrameMs": 249.5
+        },
+        {
+          "synchronousMs": 97.5,
+          "throughFrameMs": 250.40000000037253
+        },
+        {
+          "synchronousMs": 146.80000000074506,
+          "throughFrameMs": 316.80000000074506
+        },
+        {
+          "synchronousMs": 99.5,
+          "throughFrameMs": 216.09999999962747
+        }
+      ],
+      "live": [
+        {
+          "synchronousMs": 52.09999999962747,
+          "throughFrameMs": 127.59999999962747
+        },
+        {
+          "synchronousMs": 53.90000000037253,
+          "throughFrameMs": 128.5
+        },
+        {
+          "synchronousMs": 53,
+          "throughFrameMs": 127.30000000074506
+        },
+        {
+          "synchronousMs": 50.90000000037253,
+          "throughFrameMs": 128.80000000074506
+        },
+        {
+          "synchronousMs": 52.29999999888241,
+          "throughFrameMs": 134.39999999850988
+        },
+        {
+          "synchronousMs": 51.20000000111759,
+          "throughFrameMs": 115.60000000149012
+        },
+        {
+          "synchronousMs": 41.59999999962747,
+          "throughFrameMs": 113.79999999888241
+        },
+        {
+          "synchronousMs": 49.59999999962747,
+          "throughFrameMs": 124.80000000074506
+        },
+        {
+          "synchronousMs": 50.90000000037253,
+          "throughFrameMs": 120.79999999888241
+        },
+        {
+          "synchronousMs": 46.30000000074506,
+          "throughFrameMs": 130.80000000074506
+        }
+      ]
+    }
+  }
+}
