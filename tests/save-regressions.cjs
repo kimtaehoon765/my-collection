@@ -1,0 +1,39 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const fs=require('node:fs');
+const source=fs.readFileSync(process.env.ARCHIVE_SOURCE||'index.html','utf8');
+function between(start,end){return source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)));}
+function harness({kind='concert',failPrivate=false,failParent=false,failAttachments=false,holdParent=false,now='2026-12-06T03:00:00Z'}={}){
+  const fields=new Map(),calls=[],parentRows=new Map(),privateRows=new Map();
+  const button={disabled:false};
+  const $=id=>{if(!fields.has(id))fields.set(id,{value:'',checked:false,files:[],textContent:'',querySelector:()=>button});return fields.get(id);};
+  const values={concertTitle:'테스트 공연',concertArtist:'가수',concertDate:'2026-12-06',concertVenue:'공연장',concertScope:'KR',concertKind:'콘서트',concertVisibility:'private',concertPrice:'10000',concertSeat:'A1',editArtist:'가수',editAlbumTitle:'테스트 음반',editFormat:'CD',editScope:'KR',editPlayCount:'2',editLastPlayed:'2026-12-06'};
+  for(const [id,value] of Object.entries(values))$(id).value=value;
+  let release;const gate=new Promise(r=>release=r);
+  const options={failPrivate,failParent,failAttachments,holdParent};
+  const state={isAdmin:true,session:{user:{id:'owner'}},concertEditing:null,concerts:[],concertPrivate:new Map(),records:[],editing:null};
+  state.client={from(table){let action,payload,id;const query={insert(v){action='insert';payload=structuredClone(v);return query;},update(v){action='update';payload=structuredClone(v);return query;},upsert(v){action='upsert';payload=structuredClone(v);return query;},eq(k,v){id=v;return query;},select(){return query;},single(){return query;},then(resolve,reject){return (async()=>{calls.push({table,action,payload,id});if(table.endsWith('_private')){if(options.failPrivate) return {error:{message:'private failure'}};privateRows.set(payload.concert_id||payload.album_id,payload);return {error:null};}if(options.holdParent)await gate;if(options.failParent)return {error:{message:'parent failure'}};id=id||'created-id';parentRows.set(id,payload);return {data:{id},error:null};})().then(resolve,reject);}};return query;}};
+  class Clock extends Date{constructor(...args){super(...(args.length?args:[now]));}static now(){return new Date(now).valueOf();}}
+  const context=vm.createContext({state,$,Date:Clock,Intl,Number,Map,console,crypto,quickAlbumPendingPlay:false,confirm:()=>true,readBlogFields:()=>({}),comparable:v=>v.trim().toLowerCase(),isVideo:a=>['DVD','BLURAY'].includes(a.format),isMusic:a=>!['DVD','BLURAY'].includes(a.format),isDigital:a=>a.format==='DIGITAL',canonicalArtistName:x=>x,normalizedKey:a=>a.title,albumSimilarKey:a=>a.title,quickAlbumExact:()=>[],catalogPrice:()=>null,optimizeCover:async()=>{calls.push({action:'upload'});return {};},managedUpload:async()=>{throw Error('unexpected upload');},closeModal:()=>calls.push({action:'close'}),fetchConcerts:async()=>{},renderEditorAttachments:()=>{},toast:()=>{},fetchRecords:async()=>{},renderQuickAlbum:()=>{},cleanupUnusedCover:async()=>{},unregisterManagedMedia:async()=>{},uploadConcertAttachments:async()=>{if(options.failAttachments)throw Error('attachment failure');},recordPlay:async()=>calls.push({action:'play'}),document:{createElement:()=>({})}});
+  vm.runInContext(between('  function rediscoverDayNumber(', '  function rediscoverCandidates(')+between('  async function saveConcert(', '  async function deleteConcert(')+between('  async function saveAlbum(', '  async function deleteAlbum('),context);
+  return {state,$,button,calls,parentRows,privateRows,options,release,save:()=>context[kind==='concert'?'saveConcert':'saveAlbum']({preventDefault(){}})};
+}
+test('concert private failure retries the same parent, preserving unrelated records',async()=>{
+ const h=harness({failPrivate:true});h.state.concerts.push({id:'old',title:'기존',event_date:'2020-01-01'});const old=structuredClone(h.state.concerts[0]);
+ await h.save();assert.equal(h.state.concertEditing,'created-id');assert.match(h.$('concertError').textContent,/비공개/);assert.equal(h.calls.some(x=>x.action==='close'),false);
+ h.options.failPrivate=false;await h.save();assert.equal(h.calls.filter(x=>x.action==='insert').length,1);assert.equal(h.calls.filter(x=>x.action==='update').length,1);assert.equal(h.parentRows.size,1);assert.equal(h.privateRows.get('created-id').seat_info,'A1');assert.deepEqual(h.state.concerts[0],old);assert.equal(h.state.concerts.length,2);
+});
+test('parent failure never writes private data or records a confirmed ID',async()=>{const h=harness({failParent:true});await h.save();assert.equal(h.state.concertEditing,null);assert.equal(h.calls.length,1);assert.equal(h.state.concerts.length,0);});
+test('attachment failure retains the parent for retry',async()=>{const h=harness({failAttachments:true});await h.save();assert.equal(h.state.concertEditing,'created-id');h.options.failAttachments=false;await h.save();assert.equal(h.calls.filter(x=>x.action==='insert').length,1);});
+test('double submit produces only one concert insert',async()=>{const h=harness({holdParent:true});const first=h.save();await Promise.resolve();const second=h.save();h.release();await Promise.all([first,second]);assert.equal(h.calls.filter(x=>x.action==='insert').length,1);});
+test('concert accepts today just after Korean midnight',async()=>{const h=harness({now:'2026-12-05T15:30:00Z'});await h.save();assert.equal(h.parentRows.size,1);});
+test('concert rejects tomorrow before Korean midnight',async()=>{const h=harness({now:'2026-12-05T14:59:59Z'});await h.save();assert.equal(h.calls.length,0);});
+for(const value of ['2026-02-30','2026-13-01','not-a-date'])test('concert rejects invalid date '+value,async()=>{const h=harness();h.$('concertDate').value=value;await h.save();assert.equal(h.calls.length,0);});
+for(const value of ['-1','1.5','Infinity','9007199254740992'])test('concert rejects invalid price '+value+' before writing',async()=>{const h=harness();h.$('concertPrice').value=value;await h.save();assert.equal(h.calls.length,0);});
+test('concert snapshots private values before awaiting parent save',async()=>{const h=harness({holdParent:true});const saving=h.save();h.$('concertSeat').value='changed during save';h.release();await saving;assert.equal(h.privateRows.get('created-id').seat_info,'A1');});
+for(const value of ['-1','1.5','10000001','NaN','Infinity'])test('album rejects invalid count '+value+' before upload or write',async()=>{const h=harness({kind:'album'});h.$('editPlayCount').value=value;h.$('editCover').files=[{}];await h.save();assert.equal(h.calls.length,0);assert.match(h.$('editorError').textContent,/감상 횟수/);});
+for(const value of ['2026-12-07','2026-02-30'])test('album rejects invalid last date '+value+' before upload or write',async()=>{const h=harness({kind:'album'});h.$('editLastPlayed').value=value;h.$('editCover').files=[{}];await h.save();assert.equal(h.calls.length,0);});
+for(const count of ['0','10000000'])test('album preserves valid count '+count+' without adding plays',async()=>{const h=harness({kind:'album'});h.$('editPlayCount').value=count;await h.save();assert.equal(h.privateRows.get('created-id').play_count,Number(count));assert.equal(h.privateRows.get('created-id').last_consumed_on,'2026-12-06');assert.equal(h.calls.some(x=>x.action==='play'),false);});
+test('album snapshots count before awaiting parent save',async()=>{const h=harness({kind:'album',holdParent:true});const saving=h.save();h.$('editPlayCount').value='999';h.release();await saving;assert.equal(h.privateRows.get('created-id').play_count,2);});
+test('inline scripts and YouTube module parse',()=>{for(const m of source.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)){if(m[0].includes('application/ld+json'))continue;new vm.Script(m[1]);}new vm.Script(fs.readFileSync('youtube-channel-editor.js','utf8'));});

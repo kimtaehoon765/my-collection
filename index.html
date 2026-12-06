@@ -4826,6 +4826,7 @@ for(const {x,rank} of (blocks.get(liveRankRange)||[])){const row=document.create
     if(!state.isAdmin)return;
     const c=state.concerts.find(x=>x.id===id)||{},privateInfo=state.concertPrivate.get(id)||{};
     state.concertEditing=id;
+    $('concertDate').max=rediscoverToday();
     $('concertEditorTitle').textContent=id?'관람한 공연 수정':'관람한 공연 등록';
     for(const [field,value] of Object.entries({concertTitle:c.title,concertArtist:c.artist,concertDate:c.event_date,concertVenue:c.venue,concertCity:c.city,concertGenre:c.genre,concertSetlist:c.setlist,concertNote:c.note,concertSeat:privateInfo.seat_info,concertPrice:privateInfo.ticket_price}))$(field).value=value??'';
     $('concertScope').value=cleanOrigin(c.origin_scope);
@@ -4839,23 +4840,31 @@ for(const {x,rank} of (blocks.get(liveRankRange)||[])){const row=document.create
   }
   async function saveConcert(ev){
     ev.preventDefault();if(!state.isAdmin||!state.client)return;
-    const btn=$('concertForm').querySelector('[type="submit"]');btn.disabled=true;$('concertError').textContent='';
+    const btn=$('concertForm').querySelector('[type="submit"]');if(btn.disabled)return;btn.disabled=true;$('concertError').textContent='';
     try{
       const c={title:$('concertTitle').value.trim(),artist:$('concertArtist').value.trim(),event_date:$('concertDate').value,venue:$('concertVenue').value.trim(),city:$('concertCity').value.trim()||null,origin_scope:$('concertScope').value,kind:$('concertKind').value,genre:$('concertGenre').value.trim()||null,setlist:$('concertSetlist').value.trim()||null,note:$('concertNote').value.trim()||null,published:$('concertVisibility').value==='public'};
       Object.assign(c,readBlogFields('concert'));
       if(!c.title||!c.artist||!c.event_date||!c.venue)throw Error('공연 제목·출연자·날짜·공연장은 필수입니다.');
-      if(!/^\d{4}-\d\d-\d\d$/.test(c.event_date)||Number.isNaN(Date.parse(c.event_date)))throw Error('올바른 날짜를 입력하세요.');
-      if(c.event_date>new Date().toISOString().slice(0,10))throw Error('관람한 공연만 등록할 수 있습니다.');
+      if(rediscoverDayNumber(c.event_date)===null)throw Error('올바른 날짜를 입력하세요.');
+      if(c.event_date>rediscoverToday())throw Error('관람한 공연만 등록할 수 있습니다.');
+      // Snapshot and validate both forms before the first database write.
+      const privateRow={seat_info:$('concertSeat').value.trim()||null,ticket_price:$('concertPrice').value?Number($('concertPrice').value):null};
+      if(privateRow.ticket_price!==null&&(!Number.isSafeInteger(privateRow.ticket_price)||privateRow.ticket_price<0))throw Error('티켓 가격은 0 이상의 정수로 입력하세요.');
       if(state.concerts.some(x=>x.id!==state.concertEditing&&comparable(x.title)===comparable(c.title)&&x.event_date===c.event_date&&comparable(x.venue)===comparable(c.venue)))throw Error('같은 날, 같은 장소의 공연 기록이 이미 있습니다.');
       let id=state.concertEditing;
-      if(id){const {error}=await state.client.from('concert_events').update(c).eq('id',id);if(error)throw error;}
+      if(id){const {error}=await state.client.from('concert_events').update(c).eq('id',id).select('id').single();if(error)throw error;}
       else{const {data,error}=await state.client.from('concert_events').insert(c).select('id').single();if(error)throw error;id=data.id;}
-      const privateRow={concert_id:id,seat_info:$('concertSeat').value.trim()||null,ticket_price:$('concertPrice').value?Number($('concertPrice').value):null};
+      // Keep the confirmed parent ID even if private data or attachments fail.
+      // Retrying this editor must update the same concert, never insert another.
+      state.concertEditing=id;
+      const savedConcert={...c,id},existingIndex=state.concerts.findIndex(x=>x.id===id);
+      if(existingIndex<0)state.concerts.push(savedConcert);else state.concerts[existingIndex]={...state.concerts[existingIndex],...savedConcert};
+      privateRow.concert_id=id;
       const {error}=await state.client.from('concert_private').upsert(privateRow,{onConflict:'concert_id'});
-      if(error)throw Error('공연은 저장됐지만 비공개 정보 저장에 실패했습니다: '+error.message);
+      if(error)throw Error('공연 기본 정보는 저장됐지만 비공개 정보 저장에 실패했습니다. 이 창에서 다시 저장하면 같은 공연에 재시도합니다: '+error.message);
+      state.concertPrivate.set(id,privateRow);
       // Files are uploaded only after the parent exists. Partial failures keep the editor
       // open and do not claim that all attachments were stored.
-      state.concertEditing=id;
       try{await uploadConcertAttachments(id);}catch(e){await fetchConcerts();renderEditorAttachments();throw Error('공연 기본 정보는 저장됐지만 일부 첨부파일 업로드에 실패했습니다: '+e.message);}
       closeModal('concertEditorModal');await fetchConcerts();toast('공연과 선택한 첨부파일을 저장했습니다.');
     }catch(e){$('concertError').textContent=e.message||'공연 기록 저장에 실패했습니다.';}finally{btn.disabled=false;}
@@ -4921,7 +4930,7 @@ for(const {x,rank} of (blocks.get(liveRankRange)||[])){const row=document.create
 
   async function saveAlbum(ev) {
     ev.preventDefault(); if(!state.isAdmin||!state.client)return;
-    const form=$('albumForm'), button=form.querySelector('button[type=submit]');button.disabled=true;
+    const form=$('albumForm'), button=form.querySelector('button[type=submit]');if(button.disabled)return;button.disabled=true;
     $('editorError').textContent='';
     let pendingUpload=null,parentSaved=false;const addQuickPlay=quickAlbumPendingPlay,owner=state.session?.user?.id;
     try {
@@ -4933,6 +4942,12 @@ for(const {x,rank} of (blocks.get(liveRankRange)||[])){const row=document.create
       if(isDigital(a)&&quickAlbumExact(state.records,a.artist,a.title).some(x=>x.id!==state.editing))throw Error('이미 등록된 동일 음반이 있습니다. 기존 음반에서 감상 +1을 사용하세요.');
       if(!original||normalizedKey(a)!==normalizedKey(original)){const duplicates=state.records.filter(x=>x.id!==state.editing&&normalizedKey(x)===normalizedKey(a));const similar=state.records.filter(x=>x.id!==state.editing&&albumSimilarKey(x)===albumSimilarKey(a));if(duplicates.length&&!confirm('같은 가수·작품·매체·판본 정보의 소장품 '+duplicates.length+'개가 있습니다. 실제 별도 소장 사본일 때만 확인하세요.'))return;if(!duplicates.length&&similar.length&&!confirm('같은 작품과 매체가 '+similar.length+'개 있습니다. 다른 판본 또는 소장 사본인지 확인하고 등록할까요?'))return;}
       const purchasedOn=isDigital(a)?null:($('editPurchasedOn').value||null);if(purchasedOn&&(rediscoverDayNumber(purchasedOn)===null||purchasedOn<'1900-01-01'||purchasedOn>rediscoverToday()))throw Error('구입일을 확인하세요.');
+      // Validate and snapshot private fields before uploads or either table write.
+      const count=Number($('editPlayCount').value);
+      if(!Number.isInteger(count)||count<0||count>10000000)throw Error('감상 횟수는 0부터 1천만 이하의 정수만 입력하세요.');
+      const last=$('editLastPlayed').value||null;
+      if(last&&(rediscoverDayNumber(last)===null||last>rediscoverToday()))throw Error('마지막 감상일은 한국 시간 기준 오늘까지의 올바른 날짜로 입력하세요.');
+      const privateEntry={shelf_code:isDigital(a)?null:($('editShelf').value.trim()||null),purchase_price:!isDigital(a)&&$('editPrice').value?Number($('editPrice').value):null,purchased_on:purchasedOn,aladin_list_price:isDigital(a)?null:catalogPrice('editListPrice'),aladin_sale_price:isDigital(a)?null:catalogPrice('editSalePrice'),play_count:count,last_consumed_on:last};
       Object.assign(a,readBlogFields('edit'));
       const file=$('editCover').files[0];
       const oldCover=state.records.find(x=>x.id===state.editing)?.cover_url||'';
@@ -4954,11 +4969,7 @@ for(const {x,rank} of (blocks.get(liveRankRange)||[])){const row=document.create
         state.editing=data.id;
       }
       parentSaved=true;
-      const count=Number($('editPlayCount').value);
-      if(!Number.isInteger(count)||count<0||count>10000000)throw Error('감상 횟수는 0부터 1천만 이하의 정수만 입력하세요.');
-      const last=$('editLastPlayed').value||null;
-      if(last && last>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'}))throw Error('마지막 감상일에 미래 날짜를 넣을 수 없습니다.');
-      const privateEntry={album_id:state.editing,shelf_code:isDigital(a)?null:($('editShelf').value.trim()||null),purchase_price:!isDigital(a)&&$('editPrice').value?Number($('editPrice').value):null,purchased_on:purchasedOn,aladin_list_price:isDigital(a)?null:catalogPrice('editListPrice'),aladin_sale_price:isDigital(a)?null:catalogPrice('editSalePrice'),play_count:count,last_consumed_on:last};
+      privateEntry.album_id=state.editing;
       const result=await state.client.from('album_private').upsert(privateEntry,{onConflict:'album_id'});
       if(result.error)throw new Error('음반 기본 정보는 저장됐지만 비공개 정보 저장에 실패했습니다: '+result.error.message);
       if(file&&oldCover&&oldCover!==a.cover_url)await cleanupUnusedCover(oldCover);
@@ -5842,3 +5853,4 @@ for(const {x,rank} of (blocks.get(liveRankRange)||[])){const row=document.create
 </script>
 </body>
 </html>
+
