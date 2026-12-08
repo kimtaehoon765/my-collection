@@ -4521,27 +4521,76 @@ for(const {x,rank} of (blocks.get(liveRankRange)||[])){const row=document.create
     return codes;
   }
   let barcodePhotoSession=0;
+  // Decode a bounded-size image; passing a full-resolution phone photo directly to
+  // BarcodeDetector can stall the browser's image-processing thread for a long time.
+  async function detectBarcodePhoto(photo,formats,active){
+    const detector=new BarcodeDetector({formats});
+    const original=await createImageBitmap(photo);
+    try{
+      if(!active())return [];
+      const maxSide=2200,ratio=Math.min(1,maxSide/Math.max(original.width,original.height));
+      const width=Math.max(1,Math.round(original.width*ratio)),height=Math.max(1,Math.round(original.height*ratio));
+      const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+      const ctx=canvas.getContext('2d');if(!ctx)throw Error('사진 분석용 화면을 만들 수 없습니다.');
+      ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+      ctx.drawImage(original,0,0,width,height);
+      const regions=[[0,0,1,1],[.10,.10,.80,.80],[0,0,.65,.65],[.35,0,.65,.65],[0,.35,.65,.65],[.35,.35,.65,.65]];
+      for(const [x,y,w,h] of regions){
+        if(!active())return [];
+        const crop=document.createElement('canvas');
+        const sourceWidth=Math.floor(width*w),sourceHeight=Math.floor(height*h);
+        const zoom=Math.min(2,2200/Math.max(sourceWidth,sourceHeight));
+        crop.width=Math.max(1,Math.round(sourceWidth*zoom));
+        crop.height=Math.max(1,Math.round(sourceHeight*zoom));
+        crop.getContext('2d').drawImage(canvas,Math.floor(width*x),Math.floor(height*y),sourceWidth,sourceHeight,0,0,crop.width,crop.height);
+        // Let deadline/cancellation paint between decoding passes.
+        await new Promise(resolve=>setTimeout(resolve,0));
+        if(!active())return [];
+        const found=await Promise.race([
+          detector.detect(crop),
+          new Promise(resolve=>setTimeout(()=>resolve([]),2200))
+        ]);
+        if(!active())return [];
+        const codes=[...new Set((found||[]).map(r=>normalizeBarcode(r.rawValue)).filter(Boolean))];
+        if(codes.length)return codes;
+      }
+      return [];
+    }finally{original.close?.();}
+  }
   async function scanBarcodePhoto(photo){
     if(!photo||!state.isAdmin)return;
-    barcodePhotoSession++;clearBarcodeLookup();const token=barcodeEpoch;
-    if(!('BarcodeDetector' in window)){$('barcodeStatus').textContent='사진 바코드 분석을 지원하지 않는 브라우저입니다. Chrome 또는 숫자 입력을 이용하세요.';return;}
-    let bitmap;const session=++barcodePhotoSession;$('barcodePhotoCancel').hidden=false;const deadline=setTimeout(()=>{if(session===barcodePhotoSession){barcodePhotoSession++;$('barcodePhotoCancel').hidden=true;$('barcodeStatus').textContent='사진 분석 10초 초과 · 다시 촬영하거나 숫자를 입력하세요.';}},10000);
+    ++barcodePhotoSession;
+    clearBarcodeLookup();
+    const token=barcodeEpoch,session=barcodePhotoSession;
+    const active=()=>session===barcodePhotoSession&&barcodeActive(token);
+    $('barcodePhoto').value='';$('barcodeCapture').value='';
+    if(!('BarcodeDetector' in window)){$('barcodeStatus').textContent='이 브라우저는 사진 바코드 인식을 지원하지 않습니다. Chrome에서 시도하거나 숫자를 입력하세요.';return;}
+    $('barcodePhotoCancel').hidden=false;
+    $('barcodeStatus').textContent='바코드 사진 분석 중… 최대 10초';
+    let expired=false;
+    const deadline=setTimeout(()=>{
+      if(!active())return;
+      expired=true;
+      ++barcodePhotoSession;
+      $('barcodePhotoCancel').hidden=true;
+      $('barcodeStatus').textContent='사진 분석 시간이 초과되었습니다. 바코드를 더 크게 촬영하거나 숫자를 입력하세요.';
+    },10000);
     try{
       if(photo.size>20*1024*1024)throw Error('사진은 20MB 이하로 선택하세요.');
-      $('barcodeStatus').textContent='사진 분석 중 · 작은 바코드를 여러 방식으로 확인합니다…';
       const supported=await BarcodeDetector.getSupportedFormats();
-      const formats=['ean_13','ean_8','upc_a','upc_e'].filter(x=>supported.includes(x));
-      if(!formats.length)throw Error('지원되는 바코드 형식 없음');
-      bitmap=await createImageBitmap(photo);
-      if(session!==barcodePhotoSession||!barcodeActive(token))return;
-      const codes=await detectBarcodeVariants(new BarcodeDetector({formats}),bitmap,true);
-      if(!barcodeActive(token)||session!==barcodePhotoSession)return;
-      if(codes.length!==1)throw Error(codes.length?'바코드가 여러 개 발견되었습니다. 하나만 촬영하세요.':'사진에서도 바코드를 읽지 못했습니다. 비닐 반사가 없는 각도로 살짝 기울여 다시 찍거나 숫자를 입력하세요.');
-      clearTimeout(deadline);$('barcodePhotoCancel').hidden=true;
-      $('editBarcode').value=codes[0];$('barcodeStatus').textContent='바코드 '+codes[0]+' 인식 완료 · 음반 정보 검색 중';
+      if(!active())return;
+      const useFormats=['ean_13','ean_8','upc_a','upc_e'].filter(x=>supported.includes(x));
+      if(!useFormats.length)throw Error('지원되는 바코드 형식이 없습니다.');
+      const codes=await detectBarcodePhoto(photo,useFormats,active);
+      if(!active())return;
+      if(codes.length!==1)throw Error(codes.length?'사진에 여러 바코드가 있습니다. 하나만 촬영하세요.':'바코드를 인식하지 못했습니다. 바코드가 크게 나오도록 다시 촬영하세요.');
+      clearTimeout(deadline);
+      $('barcodePhotoCancel').hidden=true;
+      $('editBarcode').value=codes[0];
+      $('barcodeStatus').textContent='바코드 '+codes[0]+' 인식 완료 · 음반 검색 중';
       await searchBarcodeCatalog();
-    }catch(e){if(barcodeActive(token)&&session===barcodePhotoSession)$('barcodeStatus').textContent=e.message;}
-    finally{clearTimeout(deadline);if(session===barcodePhotoSession){$('barcodePhotoCancel').hidden=true;$('barcodePhoto').value='';$('barcodeCapture').value='';}bitmap?.close?.();}
+    }catch(e){if(active()&&!expired)$('barcodeStatus').textContent='사진 분석 실패: '+e.message;}
+    finally{clearTimeout(deadline);if(session===barcodePhotoSession)$('barcodePhotoCancel').hidden=true;}
   }
   function nextMissingCover(){
     if(!state.isAdmin)return;
