@@ -4358,6 +4358,21 @@ for(const {x,rank} of (blocks.get(liveRankRange)||[])){const row=document.create
         barcodeUpcNext=Date.now()+10000;
         try{const {data,error:proxyError}=await state.client.functions.invoke('barcode-catalog',{body:{barcode:code}});if(proxyError||!Array.isArray(data?.items))throw Error('보조 상품 DB 연결 실패 또는 요청 제한');if(!barcodeActive(token))return;rows=(data.items||[]).filter(r=>r.title&&[r.upc,r.ean].some(b=>barcodeKey(b)===barcodeKey(code))).map(r=>({title:String(r.title).slice(0,250),label:String(r.brand||'').slice(0,150),barcode:code,source:'UPCitemdb (상품명·브랜드 후보)',generic:true,cover:catalogSafeImage((r.images||[])[0])}));}catch(e){error+=(error?' / ':'')+e.message;}
       }
+      // Aladin official OpenAPI, via admin-only Edge Function. Never expose the TTB key in the browser.
+      if(!rows.length&&!coverOnly){
+        try{
+          const {data,error:aladinError}=await state.client.functions.invoke('aladin-music-catalog',{body:{barcode:code}});
+          if(!barcodeActive(token))return;
+          if(aladinError)throw Error('알라딘 연결 오류');
+          if(data?.error)throw Error(String(data.error).slice(0,100));
+          if(!Array.isArray(data?.items))throw Error('알라딘 응답 형식 오류');
+          rows=data.items.filter(r=>r.title&&barcodeKey(r.barcode)===barcodeKey(code)).map(r=>({
+            title:String(r.title).slice(0,250),artist:String(r.artist||'').slice(0,200),year:String(r.year||'').slice(0,4),
+            label:String(r.label||'').slice(0,150),barcode:code,source:'알라딘 OpenAPI',cover:catalogSafeImage(r.cover),
+            sourceUrl:catalogSafeImage(r.link),format:'',edition:'알라딘 판매 상품 · 실제 CD/LP 판본 확인 필요'
+          }));
+        }catch(e){error+=(error?' / ':'')+e.message;}
+      }
       if(!rows.length&&!coverOnly&&Date.now()<barcodeUpcNext&&!error)error='보조 상품 DB 조회 제한 또는 결과 없음';
       if(!barcodeActive(token))return;
       for(const r of rows)renderBarcodeCandidate(r,coverOnly,token);
@@ -4369,7 +4384,7 @@ for(const {x,rank} of (blocks.get(liveRankRange)||[])){const row=document.create
   function renderBarcodeCandidate(r,coverOnly,token){
     const row=document.createElement('div');row.className='album-track-row';row.style.flexWrap='wrap';
     const info=document.createElement('div');info.style.flex='1 1 180px';const name=document.createElement('strong');name.textContent=[r.artist,r.title].filter(Boolean).join(' — ');info.append(name);const meta=document.createElement('small');meta.style.display='block';meta.textContent=[r.source,r.format,r.year,r.label,r.country,r.edition,r.barcode].filter(Boolean).join(' · ');info.append(meta);row.append(info);
-    if(r.id){const a=document.createElement('a');a.href='https://musicbrainz.org/release/'+r.id;a.target='_blank';a.rel='noopener noreferrer';a.textContent='판본 출처 ↗';row.append(a);}
+    if(r.id){const a=document.createElement('a');a.href='https://musicbrainz.org/release/'+r.id;a.target='_blank';a.rel='noopener noreferrer';a.textContent='판본 출처 ↗';row.append(a);}if(r.sourceUrl){const a=document.createElement('a');a.href=r.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.textContent='알라딘 상품 확인 ↗';row.append(a);}
     if(!coverOnly){const b=document.createElement('button');b.type='button';b.textContent='정보 선택';b.addEventListener('click',()=>{
       if(!barcodeActive(token)||$('editFormat').value==='DIGITAL')return;
       if(state.editing&&!confirm('기존 소장품의 제목 및 판본 정보를 검색 결과로 바꿀까요? 감상 기록은 유지됩니다.'))return;
