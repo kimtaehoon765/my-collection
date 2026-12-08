@@ -4361,7 +4361,18 @@ for(const {x,rank} of (blocks.get(liveRankRange)||[])){const row=document.create
       if(!rows.length&&!coverOnly&&Date.now()<barcodeUpcNext&&!error)error='보조 상품 DB 조회 제한 또는 결과 없음';
       if(!barcodeActive(token))return;
       for(const r of rows)renderBarcodeCandidate(r,coverOnly,token);
-      $('barcodeStatus').textContent=rows.length?rows.length+'개 후보 · 실제 판본을 확인한 뒤 선택하세요. 외부 표지는 자동 저장하지 않습니다.':(error?'외부 검색 일부 실패 또는 제한 · ':'')+'일치 후보 없음. 알라딘·Discogs 검색 링크로 확인하고, 표지는 나중에 직접 촬영해 등록할 수 있습니다.';
+      // A single exact-barcode MusicBrainz release can be prepared automatically.
+      // Saving remains explicit: edition, media type and duplicates need human confirmation.
+      if(!coverOnly&&!state.editing&&rows.length===1&&!rows[0].generic&&rows[0].format&&
+         barcodeKey(rows[0].barcode)===barcodeKey(code)){
+        const r=rows[0];
+        for(const [id,v] of Object.entries({editAlbumTitle:r.title,editArtist:r.artist,editYear:r.year,editLabel:r.label,editCountry:r.country,editEdition:r.edition,editFormat:r.format,editBarcode:code})){
+          if(v)$(id).value=v;
+        }
+        updateEditorFields();
+        $('barcodeStatus').textContent='바코드와 일치하는 음반 정보를 자동 입력했습니다. 판본·매체를 확인하고 저장하기를 누르세요. 표지는 가져오지 않습니다.';
+      }
+      if(!(rows.length===1&&!coverOnly&&!state.editing&&!rows[0].generic&&rows[0].format&&barcodeKey(rows[0].barcode)===barcodeKey(code)))$('barcodeStatus').textContent=rows.length?rows.length+'개 후보 · 실제 판본을 확인한 뒤 선택하세요. 외부 표지는 자동 저장하지 않습니다.':(error?'외부 검색 일부 실패 또는 제한 · ':'')+'일치 후보 없음. 알라딘·Discogs 검색 링크로 확인하고, 표지는 나중에 직접 촬영해 등록할 수 있습니다.';
       const links=document.createElement('p');for(const [name,url] of [['알라딘','https://www.aladin.co.kr/search/wsearchresult.aspx?'+new URLSearchParams({SearchTarget:'All',SearchWord:coverOnly?[artist,title].join(' '):code})],['Discogs','https://www.discogs.com/search/?'+new URLSearchParams({q:coverOnly?[artist,title].join(' '):code,type:'release'})]]){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=name+' 직접 검색 ↗ ';links.append(a);} $('barcodeResults').append(links);
     }catch(e){if(barcodeActive(token))$('barcodeStatus').textContent='검색 실패: '+e.message;}
     finally{if(barcodeActive(token)){barcodeBusy=false;$('barcodeSearch').disabled=false;$('coverSearch').disabled=false;}}
@@ -4376,14 +4387,6 @@ for(const {x,rank} of (blocks.get(liveRankRange)||[])){const row=document.create
       for(const [id,v] of Object.entries({editAlbumTitle:r.title,editArtist:r.artist,editYear:r.year,editLabel:r.label,editCountry:r.country,editEdition:r.edition,editFormat:r.format,editBarcode:r.barcode})){if(v&&!(r.generic&&id==='editLabel'))$(id).value=v;}
       updateEditorFields();$('barcodeStatus').textContent='정보 입력 완료 · 매체와 제작사/레이블을 확인하고 저장하세요.';
     });row.append(b);}
-    if(r.cover){const img=document.createElement('img');img.alt='판본 표지 미리보기';img.loading='lazy';img.referrerPolicy='no-referrer';img.style.cssText='width:70px;height:70px;object-fit:contain';if(!r.generic)img.src=r.cover;else img.hidden=true;img.addEventListener('error',()=>img.hidden=true);row.prepend(img);
-      const b=document.createElement('button');b.type='button';b.textContent='이 표지 가져오기';b.addEventListener('click',async()=>{
-        if(!barcodeActive(token)||b.disabled||$('editFormat').value==='DIGITAL')return;
-        if(catalogText($('editAlbumTitle').value)!==catalogText(r.title)||(!r.generic&&$('editArtist').value&&catalogText($('editArtist').value)!==catalogText(r.artist))||(r.format&&$('editFormat').value!==r.format)){ $('barcodeStatus').textContent='먼저 실제 판본과 입력 정보(제목·아티스트·매체)를 일치시켜 주세요.';return;}
-        if(!confirm('실제 소장 판본과 표지가 일치하며 이 이미지를 공개 URL 저장소에 복제할 권한이 있습니까? 확인 후에만 가져옵니다.'))return;
-        b.disabled=true;const snapshot=albumCoverIdentity();const c=new AbortController(),timer=setTimeout(()=>c.abort(),15000);
-        try{const res=await fetch(r.cover,{credentials:'omit',signal:c.signal});if(!res.ok)throw Error('HTTP '+res.status);const blob=await res.blob();if(!barcodeActive(token)||snapshot!==albumCoverIdentity())return;if(!['image/jpeg','image/png','image/webp'].includes(blob.type)||blob.size>20*1024*1024)throw Error('지원하지 않는 이미지');const dt=new DataTransfer();dt.items.add(new File([blob],'catalog-cover.'+(blob.type==='image/png'?'png':blob.type==='image/webp'?'webp':'jpg'),{type:blob.type}));$('editCover').files=dt.files;catalogCoverSelection={identity:snapshot,file:$('editCover').files[0]};$('editCoverStatus').textContent='표지 가져오기 완료 · 저장할 때 20KB 이하로 압축합니다.';$('barcodeStatus').textContent='표지 선택 완료. 저장하기를 눌러 확정하세요.';}catch(e){if(barcodeActive(token))$('barcodeStatus').textContent='표지 다운로드 제한 또는 없음 · 원본 출처에서 허용된 사진을 직접 선택하세요.';}finally{clearTimeout(timer);b.disabled=false;}
-      });row.append(b);}
     $('barcodeResults').append(row);
   }
   let barcodeCameraStream=null,barcodeCameraRunning=false,barcodeCameraTimer=null;
