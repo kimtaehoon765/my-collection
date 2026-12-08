@@ -4525,28 +4525,52 @@ for(const {x,rank} of (blocks.get(liveRankRange)||[])){const row=document.create
   // This is separate from live camera decoding, which prioritizes frame rate.
   async function detectBarcodePhoto(bitmap,formats,stillActive){
     const detector=new BarcodeDetector({formats});
-    const positions=[
-      [0,0,1,1], [.05,.10,.9,.8], [.08,.50,.84,.48],
-      [.08,.02,.84,.48], [.36,.12,.62,.75], [0,.12,.64,.75]
+    // Scan the whole image first, then each third and corner. A tiny barcode near
+    // a CD sleeve's edge is easily lost when the entire photo is reduced.
+    const regions=[
+      [0,0,1,1],
+      [0,0,.52,.52],[.48,0,.52,.52],
+      [0,.48,.52,.52],[.48,.48,.52,.52],
+      [0,0,1,.38],[0,.62,1,.38],
+      [0,0,.38,1],[.62,0,.38,1]
     ];
-    for(let i=0;i<positions.length;i++){
+    const valid=rows=>[...new Set((rows||[]).map(r=>normalizeBarcode(r.rawValue)).filter(Boolean))];
+    for(const [x,y,w,h] of regions){
       if(!stillActive())return [];
-      const [x,y,w,h]=positions[i],sx=Math.floor(bitmap.width*x),sy=Math.floor(bitmap.height*y);
+      const sx=Math.floor(bitmap.width*x),sy=Math.floor(bitmap.height*y);
       const sw=Math.max(1,Math.floor(bitmap.width*w)),sh=Math.max(1,Math.floor(bitmap.height*h));
-      const scale=Math.min(1.8,1800/sw,1400/sh);
+      const scale=Math.min(2.5,2000/sw,1400/sh);
       const canvas=document.createElement('canvas');
       canvas.width=Math.max(1,Math.round(sw*scale));canvas.height=Math.max(1,Math.round(sh*scale));
-      const ctx=canvas.getContext('2d');if(!ctx)continue;
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      if(!ctx)continue;
       ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
       ctx.drawImage(bitmap,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
-      const detected=await Promise.race([
+      // Try original contrast; keeping the original pixels matters for thin bars.
+      await new Promise(resolve=>setTimeout(resolve,0));
+      if(!stillActive())return [];
+      let detected=await Promise.race([
         detector.detect(canvas).catch(()=>[]),
-        new Promise(resolve=>setTimeout(()=>resolve([]),1250))
+        new Promise(resolve=>setTimeout(()=>resolve([]),950))
       ]);
       if(!stillActive())return [];
-      const codes=[...new Set(detected.map(r=>normalizeBarcode(r.rawValue)).filter(Boolean))];
-      if(codes.length)return codes;
-      await new Promise(resolve=>setTimeout(resolve,0));
+      let codes=valid(detected);if(codes.length)return codes;
+      // Slight enhancement of low-contrast barcodes after the clean attempt.
+      if(sw<bitmap.width*.6){
+        const pixels=ctx.getImageData(0,0,canvas.width,canvas.height),d=pixels.data;
+        for(let i=0;i<d.length;i+=4){
+          const v=.299*d[i]+.587*d[i+1]+.114*d[i+2];
+          const out=Math.max(0,Math.min(255,Math.round((v-105)*1.8+105)));
+          d[i]=d[i+1]=d[i+2]=out;
+        }
+        ctx.putImageData(pixels,0,0);
+        detected=await Promise.race([
+          detector.detect(canvas).catch(()=>[]),
+          new Promise(resolve=>setTimeout(()=>resolve([]),650))
+        ]);
+        if(!stillActive())return [];
+        codes=valid(detected);if(codes.length)return codes;
+      }
     }
     return [];
   }
