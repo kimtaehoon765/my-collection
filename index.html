@@ -4354,6 +4354,26 @@ for(const {x,rank} of (blocks.get(liveRankRange)||[])){const row=document.create
       try{const data=await barcodeFetch('https://musicbrainz.org/ws/2/release?'+new URLSearchParams({query,fmt:'json',limit:'50'}),token,true);rows=catalogReleaseRows(data,coverOnly?'':code);if(coverOnly)rows=rows.filter(r=>catalogText(r.title)===catalogText(title)&&(!artist||catalogText(r.artist)===catalogText(artist))&&r.format===format);}catch(e){error=e.message;}
       if(!barcodeActive(token))return;
       // Generic UPC results are explicitly unverified and never auto-select a media type.
+      // Official Apple iTunes UPC lookup. Treat digital catalog results as candidates,
+      // not proof of the physical CD/LP edition; never copy artwork.
+      if(!rows.length&&!coverOnly){
+        for(const storefront of ['KR','US']){
+          try{
+            const data=await barcodeFetch('https://itunes.apple.com/lookup?'+new URLSearchParams({upc:code,entity:'song',country:storefront,limit:'200'}),token);
+            if(!barcodeActive(token))return;
+            const albums=(data.results||[]).filter(x=>x.wrapperType==='collection'&&x.collectionName&&x.artistName&&x.collectionType==='Album');
+            if(albums.length){
+              rows=albums.slice(0,8).map(x=>({
+                title:String(x.collectionName).slice(0,250),artist:String(x.artistName).slice(0,200),
+                year:/^\\d{4}/.test(x.releaseDate||'')?x.releaseDate.slice(0,4):'',
+                country:storefront,barcode:code,source:'Apple iTunes (디지털 음반 후보 · 실물 판본 미확인)',
+                sourceUrl:String(x.collectionViewUrl||''),generic:true
+              }));
+              break;
+            }
+          }catch(e){error+=(error?' / ':'')+'Apple '+storefront+': '+e.message;}
+        }
+      }
       if(!rows.length&&!coverOnly&&Date.now()>=barcodeUpcNext){
         barcodeUpcNext=Date.now()+10000;
         try{const {data,error:proxyError}=await state.client.functions.invoke('barcode-catalog',{body:{barcode:code}});if(proxyError||!Array.isArray(data?.items))throw Error('보조 상품 DB 연결 실패 또는 요청 제한');if(!barcodeActive(token))return;rows=(data.items||[]).filter(r=>r.title&&[r.upc,r.ean].some(b=>barcodeKey(b)===barcodeKey(code))).map(r=>({title:String(r.title).slice(0,250),label:String(r.brand||'').slice(0,150),barcode:code,source:'UPCitemdb (상품명·브랜드 후보)',generic:true,cover:catalogSafeImage((r.images||[])[0])}));}catch(e){error+=(error?' / ':'')+e.message;}
@@ -4372,7 +4392,7 @@ for(const {x,rank} of (blocks.get(liveRankRange)||[])){const row=document.create
         updateEditorFields();
         $('barcodeStatus').textContent='바코드와 일치하는 음반 정보를 자동 입력했습니다. 판본·매체를 확인하고 저장하기를 누르세요. 표지는 가져오지 않습니다.';
       }
-      if(!(rows.length===1&&!coverOnly&&!state.editing&&!rows[0].generic&&rows[0].format&&barcodeKey(rows[0].barcode)===barcodeKey(code)))$('barcodeStatus').textContent=rows.length?rows.length+'개 후보 · 실제 판본을 확인한 뒤 선택하세요. 외부 표지는 자동 저장하지 않습니다.':(error?'외부 검색 일부 실패 또는 제한 · ':'')+'일치 후보 없음. 알라딘·Discogs 검색 링크로 확인하고, 표지는 나중에 직접 촬영해 등록할 수 있습니다.';
+      if(!(rows.length===1&&!coverOnly&&!state.editing&&!rows[0].generic&&rows[0].format&&barcodeKey(rows[0].barcode)===barcodeKey(code)))$('barcodeStatus').textContent=rows.length?rows.length+'개 후보 · 실제 판본을 확인한 뒤 선택하세요. 외부 표지는 자동 저장하지 않습니다.':(error?'외부 검색 일부 실패 또는 제한 · ':'')+'일치 후보 없음. 알라딘·Discogs 검색 링크에서 확인하세요. 외부 상품 정보는 자동 수집하지 않습니다.';
       const links=document.createElement('p');for(const [name,url] of [['알라딘','https://www.aladin.co.kr/search/wsearchresult.aspx?'+new URLSearchParams({SearchTarget:'All',SearchWord:coverOnly?[artist,title].join(' '):code})],['Discogs','https://www.discogs.com/search/?'+new URLSearchParams({q:coverOnly?[artist,title].join(' '):code,type:'release'})]]){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=name+' 직접 검색 ↗ ';links.append(a);} $('barcodeResults').append(links);
     }catch(e){if(barcodeActive(token))$('barcodeStatus').textContent='검색 실패: '+e.message;}
     finally{if(barcodeActive(token)){barcodeBusy=false;$('barcodeSearch').disabled=false;$('coverSearch').disabled=false;}}
@@ -4380,7 +4400,7 @@ for(const {x,rank} of (blocks.get(liveRankRange)||[])){const row=document.create
   function renderBarcodeCandidate(r,coverOnly,token){
     const row=document.createElement('div');row.className='album-track-row';row.style.flexWrap='wrap';
     const info=document.createElement('div');info.style.flex='1 1 180px';const name=document.createElement('strong');name.textContent=[r.artist,r.title].filter(Boolean).join(' — ');info.append(name);const meta=document.createElement('small');meta.style.display='block';meta.textContent=[r.source,r.format,r.year,r.label,r.country,r.edition,r.barcode].filter(Boolean).join(' · ');info.append(meta);row.append(info);
-    if(r.id){const a=document.createElement('a');a.href='https://musicbrainz.org/release/'+r.id;a.target='_blank';a.rel='noopener noreferrer';a.textContent='판본 출처 ↗';row.append(a);}if(r.sourceUrl){const a=document.createElement('a');a.href=r.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.textContent='알라딘 상품 확인 ↗';row.append(a);}
+    if(r.id){const a=document.createElement('a');a.href='https://musicbrainz.org/release/'+r.id;a.target='_blank';a.rel='noopener noreferrer';a.textContent='판본 출처 ↗';row.append(a);}if(r.sourceUrl){try{const u=new URL(r.sourceUrl);if(u.protocol==='https:'&&['itunes.apple.com','music.apple.com','www.aladin.co.kr'].includes(u.hostname)){const a=document.createElement('a');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=u.hostname.includes('apple.com')?'Apple 음반 확인 ↗':'알라딘 상품 확인 ↗';row.append(a);}}catch{}}
     if(!coverOnly){const b=document.createElement('button');b.type='button';b.textContent='정보 선택';b.addEventListener('click',()=>{
       if(!barcodeActive(token)||$('editFormat').value==='DIGITAL')return;
       if(state.editing&&!confirm('기존 소장품의 제목 및 판본 정보를 검색 결과로 바꿀까요? 감상 기록은 유지됩니다.'))return;
