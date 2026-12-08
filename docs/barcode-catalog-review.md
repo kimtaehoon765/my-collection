@@ -23,3 +23,24 @@ data or settings were changed by development.
 - Live tests needed: Android camera, USB scanner, MusicBrainz and UPC fallback
   network/CORS, selected cover download, authenticated WebP upload and DB save.
   Standalone Node regression checks pass; local Chromium executable unavailable.
+
+
+## Verification follow-up (2026-12-08)
+
+- Live UPCitemdb lookup returned HTTP 200 for a valid test UPC and one item.
+  Response allows CORS only from www.upcitemdb.com. Replaced direct browser
+  lookup with authenticated administrator-only barcode-catalog Edge Function.
+  Deploy this new function with JWT verification enabled before the frontend;
+  do not replace the existing album-catalog function. The function limits
+  requests per warm instance; upstream daily limits remain authoritative.
+- Existing database has 5,809 album rows, all cover_url NULL, and working
+  is_collection_admin RPC definition. Barcode SQL has not yet been applied.
+- Existing-record cover-only action updates just cover_url, with conditional
+  match on prior URL, and never rewrites private counters or ranking records.
+  Block moving to a different record during save, and reject stale selected
+  artwork after changing the release identity.
+- 43 offline tests passed, including mocked proxy auth, checksum, response
+  filtering, throttling and cover-only update shape. Actual Chrome executable
+  unavailable; MusicBrainz direct connection blocked by this environment.
+  Real device camera/CAA CORS/authenticated uploads remain unverified.
+- Do not merge/deploy before additive SQL and new Edge Function are ready.
